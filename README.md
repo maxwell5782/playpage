@@ -43,6 +43,7 @@
 - **風車城**：精煉師、雜貨商（賣礦石、買零食和扭蛋幣）、寵物屋（孵蛋、餵零食）、造型師（換髮型、戴帽子）、扭蛋機（20 頂帽子）、成就大使（24 個成就）、郵差（每日包裹）、公告板。
 - **廣場連線**：和其他遊戲一樣經過公用 MQTT 伺服器，看得到其他玩家走動、聊天。沒有帳號、沒有玩家交易。聊天會擋掉網址、信箱、長串數字、社群帳號和地址學校這類字眼，髒話換成＊；收到的訊息也會再過濾一次，點別人可以封鎖。
 - **存檔**：存在瀏覽器裡；「存檔碼」可以把進度複製到別台裝置。
+- **換圖**：把 PNG 放進 `sv/assets/`，再在 `sv/assets/list.json` 列出檔名（不含 .png），就會取代程式畫的圖。檔名：職業 `job_sword` `job_mage` `job_archer` `job_priest` `job_thief` `job_merch`；NPC `npc_refine` `npc_style` `npc_shop` `npc_pet` `npc_post` `npc_ach`；怪物 `m_jelly` `m_pjelly` `m_mush` `m_bat` `m_skel` `m_ghost` `m_pump` `m_golem` `m_lizard` `m_imp` `m_kingJelly` `m_general` `m_dragon`；寵物 `p_chick` `p_bunny` `p_fox` `p_peng` `p_drake` `p_cat`；地面（會重複鋪滿）`bg_0` 草原、`bg_1` 墓園、`bg_2` 火山、`bg_3` 無盡。圖的寬度是高度兩倍以上時，左右兩半當成兩格動畫。職業圖會蓋掉髮型、帽子等造型。
 
 ### 孤影
 

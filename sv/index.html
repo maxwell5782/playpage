@@ -395,6 +395,15 @@ function outline(c,col){const g=c.getContext("2d"),w=c.width,h=c.height,d=g.getI
   g.putImageData(d,0,0);return c}
 function P(g,c,x,y,w,h){g.fillStyle=c;g.fillRect(x,y,w||1,h||1)}
 
+/* ---- 自訂素材：sv/assets/list.json 列出的 PNG 會取代程式畫的圖 ---- */
+const OVR={},OVS=4;
+function ovr(name,frame,w,h){const im=OVR[name];if(!im)return null;const key="o|"+name+"|"+frame+"|"+w+"x"+h;let c=SPR.get(key);if(c)return c;
+  const two=im.width>=im.height*2,sw=two?im.width/2:im.width,sx=two&&frame?sw:0,W2=w*OVS,H2=h*OVS,k=Math.min(W2/sw,H2/im.height);
+  c=mkc(W2,H2);const g=c.getContext("2d");g.imageSmoothingEnabled=false;const dw=Math.round(sw*k),dh=Math.round(im.height*k);
+  g.drawImage(im,sx,0,sw,im.height,Math.round((W2-dw)/2),H2-dh,dw,dh);c._k=key;c._bw=w;SPR.set(key,c);return c}
+function loadAssets(){fetch("assets/list.json",{cache:"no-cache"}).then(r=>r.ok?r.json():[]).then(list=>{if(!Array.isArray(list))return;
+  list.forEach(n=>{if(typeof n!=="string"||!/^[a-z0-9_]+$/.test(n))return;const im=new Image();im.onload=()=>{OVR[n]=im;SPR.clear()};im.onerror=()=>console.warn("找不到素材 assets/"+n+".png");im.src="assets/"+n+".png"})}).catch(()=>{})}
+
 /* ---- 帽子（以角色本地座標，頭頂 y=2，頭寬 x4..15） ---- */
 const HAT_DRAW=[
   g=>{P(g,"#FF5A9A",10,-1,2,3);P(g,"#FF5A9A",13,-1,2,3);P(g,"#D93A7A",12,0,1,1)},
@@ -444,7 +453,7 @@ function drawWeapon(g,job){
   if(job==="thief"){P(g,"#D8DEE8",16,13,1,5);P(g,"#6B3E1E",16,18,1,2)}
   if(job==="merch"){P(g,"#A8683A",15,16,4,4);P(g,"#FFD23F",16,17,2,1)}
 }
-function charCanvas(L,frame){const k="c|"+L.sex+L.job+L.hair+L.hc+L.oc+(L.hat??"-")+frame;let c=SPR.get(k);if(c)return c;
+function charCanvas(L,frame){const ov=ovr(L.npc?"npc_"+L.npc:"job_"+L.job,frame?1:0,24,32);if(ov)return ov;const k="c|"+L.sex+L.job+L.hair+L.hc+L.oc+(L.hat??"-")+frame;let c=SPR.get(k);if(c)return c;
   c=mkc(24,32);const g=c.getContext("2d");g.translate(2,6);
   const sk="#FFDDB8",oc=L.oc,od=shade(oc,-.28),jc=JOBS[L.job]?JOBS[L.job].col:"#888",girl=L.sex==="f";
   drawHair(g,L.hair,L.hc,true);
@@ -466,7 +475,7 @@ function charCanvas(L,frame){const k="c|"+L.sex+L.job+L.hair+L.hc+L.oc+(L.hat??"
   g.setTransform(1,0,0,1,0,0);outline(c,"#2B2238");c._k=k;SPR.set(k,c);return c}
 
 /* ---- 怪物 ---- */
-function monCanvas(k,frame){const key="m|"+k+frame;let c=SPR.get(key);if(c)return c;
+function monCanvas(k,frame){const om=ovr("m_"+k,frame?1:0,k==="dragon"?36:k==="golem"?24:20,k==="dragon"?36:k==="golem"?24:20);if(om)return om;const key="m|"+k+frame;let c=SPR.get(key);if(c)return c;
   const big=k==="dragon"?36:k==="golem"?24:20;c=mkc(big,big);const g=c.getContext("2d");const b=frame?1:0;
   const eyes=(x1,x2,y,col)=>{P(g,col||"#2B2238",x1,y,1,2);P(g,col||"#2B2238",x2,y,1,2)};
   if(k==="jelly"||k==="pjelly"||k==="kingJelly"){const col=k==="pjelly"?"#FF8FC0":k==="kingJelly"?"#6FD0FF":"#7ED957",d=shade(col,-.25);g.translate(2,2);
@@ -494,7 +503,7 @@ function monCanvas(k,frame){const key="m|"+k+frame;let c=SPR.get(key);if(c)retur
   g.setTransform(1,0,0,1,0,0);outline(c,"#2B2238");c._k=key;SPR.set(key,c);return c}
 
 /* ---- 寵物 ---- */
-function petCanvas(k,frame){const key="p|"+k+frame;let c=SPR.get(key);if(c)return c;c=mkc(16,16);const g=c.getContext("2d");g.translate(2,2);const b=frame?1:0;
+function petCanvas(k,frame){const op=ovr("p_"+k,frame?1:0,16,16);if(op)return op;const key="p|"+k+frame;let c=SPR.get(key);if(c)return c;c=mkc(16,16);const g=c.getContext("2d");g.translate(2,2);const b=frame?1:0;
   const eye=(x,y)=>{P(g,"#2B2238",x,y,1,1)};
   if(k==="chick"){P(g,"#FFE14A",3,3+b,7,7-b);P(g,"#FFE14A",4,2+b,5,1);P(g,"#FF9A2E",10,6+b,2,1);eye(7,5+b);P(g,"#FF9A2E",4,10,1,2);P(g,"#FF9A2E",8,10,1,2);P(g,"#E8C020",3,7+b,3,2)}
   if(k==="bunny"){P(g,"#FFFFFF",3,5+b,8,6-b);P(g,"#FFFFFF",4,0+b,2,5);P(g,"#FFFFFF",8,0+b,2,5);P(g,"#FFB3C8",5,1+b,1,3);P(g,"#FFB3C8",8,1+b,1,3);eye(5,7+b);eye(9,7+b);P(g,"#FF9EB5",7,9+b,1,1)}
@@ -870,7 +879,7 @@ function endRun(why){if(!G||G.over)return;if(G.won)why="win";G.over=true;const c
     $("rOk").onclick=()=>{closeMod();G=null;enterTown()}},why==="die"?900:300)}
 /* ================= 戰鬥畫面 ================= */
 const hsh=(x,y)=>{let h=(x*374761393+y*668265263)|0;h=(h^(h>>>13))*1274126177|0;return(h^(h>>>16))>>>0};
-function drawGround(cx,cy){const st=G.stage,T=32,x0=Math.floor(cx/T),y0=Math.floor(cy/T),x1=Math.ceil((cx+VW)/T),y1=Math.ceil((cy+VH)/T),si=G.si;
+function drawGround(cx,cy){const bg=OVR["bg_"+G.si];if(bg){ctx.fillStyle=ctx.createPattern(bg,"repeat");ctx.fillRect(cx-2,cy-2,VW+4,VH+4);return}const st=G.stage,T=32,x0=Math.floor(cx/T),y0=Math.floor(cy/T),x1=Math.ceil((cx+VW)/T),y1=Math.ceil((cy+VH)/T),si=G.si;
   for(let ty=y0;ty<=y1;ty++)for(let tx=x0;tx<=x1;tx++){const h=hsh(tx,ty),x=tx*T,y=ty*T;ctx.fillStyle=st.g[0];ctx.fillRect(x,y,T,T);if(h%5<2){ctx.fillStyle=st.g[1+h%2];const w=8+(h>>>3)%14,hh=6+(h>>>7)%10;ctx.fillRect(x+(h>>>11)%(T-w),y+(h>>>15)%(T-hh),w,hh)}
     const d=(h>>>4)%23;
     if(si===0||si===3&&d<4){if(d<5){ctx.fillStyle="#6FB04E";const a=x+(h>>>8)%24+3,b=y+(h>>>12)%24+4;ctx.fillRect(a,b,1,3);ctx.fillRect(a+2,b-1,1,4);ctx.fillRect(a+4,b,1,3)}
@@ -895,7 +904,7 @@ function renderGame(){const p=G.p,cx=Math.round((p.x-VW/2)*Z)/Z,cy=Math.round((p
   for(const it of G.items)drawItem(it);
   // 怪物
   const t=G.t;
-  for(const e of G.en){const c=monCanvas(e.k,Math.floor(e.f)%2),sz=Math.max(c.width,e.r*2.6),flip=G.p.x<e.x;shadow(e.x,e.y+sz*.38,sz*.3);
+  for(const e of G.en){const c=monCanvas(e.k,Math.floor(e.f)%2),sz=Math.max(c._bw||c.width,e.r*2.6),flip=G.p.x<e.x;shadow(e.x,e.y+sz*.38,sz*.3);
     if(e.elite||e.boss){ctx.fillStyle=e.boss?"rgba(255,80,80,.25)":"rgba(255,210,63,.35)";ctx.beginPath();ctx.arc(e.x,e.y,sz*.55,0,Math.PI*2);ctx.fill()}
     if(MONS[e.k].boss||e.k==="ghost")ctx.globalAlpha=e.k==="ghost"?.85:1;
     drawSprite(c,Math.round(e.x-sz/2),Math.round(e.y-sz/2-2),sz,sz*c.height/c.width,flip,e.flash>0);ctx.globalAlpha=1;
@@ -939,13 +948,13 @@ const TW=640,TH=460;
 const NPCS=[
   {id:"gate",n:"城門・出發冒險",x:320,y:46,kind:"gate"},
   {id:"board",n:"公告板",x:392,y:96,kind:"board"},
-  {id:"ach",n:"成就大使 榮哥",x:226,y:156,look:{sex:"m",job:"sword",hair:0,hc:"#1F1B2E",oc:"#E85A6A",hat:1}},
+  {id:"ach",n:"成就大使 榮哥",x:226,y:156,look:{npc:"ach",sex:"m",job:"sword",hair:0,hc:"#1F1B2E",oc:"#E85A6A",hat:1}},
   {id:"gacha",n:"扭蛋機",x:418,y:160,kind:"gacha"},
-  {id:"refine",n:"精煉師 阿鐵",x:150,y:256,look:{sex:"m",job:"sword",hair:1,hc:"#6B6B7A",oc:"#8A5A32",hat:null}},
-  {id:"style",n:"造型師 美美",x:492,y:256,look:{sex:"f",job:"mage",hair:5,hc:"#9B6BE0",oc:"#F27AB8",hat:0}},
-  {id:"shop",n:"雜貨商 小銀",x:196,y:356,look:{sex:"f",job:"merch",hair:3,hc:"#E8B04A",oc:"#3FB07A",hat:9}},
-  {id:"pet",n:"寵物屋 莉莉",x:446,y:356,look:{sex:"f",job:"priest",hair:4,hc:"#F28DB2",oc:"#9AD4FF",hat:3}},
-  {id:"post",n:"郵差 阿信",x:320,y:412,look:{sex:"m",job:"thief",hair:2,hc:"#4A2E1F",oc:"#4F7BE8",hat:17}}
+  {id:"refine",n:"精煉師 阿鐵",x:150,y:256,look:{npc:"refine",sex:"m",job:"sword",hair:1,hc:"#6B6B7A",oc:"#8A5A32",hat:null}},
+  {id:"style",n:"造型師 美美",x:492,y:256,look:{npc:"style",sex:"f",job:"mage",hair:5,hc:"#9B6BE0",oc:"#F27AB8",hat:0}},
+  {id:"shop",n:"雜貨商 小銀",x:196,y:356,look:{npc:"shop",sex:"f",job:"merch",hair:3,hc:"#E8B04A",oc:"#3FB07A",hat:9}},
+  {id:"pet",n:"寵物屋 莉莉",x:446,y:356,look:{npc:"pet",sex:"f",job:"priest",hair:4,hc:"#F28DB2",oc:"#9AD4FF",hat:3}},
+  {id:"post",n:"郵差 阿信",x:320,y:412,look:{npc:"post",sex:"m",job:"thief",hair:2,hc:"#4A2E1F",oc:"#4F7BE8",hat:17}}
 ];
 const BLOCK=[[292,222,56,52],[56,52,72,70],[20,300,84,66],[536,300,84,66],[536,60,84,66],[0,0,TW,24],[0,0,14,TH],[TW-14,0,14,TH],[0,TH-10,TW,10]];
 let T={x:320,y:310,tx:null,ty:null,face:1,walk:0,moving:false,near:null,goNpc:null};
@@ -1276,7 +1285,7 @@ function achPanel(){openMod("成就",`<p style="margin:0" class="muted">完成�
 
 /* ---- 扭蛋機 ---- */
 function hatTile(i){const ch=curChar(),own=S.hats.includes(i);return`<div class="tile ${own?"":"no"}" data-h="${i}"><canvas data-hat="${i}"></canvas><span>${own?HATS[i]:"？？？"}</span></div>`}
-function drawHatCanvases(){const ch=curChar();$("modB").querySelectorAll("canvas[data-hat]").forEach(c=>{const s=charCanvas({...ch,hat:+c.dataset.hat},0);c.width=24;c.height=18;c.getContext("2d").drawImage(s,0,0,24,18,0,0,24,18);c.className="pix";c.style.width="48px";c.style.height="36px"})}
+function drawHatCanvases(){const ch=curChar();$("modB").querySelectorAll("canvas[data-hat]").forEach(c=>{const s=charCanvas({...ch,hat:+c.dataset.hat},0);c.width=24;c.height=18;c.getContext("2d").drawImage(s,0,0,s.width,s.height*18/32,0,0,24,18);c.className="pix";c.style.width="48px";c.style.height="36px"})}
 function gachaPanel(res){openMod("扭蛋機",`<p style="margin:0">「投一枚扭蛋幣，轉出一頂帽子！帽子可以在造型師那裡戴上。」<br><span class="muted">每次冒險結束拿 1 枚，打倒王再多 1 枚。重複的帽子換成 300 金幣。</span></p>
     <div class="row"><span class="loot"><span>🎰 扭蛋幣 ${S.gacha}</span></span><button class="go" id="gcGo" ${S.gacha?"":"disabled"}>轉一次！</button></div>
     <div id="gcRes"></div><b>帽子收集 ${S.hats.length}/${HATS.length}</b><div class="grid">${HATS.map((_,i)=>hatTile(i)).join("")}</div>`,{onClose:modDone});
@@ -1352,7 +1361,7 @@ function loop(now){const dt=Math.min(.05,(now-lastT)/1000);lastT=now;
 function updateGameOver(dt){for(const n of G.nums)n.t+=dt;G.nums=G.nums.filter(n=>n.t<.7)}
 document.addEventListener("visibilitychange",()=>{if(document.hidden){if(scene==="game"&&G&&!G.over&&!G.choosing&&!G.paused)pauseGame();if(scene==="town"&&net)pubBye()}});
 addEventListener("pagehide",()=>{if(net)pubBye()});
-load();musicBtn();showScene("title");requestAnimationFrame(loop);
+load();loadAssets();musicBtn();showScene("title");requestAnimationFrame(loop);
 </script>
 </body>
 </html>
