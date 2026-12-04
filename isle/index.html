@@ -482,7 +482,7 @@ function drawBld(c,id,t,x0,y0,label){const [fw,fh]=FOOT[id],pw=fw*T,ph=fh*T,yb=y
     const ns=Math.min(big?8:6,Math.ceil(st.s/8));for(let i=0;i<ns;i++)R(big?2+(i%4)*3:30+(i%3)*4,big?17+Math.floor(i/4)*0:2+Math.floor(i/3)*3,big?3:4,3,i%2?'#9A9AA8':'#7A7A88')}
   if(up){const h=BH[id][tr];c.fillStyle='#C8A060';for(let i=0;i<pw;i+=5)c.fillRect(x0+i,yb-h,1,h);c.fillRect(x0,yb-h+4,pw,1);c.fillRect(x0,yb-Math.round(h/2),pw,1);c.fillRect(x0,yb-4,pw,1);
     txt(c,'🔨',x0+pw/2,yb-h/2+Math.sin(t*8),'#fff',10)}
-  if(label)txt(c,`${BD[id].nm}${l?' '+l:''}`,x0+pw/2,yb+4,'#fff',5)}
+  if(label){const nm=`${BD[id].nm}${l?' Lv'+l:''}`;c.font=`900 5px ${FONT}`;const w=c.measureText(nm).width+6;c.fillStyle='rgba(30,36,51,.8)';c.fillRect(Math.round(x0+pw/2-w/2),yb+1,Math.round(w),7);txt(c,nm,x0+pw/2,yb+4.5,'#fff',5)}}
 
 let cam={x:ICX*T-IVW/2,y:ICY*T-IVH/2},zoom=1,ED={on:false,tool:null,sel:null};
 const VIL=[];const VC=[['#E04040','#6B4A2E'],['#3A6FD8','#2A1A10'],['#4FC34F','#C8A040'],['#F08020','#5A3A1A'],['#B060F0','#2A1A10'],['#FFD23F','#8A5A2A'],['#FFFFFF','#C04030']];
@@ -497,6 +497,10 @@ function drawSea(c,t,L){const r=LAND[L],n=1+L;for(let i=0;i<n;i++){const a=t*.04
     c.fillStyle='#6B4A2E';c.fillRect(Math.round(bx),Math.round(by-12),1,12);c.fillStyle='#FFFFFF';for(let j=0;j<9;j++)c.fillRect(Math.round(bx+1),Math.round(by-11+j),Math.round((j+1)*.7),1);
     c.fillStyle=i%2?'#E04040':'#3A98FF';c.fillRect(Math.round(bx+1),Math.round(by-14),4,2)}
   for(let i=0;i<5;i++){const fx=((i*97+t*3)%(MW*T)),fy=(i*61)%(MH*T);if(!landAt(Math.floor(fx/T),Math.floor(fy/T),L)&&Math.sin(t*1.3+i*2)>.85){c.fillStyle='#BFE6FF';c.fillRect(Math.round(fx),Math.round(fy),2,1);c.fillRect(Math.round(fx)+1,Math.round(fy)-1,1,1)}}}
+function bAct(k,bz){const b=S.b[k];if(b.until>now())return null;
+  if(k==='yard'){const st=yardStore();if(st.w+st.s>=10)return{t:'🪵收成！',col:'#2FA84A'}}
+  if(!bz&&b.lv<BD[k].max&&afford(upCost(k,b.lv)))return{t:b.lv?'⬆升級！':'🔨建造！',col:b.lv?'#E8A21A':'#D9478A'};
+  if(k==='forge'&&afford(forgeCost(b.lv)))return{t:'⚔️打造！',col:'#2F7BEA'};return null}
 function drawGulls(c,t){c.fillStyle='#FFFFFF';for(let i=0;i<4;i++){const x=((t*10+i*91)%(MW*T+40))-20,y=20+i*48+Math.sin(t+i)*6,w=Math.floor(t*4+i)%2;c.fillRect(Math.round(x),Math.round(y),2,1);c.fillRect(Math.round(x)+2,Math.round(y)+1-w,1,1);c.fillRect(Math.round(x)-2,Math.round(y)+1-w,2,1)}}
 const HW={x:ICX*T,y:(ICY+2)*T,tx:ICX*T,ty:(ICY+2)*T,w:0};let islLast=0;
 function clampCam(){const vw=IVW*zoom,vh=IVH*zoom;cam.x=clamp(cam.x,0,Math.max(0,MW*T-vw));cam.y=clamp(cam.y,0,Math.max(0,MH*T-vh))}
@@ -517,9 +521,12 @@ function drawIsle(t){const c=ic,dt=Math.min(.1,t-islLast||0);islLast=t;clampCam(
     if(ED.sel===o){const [w,h]=fsz(o.k);c.strokeStyle=Math.floor(t*4)%2?'#FFD23F':'#FFFFFF';c.lineWidth=1;c.strokeRect(o.x*T+.5,o.y*T+.5,w*T-1,h*T-1)}}
   if(!ED.on){const bz=busy();for(const o of S.isle.obj){if(!FOOT[o.k])continue;const a=bldArt(o),b=S.b[o.k],cx2=a.x+a.w/2,ty=a.y-9+Math.sin(t*4)*1.5;
     if(b.until>now()){c.fillStyle='rgba(30,26,26,.75)';c.fillRect(cx2-14,a.y-14,28,8);txt(c,fmtT(b.until-now()),cx2,a.y-10,'#FFD23F',5);continue}
-    let bub=null;if(o.k==='yard'){const st=yardStore();if(st.w+st.s>=10)bub='🪵'}
-    if(!bub&&!bz&&b.lv<BD[o.k].max&&afford(upCost(o.k,b.lv)))bub='⬆';
-    if(bub){c.fillStyle='#FFF8EA';c.fillRect(Math.round(cx2-5),Math.round(ty-5),10,10);c.strokeStyle='#1E2433';c.lineWidth=1;c.strokeRect(Math.round(cx2-5)+.5,Math.round(ty-5)+.5,9,9);txt(c,bub,cx2,ty+.5,bub==='⬆'?'#2FA84A':'#fff',bub==='⬆'?8:7)}}}
+    const act=bAct(o.k,bz);if(!act)continue;
+    const pl=.5+.5*Math.sin(t*5),gx=a.x-3-pl*2,gy=a.y-3-pl*2,gw=a.w+6+pl*4,gh=a.h+6+pl*4,L2=7;c.fillStyle=act.col;
+    [[gx,gy,1,1],[gx+gw,gy,-1,1],[gx,gy+gh,1,-1],[gx+gw,gy+gh,-1,-1]].forEach(([x,y,sx,sy])=>{c.fillRect(Math.round(sx>0?x:x-L2),Math.round(sy>0?y:y-2),L2,2);c.fillRect(Math.round(sx>0?x:x-2),Math.round(sy>0?y:y-L2),2,L2)});
+    for(let i=0;i<4;i++){const k=(t*.8+i/4)%1,sx=a.x+((i*37+Math.floor(t*.8+i/4)*13)%a.w),sy=a.y+a.h*.2+((i*23+Math.floor(t*.8+i/4)*7)%(a.h*.7))-k*10;c.globalAlpha=1-k;c.fillStyle='#FFF7A0';c.fillRect(Math.round(sx),Math.round(sy),2,2);c.fillRect(Math.round(sx)-1,Math.round(sy)+1-0,4,0);c.globalAlpha=1}
+    const by=a.y-12+Math.sin(t*5)*2.5,bw=34,bh=13;c.fillStyle='#1E2433';c.fillRect(Math.round(cx2-bw/2-1),Math.round(by-bh/2-1),bw+2,bh+2);c.fillStyle=act.col;c.fillRect(Math.round(cx2-bw/2),Math.round(by-bh/2),bw,bh);
+    c.fillStyle='#1E2433';c.fillRect(Math.round(cx2-3),Math.round(by+bh/2+1),6,2);c.fillRect(Math.round(cx2-1),Math.round(by+bh/2+3),2,2);txt(c,act.t,cx2,by+.5,'#FFFFFF',7)}}
   drawGulls(c,t);c.setTransform(SC,0,0,SC,0,0);c.fillStyle='rgba(30,26,26,.55)';c.fillRect(0,IVH-9,IVW,9);
   txt(c,ED.on?(ED.tool==='move'?(ED.sel?'點一個空地放下':'點要移動的東西'):ED.tool==='del'?'點要收起來的裝飾':ED.tool?`點空地放 ${DECO[ED.tool].n}`:'選下面的工具或裝飾'):`🏝️ ${islTitle()}・美觀 ${beauty()}（金幣 +${goldBonus()}%）`,IVW/2,IVH-4.5,'#FFD23F',6)}
 function drawBld0(c,id,t,x,y){const p=BPOS[id],b=S.b[id],l=b.lv;const up=false,label=false;
