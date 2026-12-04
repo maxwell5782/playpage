@@ -90,12 +90,21 @@ footer{display:flex;gap:12px;padding:10px 18px 14px;align-items:center}
 .vs .vt{font-size:30px;color:var(--y);font-weight:900}
 /* 戰鬥 */
 #battle{flex-direction:row;gap:10px;padding:10px}
-.bside{width:230px;flex:none;background:var(--pn);border-radius:16px;padding:10px;display:flex;flex-direction:column;gap:5px;overflow:hidden}
+.bside{width:262px;flex:none;background:var(--pn);border-radius:16px;padding:10px;display:flex;flex-direction:column;gap:5px;overflow:hidden}
 .bside .who{display:flex;align-items:center;gap:8px;font-weight:900;font-size:17px}
 .bside .who canvas{width:44px;height:44px;image-rendering:pixelated}
 .bside .who small{display:block;font-weight:400;color:var(--mu);font-size:12px}
-.br{display:flex;align-items:center;gap:4px;font-size:14px;padding:4px 6px;border-radius:10px;background:var(--pn2);opacity:.7;line-height:1.15}
-.br .ic{width:20px;height:20px}
+.br{display:flex;align-items:center;gap:6px;font-size:13px;padding:5px 7px;border-radius:10px;background:var(--pn2);opacity:.75;line-height:1.2;flex:none}
+.br .bt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.br .cd,.br .ac{display:flex;flex-wrap:wrap;align-items:center;gap:3px}
+.br .ac{color:#ffcf9a;font-weight:700}
+.br .k{color:var(--mu);font-weight:400}
+.br.drag{cursor:grab;touch-action:none}
+.br.drag .grip{width:14px;height:20px;flex:none;background:repeating-linear-gradient(#9aa8c8 0 3px,transparent 3px 6px);opacity:.8;border-radius:2px}
+.br.dragging{opacity:1;outline:2px dashed var(--b);background:#24406a;position:relative;z-index:2;box-shadow:0 6px 16px #0008}
+.bside .hint{font-size:12px;color:var(--mu);margin:0 0 2px}
+.bside .rl{display:flex;flex-direction:column;gap:5px}
+.br .ic{width:18px;height:18px}
 .br .n{width:16px;color:var(--mu);flex:none}
 .br .ar{color:var(--mu)}
 .br.on{opacity:1;background:#5a4a12;outline:2px solid var(--y)}
@@ -441,20 +450,44 @@ function openPractice(){modal(`<h2>練習賽：挑一個對手</h2><p>打贏每�
 let M=null,raf=0,speed=1;
 const cv=$('cv'),g=cv.getContext('2d'),SC=480/AW;
 function startMatch(o){closePick();const a=cleanSpec(o.a),b=cleanSpec(o.b);
-  M={...o,a,b,G:newGame(a,b,o.seed),acc:0,last:performance.now(),parts:[],hd:[0,Math.PI],ri:[-2,-2],done:false,shake:0};
+  M={...o,a,b,acc:0,last:performance.now(),parts:[],hd:[0,Math.PI],ri:[-2,-2],done:false,shake:0,P0:[a.prog.slice(),b.prog.slice()],ord:[a.prog.map((_,i)=>i),b.prog.map((_,i)=>i)],inp:[],oppT:0,lastOpp:Date.now(),tkAt:0,fin:false};M.G=mkG();
   $('garage').hidden=true;$('battle').hidden=false;$('res').hidden=true;
   sidePanel('sideA',a,0);sidePanel('sideB',b,1);
   for(const[k,s,i]of[['hpA',a,0],['hpB',b,1]]){const el=$(k);el.querySelector('.n').textContent=s.name+(o.me===i?'（你）':'');el.querySelector('.bg i').style.background=o.me===i?'var(--b)':'var(--r)'}
   if(o.mode==='online')speed=[1,2,4].includes(o.spd)?o.spd:1;$('spd').hidden=o.mode==='online';$('spd').textContent='速度 '+speed+'x';
   fitCanvas();cancelAnimationFrame(raf);raf=requestAnimationFrame(loop)}
 function colOf(i){return M.me===i?COL.me:COL.foe}
-function sidePanel(id,s,i){const el=$(id);el.innerHTML=`<div class="who"><canvas width="48" height="48"></canvas><div>${esc(s.name)}${M.me===i?'（你）':''}<small>${BODY[s.body].n}・${WEP[s.wep].n}</small></div></div>`+
-  s.prog.map((r,j)=>`<div class="br" data-j="${j}"><span class="n">${j+1}</span>${r.c.map(c=>ic(COND[c].i)).join('')}<span class="ar">→</span>${ic(ACT[r.a].i)}<span>${ACT[r.a].n}</span></div>`).join('')+`<div class="br idle" data-j="-1">${ic('idle')}發呆</div>`;
-  botThumb(el.querySelector('canvas'),s,colOf(i))}
+function sidePanel(id,s,i){const el=$(id),mine=M.me===i;el.innerHTML=`<div class="who"><canvas width="48" height="48"></canvas><div>${esc(s.name)}${mine?'（你）':''}<small>${BODY[s.body].n}・${WEP[s.wep].n}</small></div></div>`+
+  (mine?'<p class="hint">按住規則上下拖拉，可以隨時換順序</p>':'')+`<div class="rl"></div><div class="br idle" data-o="-1">${ic('idle')}都不成立：發呆</div>`;
+  botThumb(el.querySelector('canvas'),s,colOf(i));renderRules(i)}
+function ruleHTML(r,j,k,drag){return `<div class="br${drag?' drag':''}" data-o="${k}"><span class="n">${j+1}</span><div class="bt"><div class="cd"><span class="k">如果</span>${r.c.map((c,x)=>(x?'<span class="k">而且</span>':'')+ic(COND[c].i)+'<span>'+COND[c].n+'</span>').join('')}</div><div class="ac"><span class="k">就</span>${ic(ACT[r.a].i)}<span>${ACT[r.a].n}</span></div></div>${drag?'<span class="grip"></span>':''}</div>`}
+function renderRules(i){const el=$(i?'sideB':'sideA').querySelector('.rl');if(!el||(M.drag&&M.drag.i===i))return;el.innerHTML=M.ord[i].map((k,j)=>ruleHTML(M.P0[i][k],j,k,M.me===i)).join('');M.ri[i]=-2}
+/* 對戰中拖拉換順序 */
+function mkG(){const G=newGame(M.a,M.b,M.seed);G.bots.forEach((b,s)=>{b.spec={...b.spec,prog:M.P0[s].slice()}});return G}
+function applyInp(G){for(const q of M.inp)if(q.t===G.tick+1)G.bots[q.s].spec.prog=q.o.map(k=>M.P0[q.s][k])}
+function addInp(s,o,t){M.inp.push({s,o,t});M.inp.sort((x,y)=>x.t-y.t||x.s-y.s);M.ord[s]=o.slice();renderRules(s);
+  if(t<=M.G.tick&&!M.fin){const T=M.G.tick;const G=mkG();while(G.tick<T&&!G.over){applyInp(G);step(G)}G.fx=[];M.G=G}}
+function okOrd(o,n){return Array.isArray(o)&&o.length===n&&o.every(k=>Number.isInteger(k)&&k>=0&&k<n)&&new Set(o).size===n}
+const LAG=12;
+function commitOrd(o){const s=M.me;if(okOrd(o,M.P0[s].length)&&o.join()!==M.ord[s].join()&&!M.G.over){const t=M.G.tick+(M.mode==='online'?LAG:1);if(M.mode==='online')sigPub({ty:'ord',to:NET.oppPid,t,o});addInp(s,o,t)}else renderRules(s)}
+function netGame(m){if(!M||M.mode!=='online')return;const s=1-M.me;
+  if(m.ty==='tk'&&Number.isInteger(m.t)){M.oppT=Math.max(M.oppT,m.t);M.lastOpp=Date.now()}
+  if(m.ty==='ord'&&Number.isInteger(m.t)&&okOrd(m.o,M.P0[s].length)){M.lastOpp=Date.now();addInp(s,m.o,m.t)}}
+document.addEventListener('pointerdown',ev=>{const row=ev.target.closest('.br.drag');if(!row||!M||M.G.over)return;ev.preventDefault();const list=row.parentNode;
+  M.drag={i:M.me,row,list,id:ev.pointerId};row.classList.add('dragging');try{row.setPointerCapture(ev.pointerId)}catch(e){}});
+document.addEventListener('pointermove',ev=>{const d=M&&M.drag;if(!d||ev.pointerId!==d.id)return;ev.preventDefault();const rows=[...d.list.children];
+  for(const r of rows){if(r===d.row)continue;const b=r.getBoundingClientRect(),mid=b.top+b.height/2,idx=rows.indexOf(r),me=rows.indexOf(d.row);
+    if(idx<me&&ev.clientY<mid){d.list.insertBefore(d.row,r);break}if(idx>me&&ev.clientY>mid){d.list.insertBefore(d.row,r.nextSibling)}}
+  [...d.list.children].forEach((r,j)=>r.querySelector('.n').textContent=j+1)},{passive:false});
+function endDrag(ev){const d=M&&M.drag;if(!d||ev.pointerId!==d.id)return;d.row.classList.remove('dragging');M.drag=null;commitOrd([...d.list.children].map(r=>+r.dataset.o))}
+document.addEventListener('pointerup',endDrag);document.addEventListener('pointercancel',endDrag);
 function fitCanvas(){const w=$('cvw').clientWidth,h=$('cvw').clientHeight;const s=Math.min(w/AW,h/AH);cv.style.width=Math.floor(AW*s)+'px';cv.style.height=Math.floor(AH*s)+'px'}
 addEventListener('resize',()=>{if(M)fitCanvas()});
 function loop(now){raf=requestAnimationFrame(loop);if(!M)return;let dt=Math.min(.1,(now-M.last)/1000);M.last=now;const G=M.G;
-  if(!G.over){M.acc+=dt*speed;while(M.acc>=DT&&!G.over){step(G);M.acc-=DT;eatFx(G)}if(G.over)finish()}
+  const on=M.mode==='online';
+  if(on&&now-M.tkAt>250&&NET.oppPid){M.tkAt=now;sigPub({ty:'tk',to:NET.oppPid,t:M.G.tick})}
+  if(!M.G.over){const hold=on&&Date.now()-M.lastOpp<5000&&M.G.tick-M.oppT>45;if(hold)M.acc=0;else M.acc+=dt*speed;while(M.acc>=DT&&!M.G.over){applyInp(M.G);step(M.G);M.acc-=DT;eatFx(M.G)}}
+  if(M.G.over&&!M.fin){M.overAt=M.overAt||now;if(!on||M.oppT>=M.G.tick||now-M.overAt>2500){M.fin=true;finish()}}
   updParts(dt);draw(now/1000);hud()}
 function eatFx(G){for(const f of G.fx.splice(0)){const c=colOf(f.s),P=M.parts,r=Math.random;
   if(f.k==='hit'){for(let i=0;i<6;i++)P.push({x:f.x,y:f.y,vx:(r()-.5)*220,vy:(r()-.5)*220,t:.35,c:f.sh?'#5ee0ff':'#ffd23f',s:3});P.push({x:f.x,y:f.y-20,vx:0,vy:-40,t:.7,txt:'-'+(Math.round(f.v)||f.v),c:f.sh?'#5ee0ff':'#fff'})}
@@ -500,7 +533,7 @@ function draw(t){const G=M.G;g.save();g.imageSmoothingEnabled=false;g.fillStyle=
   g.globalAlpha=1;g.restore()}
 const imgCache={};function iconImg(n){return imgCache[n]||(imgCache[n]=iconCanvas(n))}
 function hud(){const G=M.G;G.bots.forEach((b,i)=>{const el=$(i?'hpB':'hpA');el.querySelector('.v').textContent=Math.max(0,Math.ceil(b.hp))+' / '+b.max;el.querySelector('.bg i').style.width=Math.max(0,b.hp/b.max*100)+'%';el.querySelector('.en i').style.width=b.en+'%';
-    if(M.ri[i]!==b.ri){M.ri[i]=b.ri;const sd=$(i?'sideB':'sideA');sd.querySelectorAll('.br').forEach(x=>x.classList.toggle('on',+x.dataset.j===b.ri))}});
+    const k=b.ri<0?-1:M.P0[i].indexOf(b.spec.prog[b.ri]);if(M.ri[i]!==k){M.ri[i]=k;const sd=$(i?'sideB':'sideA');sd.querySelectorAll('.br').forEach(x=>x.classList.toggle('on',+x.dataset.o===k))}});
   $('clock').textContent=Math.max(0,Math.ceil(DUR-G.t))}
 $('spd').onclick=()=>{speed=speed===1?2:speed===2?4:1;$('spd').textContent='速度 '+speed+'x'};
 $('quit').onclick=()=>{if(M&&M.mode==='online'&&!M.G.over){if(!confirmQuit())return}leaveBattle()};
@@ -508,11 +541,12 @@ function confirmQuit(){return true}
 function leaveBattle(){cancelAnimationFrame(raf);const on=M&&M.mode==='online';M=null;$('battle').hidden=true;$('garage').hidden=false;if(on&&NET.on&&(!NET.st||NET.st==='game'))NET.st='room';renderGarage()}
 function finish(){const G=M.G,w=G.over.w,me=M.me,A=G.bots[0],B=G.bots[1],mine=G.bots[me],their=G.bots[1-me];
   if(M.mode==='online'){if(NET.host)sigPub({ty:'res',h:gHash(G),w});M.myHash=gHash(G);if(M.hostRes)checkRes()}
+  if(M.ord[me].some((k,j)=>k!==j)){S.spec.prog=M.ord[me].map(k=>({c:M.P0[me][k].c.slice(),a:M.P0[me][k].a}));M.saved=1}
   if(M.mode==='practice'&&w===me&&!S.beat[FOES[M.foe].id]){S.beat[FOES[M.foe].id]=1;M.newTrophy=1}
   if(M.mode==='online'){if(w===me)S.onW++;else if(w===1-me)S.onL++}
   save();
   setTimeout(()=>{if(!M)return;$('res').hidden=false;$('resT').textContent=w===-1?'平手！':w===me?'你贏了！':'輸了…';$('resT').style.color=w===me?'var(--y)':w===-1?'var(--tx)':'var(--r)';
-    $('resP').innerHTML=`${G.over.ko?'把對手打倒了':'時間到，比剩下的血'}<br>你造成 <b>${Math.round(mine.dealt)}</b> 傷害，打中 ${mine.hits} 次　對手造成 <b>${Math.round(their.dealt)}</b>`+(M.newTrophy?`<br>${ic('trophy',20)} 拿到 ${esc(FOES[M.foe].sp.name)} 的獎盃！`:'')+(w!==me?'<br><span style="font-size:13px">看看右邊對手的程式，想想要加哪一條規則來對付他。</span>':'');
+    $('resP').innerHTML=`${G.over.ko?'把對手打倒了':'時間到，比剩下的血'}<br>你造成 <b>${Math.round(mine.dealt)}</b> 傷害，打中 ${mine.hits} 次　對手造成 <b>${Math.round(their.dealt)}</b>`+(M.saved?'<br><span style="font-size:13px">你在對戰中換的順序已經存回車庫了。</span>':'')+(M.newTrophy?`<br>${ic('trophy',20)} 拿到 ${esc(FOES[M.foe].sp.name)} 的獎盃！`:'')+(w!==me?'<br><span style="font-size:13px">看看右邊對手的程式，想想要加哪一條規則來對付他。</span>':'');
     $('resB').innerHTML=M.mode==='online'?`<button class="big s" data-b="edit">改程式</button><button class="big g" data-b="ready">${ic('play')}再打一場</button>`:`<button class="big s" data-b="edit">改程式</button><button class="big y" data-b="again">${ic('play')}再打一次</button>`},700)}
 $('resB').onclick=ev=>{const b=ev.target.closest('button');if(!b||!M)return;const k=b.dataset.b;
   if(k==='again'){const o=M;startMatch({a:S.spec,b:o.b,seed:(Math.random()*2**31)|0,me:0,mode:'practice',foe:o.foe})}
@@ -539,6 +573,7 @@ function onSig(m){if(!NET.on||!m||m.f===NET.pid||(m.to&&m.to!==NET.pid))return;
     if(m.ty==='join'){if(NET.oppPid&&NET.oppPid!==m.f)return sigPub({ty:'no',to:m.f,why:'房間已經有兩個人了'});NET.oppPid=m.f;NET.opp=cleanSpec(m.sp);NET.last=Date.now();sigPub({ty:'ok',to:m.f,sp:S.spec,spd:NET.spd});if(NET.st==='wait')NET.st='room';roomRender();return}
     if(m.f!==NET.oppPid)return;NET.last=Date.now();
     if(m.ty==='rdy'){NET.opp=cleanSpec(m.sp);NET.opRdy=true;tryStart();roomRender()}
+    if(m.ty==='tk'||m.ty==='ord')netGame(m);
     if(m.ty==='bye'){oppLeft()}}
   else{if(m.ty==='no'){NET.err=m.why;netClose();NET.st='join';roomRender();return}
     if(m.ty==='ok'){NET.oppPid=m.f;NET.spd=[1,2,4].includes(m.spd)?m.spd:1;NET.opp=cleanSpec(m.sp);NET.last=Date.now();if(NET.st==='joining'){NET.st='room';NET.meRdy=true;sigPub({ty:'rdy',to:NET.oppPid,sp:S.spec})}roomRender();return}
@@ -547,6 +582,7 @@ function onSig(m){if(!NET.on||!m||m.f===NET.pid||(m.to&&m.to!==NET.pid))return;
     if(m.ty==='spd'){NET.spd=[1,2,4].includes(m.v)?m.v:1;roomRender()}
     if(m.ty==='res'&&M&&M.mode==='online'){M.hostRes=m;if(M.myHash)checkRes()}
     if(m.ty==='hrdy'){NET.opRdy=!!m.v;renderNetbar()}
+    if(m.ty==='tk'||m.ty==='ord')netGame(m);
     if(m.ty==='bye')oppLeft()}}
 function checkRes(){if(!M||!M.hostRes||M.hostRes.h===M.myHash)return;console.warn('結果不同步',M.hostRes.h,M.myHash)}
 function tryStart(){if(!NET.host||!NET.meRdy||!NET.opRdy||!NET.opp)return;NET.meRdy=NET.opRdy=false;const seed=(Math.random()*2**31)|0,a=cleanSpec(S.spec),b=NET.opp;NET.st='game';
