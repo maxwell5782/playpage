@@ -730,8 +730,8 @@ function hitE(e,dmg,kb,sx,sy){if(e.hp<=0)return;const crit=Math.random()<.12;dmg
   num(e.x,e.y-12,crit?dmg+'!':dmg,crit?'#FFD23F':'#FFFFFF');if(e.hp<=0)die(e)}
 function drop(k,x,y,v,it){if(B.drops.length<120)B.drops.push({k,x:x+rnd(-6,6),y:y+rnd(-4,4),v,it,t:0,z:6,vz:rnd(40,60)})}
 function die(e){B.kills++;S.kills++;qAdd('kill');burst(e.x,e.y-4,'#C8C8C8',e.d.boss?24:6);const bs=e.d.boss,f=B.f;
-  if(bs||Math.random()<.12)drop('gold',e.x,e.y,Math.max(1,Math.round(e.d.g*(1+.3*(f-1))*rnd(.8,1.2))));
-  if(bs||Math.random()<.08){const n=ri(2,4+Math.floor(f/2))*(bs?5:1);drop('gold',e.x,e.y,n);if(bs)drop('gold',e.x,e.y,n)}
+  if(bs||Math.random()<.08)drop('gold',e.x,e.y,Math.max(1,Math.round(e.d.g*(1+.3*(f-1))*rnd(.8,1.2))));
+  if(bs||Math.random()<.05){const n=ri(2,4+Math.floor(f/2))*(bs?5:1);drop('gold',e.x,e.y,n);if(bs)drop('gold',e.x,e.y,n)}
   if(bs||Math.random()<.04)drop('pot',e.x,e.y,1);
   if(bs||Math.random()<.004)drop('item',e.x,e.y,1,mkItem(Math.random()<.5?'w':'a',Math.ceil(f/2)+(f===10?1:0),rollR(bs?15:f),Math.random()<.02));
   if(bs){B.ph='win';B.pt=2.6;for(const o of B.en)if(o!==e&&o.hp>0){o.hp=0;burst(o.x,o.y,'#C8C8C8',4)}}}
@@ -769,7 +769,7 @@ function update(dt){const h=B.h;
   h.x=clamp(h.x,12,AW-12);h.y=clamp(h.y,16,AH-10);h.mv=Math.hypot(v.x,v.y)>.1;
   // 出怪
   const bossUp=B.boss&&B.t>=B.dur;if(bossUp&&!B.bossOut){B.bossOut=true;const e=spawn(B.boss)||mkEnemy(B.boss,B.f,h.x+90,h.y);if(!B.en.includes(e))B.en.push(e);B.bossE=e;num(e.x,e.y-30,'王出現了！','#FF6060')}
-  const rate=(1.1+B.f*.22)*(1+B.t/60)*(bossUp?.35:1);B.sp+=rate*dt;const pool=POOL(B.f);
+  const rate=(1.1+B.f*.22)*(1+B.t/28)*(bossUp?.35:1);B.sp+=rate*dt;const pool=POOL(B.f);
   while(B.sp>=1){B.sp--;if(B.en.length<70)spawn(pool[ri(0,pool.length-1)])}
   if(B.boss&&B.t>=B.end){B.ph='lose';B.pt=2;B.tout=1}
   if(!B.boss&&B.t>=B.dur){B.ph='win';B.pt=2.6;for(const o of B.en)if(o.hp>0){o.hp=0;burst(o.x,o.y,'#FFF4C0',4)}num(h.x,h.y-30,'撐過去了！','#FFD23F')}
