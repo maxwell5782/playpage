@@ -70,6 +70,7 @@ canvas.scene{display:block;width:100%;aspect-ratio:16/10;image-rendering:pixelat
 .toast div{background:var(--ink);color:#fff;font-weight:900;font-size:14px;padding:7px 14px;border-radius:5px;animation:tin 2.6s forwards}
 @keyframes tin{0%{opacity:0;transform:translateY(-8px)}10%,80%{opacity:1;transform:none}100%{opacity:0}}
 .dev{font-size:12px}
+img.ri{width:1.05em;height:1.05em;vertical-align:-.15em;image-rendering:pixelated;display:inline-block}
 .fab{position:absolute;top:8px;right:8px;display:flex;flex-direction:column;gap:9px}
 .fab button{width:54px;height:54px;padding:0;font-size:22px;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0}
 .fab button small{font-size:10px;font-weight:900}
@@ -118,7 +119,7 @@ canvas.scene{display:block;width:100%;aspect-ratio:16/10;image-rendering:pixelat
     <div class="ctl">
       <button class="r" id="kSkill">⚔️ 重擊<small>J</small><span class="cd" id="cdS"></span></button>
       <button class="b" id="kBlock">🛡️ 格擋<small>空白鍵</small><span class="cd" id="cdB"></span></button>
-      <button class="g" id="kPot">🧪 <span id="potn">3</span><small>L</small><span class="cd" id="cdP"></span></button>
+      <button class="g" id="kPot">💖 <span id="potn">3</span><small>L</small><span class="cd" id="cdP"></span></button>
     </div>
     <div class="tip">怪物頭上出現 <b style="color:#FFD23F">!</b> 就快出招了，那時按格擋就是「完美格擋」，不扣血還能讓牠暈眩。</div>
     <div class="row" style="justify-content:center"><button id="kRun" style="font-size:13px;padding:4px 10px">🏃 撤退（保留已撿到的東西）</button></div>
@@ -140,7 +141,7 @@ const rnd=(a,b)=>a+Math.random()*(b-a), ri=(a,b)=>Math.floor(rnd(a,b+1));
 const clamp=(v,a,b)=>v<a?a:v>b?b:v;
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function fmtT(ms){let s=Math.max(0,Math.ceil(ms/1000));const h=Math.floor(s/3600);s%=3600;const m=Math.floor(s/60);s%=60;return h?`${h}時${String(m).padStart(2,'0')}分`:`${m}:${String(s).padStart(2,'0')}`}
-function toast(t){const d=document.createElement('div');d.textContent=t;$('toast').appendChild(d);setTimeout(()=>d.remove(),2700)}
+function toast(t){const d=document.createElement('div');d.textContent=t;iconize(d);$('toast').appendChild(d);setTimeout(()=>d.remove(),2700)}
 
 /* ================= 物品 ================= */
 const RAR=[{n:'普通',c:'#B8B8B8'},{n:'精良',c:'#4FC34F'},{n:'稀有',c:'#3A98FF'},{n:'史詩',c:'#B060F0'},{n:'傳說',c:'#FF9020'}];
@@ -238,9 +239,21 @@ const ES={
 /* ================= 畫面工具 ================= */
 function setupCv(cv){cv.width=W*SC;cv.height=H*SC;const c=cv.getContext('2d');c.imageSmoothingEnabled=false;c.setTransform(SC,0,0,SC,0,0);return c}
 function blit(c,s,x,y,white,flip,sc=2){const im=white?s.w:s.c;if(flip){c.save();c.translate(Math.round(x)+s.gw*sc,Math.round(y));c.scale(-1,1);c.drawImage(im,0,0,s.gw*sc,s.gh*sc);c.restore()}else c.drawImage(im,Math.round(x),Math.round(y),s.gw*sc,s.gh*sc)}
-function txt(c,t,x,y,col='#fff',sz=6,al='center'){c.font=`900 ${sz}px ${getComputedStyle(document.body).fontFamily}`;c.textAlign=al;c.textBaseline='middle';c.lineWidth=sz/3;c.strokeStyle='#1E1A1A';c.lineJoin='round';c.strokeText(t,x,y);c.fillStyle=col;c.fillText(t,x,y)}
+const FONT=getComputedStyle(document.body).fontFamily;
+function txt(c,t,x,y,col='#fff',sz=6,al='center'){t=String(t);c.font=`900 ${sz}px ${FONT}`;c.textBaseline='middle';c.lineWidth=sz/3;c.strokeStyle='#1E1A1A';c.lineJoin='round';
+  if(!/[🪵🪨]/u.test(t)){c.textAlign=al;c.strokeText(t,x,y);c.fillStyle=col;c.fillText(t,x,y);return}
+  const parts=t.split(/([🪵🪨])/u).filter(Boolean),wd=p=>RICON[p]?sz*1.1:c.measureText(p).width,tot=parts.reduce((a,p)=>a+wd(p),0);let cx0=al==='center'?x-tot/2:al==='right'?x-tot:x;c.textAlign='left';
+  for(const p of parts){if(RICON[p]){c.drawImage(RICON[p].c,cx0+sz*.05,y-sz*.5,sz,sz)}else{c.strokeText(p,cx0,y);c.fillStyle=col;c.fillText(p,cx0,y)}cx0+=wd(p)}}
 function bladeLine(c,x,y,ang,len,col){const dx=Math.cos(ang),dy=Math.sin(ang);
   for(let i=0;i<len;i++){c.fillStyle=i<2?'#6B4A2E':i===2?'#FFD23F':(i===len-1?shade(col,1.3):col);c.fillRect(Math.round(x+dx*i*1.6),Math.round(y+dy*i*1.6),2,2)}}
+
+/* ================= 資源圖示（不靠新版表情符號） ================= */
+const RICON={'🪵':{c:toC(rowsG(['........','..kkkkk.','.kbbbbbk','kyobbbbk','kyobbbbk','.kbbbbbk','..kkkkk.','........'],{k:K,b:'#A0663A',y:'#F0C890',o:'#C89060'}))},
+  '🪨':{c:toC(rowsG(['........','...kkk..','..kwggk.','.kwggggk','kggggGGk','kgGGGGGk','.kkkkkk.','........'],{k:K,w:'#D8D8E0',g:'#A0A0AC',G:'#7A7A88'}))}};
+for(const k in RICON)RICON[k].u=RICON[k].c.toDataURL();
+function iconize(root){const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT),ns=[];while(w.nextNode())if(/[🪵🪨]/u.test(w.currentNode.nodeValue))ns.push(w.currentNode);
+  for(const n of ns){const f=document.createDocumentFragment();for(const p of n.nodeValue.split(/([🪵🪨])/u)){if(!p)continue;if(RICON[p]){const i=document.createElement('img');i.src=RICON[p].u;i.alt=p==='🪵'?'木材':'石材';i.className='ri';f.appendChild(i)}else f.appendChild(document.createTextNode(p))}n.parentNode.replaceChild(f,n)}}
+new MutationObserver(ms=>{for(const m of ms)for(const n of m.addedNodes){if(n.nodeType===1)iconize(n);else if(n.nodeType===3&&n.parentNode)iconize(n.parentNode)}}).observe(document.body,{childList:true,subtree:true});
 
 /* ================= 島嶼畫面 ================= */
 const IVW=160,IVH=190,ZO=2.2,T=8,MW=44,MH=32,ICX=22,ICY=16;
@@ -252,10 +265,10 @@ const LANDC=[null,{gold:300,wood:120,stone:120},{gold:700,wood:280,stone:280},{g
 const DECO={
   flower:{n:'花圃',ic:'🌸',c:{gold:20},b:2,s:[1,1]},tree:{n:'大樹',ic:'🌳',c:{wood:10},b:2,s:[1,1]},pine:{n:'松樹',ic:'🌲',c:{wood:15},b:3,s:[1,1]},
   path:{n:'石板路',ic:'⬜',c:{stone:4},b:1,s:[1,1],flat:1},fence:{n:'木柵欄',ic:'🪵',c:{wood:4},b:1,s:[1,1]},pumpkin:{n:'南瓜',ic:'🎃',c:{gold:15},b:2,s:[1,1]},
-  rock:{n:'大石頭',ic:'🪨',c:{stone:8},b:1,s:[1,1]},lamp:{n:'路燈',ic:'🏮',c:{gold:30,stone:5},b:3,s:[1,1]},bench:{n:'長椅',ic:'🪑',c:{wood:12},b:2,s:[1,1]},
-  flag:{n:'旗桿',ic:'🚩',c:{gold:40},b:4,s:[1,1]},well:{n:'水井',ic:'🪣',c:{stone:30},b:6,s:[2,2]},tent:{n:'帳篷',ic:'⛺',c:{gold:60,wood:30},b:6,s:[2,2]},
+  rock:{n:'大石頭',ic:'🪨',c:{stone:8},b:1,s:[1,1]},lamp:{n:'路燈',ic:'🏮',c:{gold:30,stone:5},b:3,s:[1,1]},bench:{n:'長椅',ic:'💺',c:{wood:12},b:2,s:[1,1]},
+  flag:{n:'旗桿',ic:'🚩',c:{gold:40},b:4,s:[1,1]},well:{n:'水井',ic:'💧',c:{stone:30},b:6,s:[2,2]},tent:{n:'帳篷',ic:'⛺',c:{gold:60,wood:30},b:6,s:[2,2]},
   fountain:{n:'噴水池',ic:'⛲',c:{gold:150,stone:60},b:12,s:[2,2]},windmill:{n:'風車',ic:'🌬️',c:{gold:220,wood:80,stone:40},b:18,s:[2,2]},
-  statue:{n:'巨菇王雕像',ic:'🍄',b:15,s:[2,2],trophy:'第一次打倒巨菇王'},skull:{n:'熔岩龍骨',ic:'🦴',b:25,s:[3,2],trophy:'第一次打倒熔岩龍'}};
+  statue:{n:'巨菇王雕像',ic:'🍄',b:15,s:[2,2],trophy:'第一次打倒巨菇王'},skull:{n:'熔岩龍骨',ic:'💀',b:25,s:[3,2],trophy:'第一次打倒熔岩龍'}};
 const fullC=c=>Object.assign({gold:0,wood:0,stone:0},c);
 const TITLES=[[0,'荒島'],[20,'小營地'],[50,'小村莊'],[100,'漁村'],[180,'小鎮'],[300,'城鎮'],[500,'島嶼王國']];
 function islInit(){if(S.isle)return;S.isle={land:0,inv:{flower:3,tree:2,path:6,fence:4},obj:[
@@ -317,7 +330,7 @@ function drawIsle(t){const c=ic,dt=Math.min(.1,t-islLast||0);islLast=t;clampCam(
     if(ED.sel===o){const [w,h]=fsz(o.k);c.strokeStyle=Math.floor(t*4)%2?'#FFD23F':'#FFFFFF';c.lineWidth=1;c.strokeRect(o.x*T+.5,o.y*T+.5,w*T-1,h*T-1)}}
   if(!ED.on){const bz=busy();for(const o of S.isle.obj){if(!FOOT[o.k])continue;const a=bldArt(o),b=S.b[o.k],cx2=a.x+a.w/2,ty=a.y-9+Math.sin(t*4)*1.5;
     if(b.until>now()){c.fillStyle='rgba(30,26,26,.75)';c.fillRect(cx2-14,a.y-14,28,8);txt(c,fmtT(b.until-now()),cx2,a.y-10,'#FFD23F',5);continue}
-    let bub=null;if(o.k==='yard'){const st=yardStore();if(st.w+st.s>=10)bub='🧺'}
+    let bub=null;if(o.k==='yard'){const st=yardStore();if(st.w+st.s>=10)bub='🪵'}
     if(!bub&&!bz&&b.lv<BD[o.k].max&&afford(upCost(o.k,b.lv)))bub='⬆';
     if(bub){c.fillStyle='#FFF8EA';c.fillRect(Math.round(cx2-5),Math.round(ty-5),10,10);c.strokeStyle='#1E2433';c.lineWidth=1;c.strokeRect(Math.round(cx2-5)+.5,Math.round(ty-5)+.5,9,9);txt(c,bub,cx2,ty+.5,bub==='⬆'?'#2FA84A':'#fff',bub==='⬆'?8:7)}}}
   c.setTransform(SC,0,0,SC,0,0);c.fillStyle='rgba(30,26,26,.55)';c.fillRect(0,IVH-9,IVW,9);
@@ -371,7 +384,7 @@ function popBody(k){const bz=busy();
   if(k==='land'){const L=S.isle.land,c=LANDC[L+1];return `<h3>🗺️ 開拓土地 <span class="lv">${L+1}/${LAND.length}</span><button class="x" data-act="pclose">✕</button></h3><div>島會變大，可以擺更多東西。</div>
     <button class="y big" data-act="land" ${afford(c)?'':'disabled'}>開拓<small>${costHTML(c)}</small></button>`}
   const d=BD[k],b=S.b[k],l=b.lv,mx=l>=d.max,up=b.until>now();let h=`<h3>${d.ic} ${d.nm} <span class="lv">Lv ${l}</span><button class="x" data-act="pclose">✕</button></h3><div>${l?d.eff(l):'還沒蓋好'}</div>`;
-  if(k==='yard'){const st=yardStore();h+=`<button class="g big" data-act="harvest" ${st.w+st.s<1?'disabled':''}>🧺 收成<small>🪵${st.w} 🪨${st.s}</small></button>`}
+  if(k==='yard'){const st=yardStore();h+=`<button class="g big" data-act="harvest" ${st.w+st.s<1?'disabled':''}>🪵 收成<small>🪵${st.w} 🪨${st.s}</small></button>`}
   if(k==='forge'&&!up&&l){const fc=forgeCost(l);h+=`<div class="two"><button class="b big" data-act="forge" data-k="w" ${afford(fc)?'':'disabled'}>⚔️ 打造武器</button><button class="b big" data-act="forge" data-k="a" ${afford(fc)?'':'disabled'}>🛡️ 打造防具</button></div><div class="cost" style="text-align:center">每件 ${costHTML(fc)}</div>`}
   if(k==='tower')h+=`<button class="r big" data-act="gotoDun">⚔️ 出發去地城</button>`;
   if(up){const gem=Math.ceil((b.until-now())/600000);h+=`<div style="margin-top:7px">🔨 施工中，剩 <b data-until="${b.until}"></b></div><button class="p big" data-act="rush" data-id="${k}" ${S.gem<gem?'disabled':''}>💎${gem} 馬上蓋好</button>`}
@@ -406,10 +419,10 @@ function renderDun(){const mf=TOWER_F[S.b.tower.lv];S.sel=clamp(S.sel,1,Math.min
   <div class="row"><span>建議戰力 ${90+12*f+4*f*f}（你 ${power()}）</span><span class="sp"></span><button class="y" data-act="go" ${S.stam<STAM_COST?'disabled':''} style="font-size:17px">出發 ⚡${STAM_COST}</button></div>
   ${S.stam<STAM_COST?`<p class="cost">體力不夠了，每 15 分鐘回 1 點，或用 💎5 補滿 <button class="p" data-act="refill" ${S.gem<5?'disabled':''}>補滿</button></p>`:''}
   ${mf<10&&S.best>=mf?`<p class="cost">要往下走，先回島上把 🗼 瞭望塔升級。</p>`:''}</div>
-  <div class="box"><h3>🎮 怎麼玩</h3>英雄會自己攻擊靠近的怪物。<br>⚔️ <b>重擊</b>：打前方一大片，5 秒能用一次。<br>🛡️ <b>格擋</b>：看到怪物頭上的 <b>!</b> 再按，就是完美格擋，不扣血、怪物會暈。<br>🧪 <b>藥水</b>：每次下地城有 3 瓶。<br>打倒的怪物會掉金幣和建材，過關會開寶箱。</div>`;
+  <div class="box"><h3>🎮 怎麼玩</h3>英雄會自己攻擊靠近的怪物。<br>⚔️ <b>重擊</b>：打前方一大片，5 秒能用一次。<br>🛡️ <b>格擋</b>：看到怪物頭上的 <b>!</b> 再按，就是完美格擋，不扣血、怪物會暈。<br>💖 <b>藥水</b>：每次下地城有 3 瓶。<br>打倒的怪物會掉金幣和建材，過關會開寶箱。</div>`;
   $('t-dun').innerHTML=h}
 function itemHTML(it,btns){return `<div class="it ${it.sh?'sh':''}" style="--rc:${RAR[it.r].c}"><b style="color:${shade(RAR[it.r].c,.7)}">${it.k==='w'?'⚔️':'🛡️'} ${esc(it.nm)}</b><br><span class="cost">${RAR[it.r].n}・${it.t} 階</span><br>${istat(it)}${btns?`<div class="row">${btns}</div>`:''}</div>`}
-function renderGear(){const s=stats();let h=`<div class="box"><h3>🧍 我的英雄 <span class="lv">戰力 ${power()}</span></h3><div class="row" style="gap:14px"><span>⚔️ 攻擊 ${s.atk}</span><span>❤️ 生命 ${s.max}</span><span>🛡️ 防禦 ${s.def}</span></div>
+function renderGear(){const s=stats();let h=`<div class="box"><h3>😀 我的英雄 <span class="lv">戰力 ${power()}</span></h3><div class="row" style="gap:14px"><span>⚔️ 攻擊 ${s.atk}</span><span>❤️ 生命 ${s.max}</span><span>🛡️ 防禦 ${s.def}</span></div>
   <p class="cost" style="margin:4px 0 8px">經驗 ${S.xp}/${need(S.lv)}・訓練場加成 +${S.b.train.lv*6}%</p><div class="eqs">${S.eq.w?itemHTML(S.eq.w):''}${S.eq.a?itemHTML(S.eq.a):''}</div></div>`;
   const bag=S.bag.slice().sort((a,b)=>b.t-a.t||b.r-a.r||ipow(b)-ipow(a));
   h+=`<div class="box"><h3>🎒 背包 <span class="cost">${S.bag.length}/24</span><span class="sp"></span>${S.bag.length?'<button data-act="salvall" style="font-size:12px;padding:3px 7px">分解比身上差的</button>':''}</h3>`;
@@ -586,11 +599,11 @@ function endBattle(win,ran){const b=B;B=null;const L=b.loot,f=b.f;let first=fals
 document.addEventListener('visibilitychange',()=>{if(B)B.paused=document.hidden;if(!document.hidden)last=performance.now()});
 
 /* ================= 試玩用 ================= */
-if(DEV){const d=$('devbox');d.hidden=false;d.innerHTML='<span>🧪 測試：</span><button data-dev="1">快轉 1 小時</button><button data-dev="24">快轉 1 天</button><button data-dev="r">重新開始</button>';
+if(DEV){const d=$('devbox');d.hidden=false;d.innerHTML='<span>💖 測試：</span><button data-dev="1">快轉 1 小時</button><button data-dev="24">快轉 1 天</button><button data-dev="r">重新開始</button>';
   d.addEventListener('click',e=>{const b=e.target.closest('[data-dev]');if(!b)return;if(b.dataset.dev==='r'){if(confirm('清掉存檔？')){localStorage.removeItem(KEY);location.reload()}return}S.skew+=(+b.dataset.dev)*3600000;timeTick();renderAll()})}
 window.__isle={bpos:k=>{const o=S.isle.obj.find(o=>o.k===k),a=bldArt(o),r=isl.getBoundingClientRect(),sc=r.width/(IVW*zoom);return[r.left+(a.x+a.w/2-cam.x)*sc,r.top+(a.y+a.h/2-cam.y)*sc]},setAtk:v=>ATK_M=v,place:(k,x,y)=>{if(canPlace(k,x,y)){S.isle.obj.push({k,x,y});return true}return false},get S(){return S},get B(){return B},startBattle,act,update,draw,renderAll,timeTick,set S(v){S=v}};
 
-load();renderAll();save();
+load();renderAll();save();iconize(document.body);
 (function islLoop(){if(!B&&tab==='isle'&&!document.hidden)drawIsle(performance.now()/1000);requestAnimationFrame(islLoop)})();
 </script>
 </body>
