@@ -124,7 +124,6 @@ main{max-width:none;height:100%;display:grid;grid-template-rows:auto minmax(0,1f
 .bbtns .bb{pointer-events:auto}
 .bb.sk{width:120px;height:120px;right:28px;bottom:36px}.bb.sk img.ri{width:56px;height:56px}
 .bb.ds{width:92px;height:92px;right:168px;bottom:24px}
-.bb.pt{width:84px;height:84px;right:44px;bottom:172px}
 .bb.run{width:54px;height:54px;left:12px;top:14%}.bb.run img.ri{width:30px;height:30px}
 .panel .box{font-size:16px}.panel .box h3{font-size:20px}
 .pop{width:min(330px,calc(100% - 16px));font-size:16px}.pop h3{font-size:21px}.pop .big{font-size:19px}.pop .big small{font-size:14px}
@@ -171,7 +170,6 @@ main{max-width:none;height:100%;display:grid;grid-template-rows:auto minmax(0,1f
     <div class="bbtns">
       <button class="bb sk" id="kSkill">⚔️<span class="cd" id="cdS"></span></button>
       <button class="bb ds" id="kBlock">🌬<span class="cd" id="cdB"></span></button>
-      <button class="bb pt" id="kPot">💖<b id="potn">3</b><span class="cd" id="cdP"></span></button>
     </div>
   </section>
 </main>
@@ -608,7 +606,7 @@ function renderDun(){const mf=TOWER_F[S.b.tower.lv];S.sel=clamp(S.sel,1,Math.min
   <div class="row"><span>建議戰力 ${90+12*f+4*f*f}（你 ${power()}）</span><span class="sp"></span><button class="y" data-act="go" ${S.stam<STAM_COST?'disabled':''} style="font-size:17px">出發 ⚡${STAM_COST}</button></div>
   ${S.stam<STAM_COST?`<p class="cost">體力不夠了，每 15 分鐘回 1 點，或用 💎5 補滿 <button class="p" data-act="refill" ${S.gem<5?'disabled':''}>補滿</button></p>`:''}
   ${mf<10&&S.best>=mf?`<p class="cost">要往下走，先回島上把 🗼 瞭望塔升級。</p>`:''}</div>
-  <div class="box"><h3>🎮 怎麼玩</h3>英雄會自己攻擊靠近的怪物。<br>⚔️ <b>重擊</b>：打前方一大片，5 秒能用一次。<br>🌬 <b>衝刺</b>：往搖桿方向衝一段，衝刺中不會受傷，用來躲紅圈。<br>💖 <b>藥水</b>：帶 3 瓶下去，怪物也會掉。<br>怪物會掉金幣、建材，偶爾掉裝備，走過去撿起來帶回島上。<br>想變強？回島上打造更好的裝備、升級訓練場！</div>`;
+  <div class="box"><h3>🎮 怎麼玩</h3>英雄會自己攻擊靠近的怪物。<br>⚔️ <b>重擊</b>：打前方一大片，5 秒能用一次。<br>🌬 <b>衝刺</b>：往搖桿方向衝一段，衝刺中不會受傷，用來躲紅圈。<br>💖 <b>藥水</b>：不能帶進地城，怪物偶爾會掉，走過去撿到就馬上回血。<br>怪物會掉金幣、建材，偶爾掉裝備，走過去撿起來帶回島上。<br>想變強？回島上打造更好的裝備、升級訓練場！</div>`;
   $('t-dun').innerHTML=h}
 function itemHTML(it,btns){return `<div class="it ${it.sh?'sh':''}" style="--rc:${RAR[it.r].c}"><b style="color:${shade(RAR[it.r].c,.7)}">${it.k==='w'?'⚔️':'🛡️'} ${esc(it.nm)}</b><br><span class="cost">${RAR[it.r].n}・${it.t} 階</span><br>${istat(it)}${btns?`<div class="row">${btns}</div>`:''}</div>`}
 function renderGear(){const s=stats();let h=`<div class="box"><h3>😀 我的英雄 <span class="lv">戰力 ${power()}</span></h3><div class="row" style="gap:14px"><span>⚔️ 攻擊 ${s.atk}</span><span>❤️ 生命 ${s.max}</span><span>🛡️ 防禦 ${s.def}</span></div>
@@ -694,7 +692,7 @@ function ground(th){if(GROUND[th])return GROUND[th];const g=G(AW,AH),A=th?['#3A2
   GROUND[th]=toC(g);return GROUND[th]}
 function startBattle(f){if(S.stam<STAM_COST)return;if(S.stam>=STAM_MAX)S.stamT=now();S.stam-=STAM_COST;save();
   const s=stats(),boss=f===5||f===10;B={f,t:0,dur:boss?40:52+f*2,boss:boss?(f===5?'shroom':'dragon'):null,bossOut:false,ph:'fight',pt:0,theme:f<=5?0:1,
-    h:{x:AW/2,y:AH/2,hp:s.max,max:s.max,max0:s.max,atk0:s.atk,def:s.def,face:1,at:.3,sw:0,swa:0,inv:0,dash:0,dx:1,dy:0,dcd:0,scd:0,pcd:0,pots:3,hurt:0,spin:0},
+    h:{x:AW/2,y:AH/2,hp:s.max,max:s.max,max0:s.max,atk0:s.atk,def:s.def,face:1,at:.3,sw:0,swa:0,inv:0,dash:0,dx:1,dy:0,dcd:0,scd:0,hurt:0,spin:0},
     en:[],ep:[],drops:[],fx:[],warn:[],sp:0,loot:{gold:0,wood:0,stone:0,xp:0,items:[]},kills:0};
   $('menu').hidden=true;$('battle').hidden=false;
   renderTop();fitBattle();last=performance.now();requestAnimationFrame(loop)}
@@ -707,17 +705,16 @@ function spawn(type){const h=B.h;for(let k=0;k<8;k++){const a=Math.random()*Math
 function hitE(e,dmg,kb,sx,sy){if(e.hp<=0)return;const crit=Math.random()<.12;dmg=Math.round(dmg*(crit?1.8:1)*rnd(.9,1.1));e.hp-=dmg;e.fl=.1;
   const d=Math.hypot(e.x-sx,e.y-sy)||1,k=e.d.boss?.15:1;e.kx+=(e.x-sx)/d*kb*k*6;e.ky+=(e.y-sy)/d*kb*k*6;
   num(e.x,e.y-12,crit?dmg+'!':dmg,crit?'#FFD23F':'#FFFFFF');if(e.hp<=0)die(e)}
-const POT_MAX=5;
 function drop(k,x,y,v,it){if(B.drops.length<120)B.drops.push({k,x:x+rnd(-6,6),y:y+rnd(-4,4),v,it,t:0,z:6,vz:rnd(40,60)})}
 function die(e){B.kills++;S.kills++;qAdd('kill');burst(e.x,e.y-4,'#C8C8C8',e.d.boss?24:6);const bs=e.d.boss,f=B.f;
   B.loot.xp+=Math.round(e.d.xp*2*(1+.25*(f-1)));
   if(bs||Math.random()<.4)drop('gold',e.x,e.y,Math.max(1,Math.round(e.d.g*(1+.3*(f-1))*rnd(.8,1.2))));
   if(bs||Math.random()<.14){const n=ri(1,2+Math.floor(f/3))*(bs?5:1);drop(Math.random()<.5?'wood':'stone',e.x,e.y,n);if(bs)drop(Math.random()<.5?'wood':'stone',e.x,e.y,n)}
-  if(bs||Math.random()<.035)drop('pot',e.x,e.y,1);
+  if(bs||Math.random()<.04)drop('pot',e.x,e.y,1);
   if(bs||Math.random()<.004)drop('item',e.x,e.y,1,mkItem(Math.random()<.5?'w':'a',Math.ceil(f/2)+(f===10?1:0),rollR(bs?15:f),Math.random()<.02));
   if(bs){B.ph='win';B.pt=2.6;for(const o of B.en)if(o!==e&&o.hp>0){o.hp=0;burst(o.x,o.y,'#C8C8C8',4)}}}
 function pickUp(d){const h=B.h,L=B.loot;d.got=1;
-  if(d.k==='pot'){if(h.pots<POT_MAX){h.pots++;num(h.x,h.y-20,'💖+1','#FF8AB0')}else{const v=Math.round(h.max*.15);h.hp=Math.min(h.max,h.hp+v);num(h.x,h.y-20,'+'+v,'#5FD35F')}}
+  if(d.k==='pot'){const v=Math.round(h.max*.3);h.hp=Math.min(h.max,h.hp+v);num(h.x,h.y-20,'💖+'+v,'#5FD35F');burst(h.x,h.y-8,'#5FD35F',10)}
   else if(d.k==='item'){L.items.push(d.it);num(h.x,h.y-22,'🎁 '+RAR[d.it.r].n+'裝備！',RAR[d.it.r].c);burst(h.x,h.y-8,RAR[d.it.r].c,12)}
   else{L[d.k]+=d.v;num(h.x,h.y-18,{gold:'💰',wood:'🪵',stone:'🪨'}[d.k]+d.v,'#FFD23F')}}
 function heroHurt(d){const h=B.h;if(h.inv>0||h.hp<=0||B.ph!=='fight')return;d=Math.max(1,Math.round(d*rnd(.9,1.1)-h.def*.4));h.hp-=d;h.inv=.45;h.hurt=.25;num(h.x,h.y-16,'-'+d,'#FF6060');
@@ -728,7 +725,7 @@ function inputVec(){let x=JOY.x,y=JOY.y;if(KEYS.ArrowLeft||KEYS.a)x-=1;if(KEYS.A
 function update(dt){const h=B.h;
   for(const f of B.fx){f.t+=dt;if(f.k==='p'){f.x+=f.vx*dt;f.y+=f.vy*dt;f.vy+=120*dt}}B.fx=B.fx.filter(f=>f.t<f.life);
   if(B.ph!=='fight'){B.pt-=dt;if(B.ph==='win')for(const d of B.drops){if(!d.got){const dx=h.x-d.x,dy=h.y-4-d.y,dd=Math.hypot(dx,dy)||1,s2=Math.min(dd,200*dt);d.x+=dx/dd*s2;d.y+=dy/dd*s2;if(dd<5)pickUp(d)}}if(B.pt<=0)endBattle(B.ph==='win');return}
-  B.t+=dt;h.at-=dt;h.dcd-=dt;h.scd-=dt;h.pcd-=dt;h.inv-=dt;h.sw-=dt;h.hurt-=dt;h.spin-=dt;h.dash-=dt;if(B.shake>0)B.shake-=dt;
+  B.t+=dt;h.at-=dt;h.dcd-=dt;h.scd-=dt;h.inv-=dt;h.sw-=dt;h.hurt-=dt;h.spin-=dt;h.dash-=dt;if(B.shake>0)B.shake-=dt;
   // 移動
   const v=inputVec();let sp=hSpd();if(h.dash>0){h.x+=h.dx*sp*4*dt;h.y+=h.dy*sp*4*dt;if(Math.random()<.6)fx({k:'g',x:h.x,y:h.y,life:.25,f:h.face})}
   else{h.x+=v.x*sp*dt;h.y+=v.y*sp*dt;if(Math.abs(v.x)>.1)h.face=v.x>0?1:-1;if(Math.hypot(v.x,v.y)>.2){h.dx=v.x;h.dy=v.y}}
@@ -794,8 +791,8 @@ function draw(){const c=cx,t=B.t,h=B.h;const cmx=clamp(h.x-VW/2,0,AW-VW),cmy=cla
   if(B.loot.items.length)txt(c,'🎁'+B.loot.items.length,VW-3,14.5,'#FFFFFF',6,'right');
   if(B.ph==='lose')txt(c,'倒下了…',VW/2,42,'#FF6060',12);if(B.ph==='win')txt(c,'過關！',VW/2,42,'#FFD23F',13);
   if(B.bossE){const bw=Math.min(110,VW-60),bx=VW/2-bw/2;c.fillStyle='rgba(20,16,16,.6)';c.fillRect(bx-1,14,bw+2,6);c.fillStyle="#401818";c.fillRect(bx,15,bw,4);c.fillStyle="#E04040";c.fillRect(bx,15,Math.round(bw*Math.max(0,B.bossE.hp/B.bossE.max)),4);txt(c,"👑"+B.bossE.d.n,VW/2,24,'#fff',5)}
-  txt(c,`第 ${B.f} 層・打倒 ${B.kills}`,4,15,'rgba(255,255,255,.7)',5,'left');$('potn').textContent=h.pots;
-  $('cdS').style.height=Math.max(0,h.scd/6*100)+'%';$('cdB').style.height=Math.max(0,h.dcd/1.6*100)+'%';$('cdP').style.height=h.pots?Math.max(0,h.pcd/1*100)+'%':'100%'}
+  txt(c,`第 ${B.f} 層・打倒 ${B.kills}`,4,15,'rgba(255,255,255,.7)',5,'left');
+  $('cdS').style.height=Math.max(0,h.scd/6*100)+'%';$('cdB').style.height=Math.max(0,h.dcd/1.6*100)+'%'}
 function drawHero(c,t){const h=B.h,ar=S.eq.a?S.eq.a.r:0,fr=h.mv?Math.floor(t*8)%2:0,hs=spr('h'+ar+fr,()=>heroG(ar,fr));
   c.fillStyle='rgba(0,0,0,.25)';c.fillRect(Math.round(h.x-4),Math.round(h.y-1),8,2);
   if(h.inv>0&&Math.floor(t*20)%2&&h.dash<=0)c.globalAlpha=.5;blit(c,hs,h.x-6,h.y-15,h.hurt>0&&Math.floor(t*25)%2,h.face<0,1);c.globalAlpha=1;
@@ -811,11 +808,10 @@ let last=0;
 function loop(ts){if(!B)return;const dt=Math.min(.05,(ts-last)/1000);last=ts;if(!B.paused)update(dt);if(B)draw();if(B)requestAnimationFrame(loop)}
 function act(k){if(!B||B.ph!=='fight')return;const h=B.h;
   if(k==='skill'&&h.scd<=0){h.scd=6;h.spin=.35;qAdd('skill');B.shake=.15;for(const e of B.en)if(e.hp>0&&Math.hypot(e.x-h.x,e.y-h.y)<50+e.d.r)hitE(e,hAtk()*2.5,14,h.x,h.y)}
-  if(k==='dash'&&h.dcd<=0){h.dcd=1.6;h.dash=.18;h.inv=.4;qAdd('perfect');const v=inputVec();if(Math.hypot(v.x,v.y)>.2){h.dx=v.x;h.dy=v.y}else if(!h.dx&&!h.dy){h.dx=h.face;h.dy=0}}
-  if(k==='pot'&&h.pots>0&&h.pcd<=0&&h.hp<h.max){h.pots--;h.pcd=1;const v=Math.round(h.max*.35);h.hp=Math.min(h.max,h.hp+v);num(h.x,h.y-20,'+'+v,'#5FD35F');burst(h.x,h.y-8,'#5FD35F',10)}}
+  if(k==='dash'&&h.dcd<=0){h.dcd=1.6;h.dash=.18;h.inv=.4;qAdd('perfect');const v=inputVec();if(Math.hypot(v.x,v.y)>.2){h.dx=v.x;h.dy=v.y}else if(!h.dx&&!h.dy){h.dx=h.face;h.dy=0}}}
 const bindBtn=(id,k)=>$(id).addEventListener('pointerdown',e=>{e.preventDefault();act(k)});
-bindBtn('kSkill','skill');bindBtn('kBlock','dash');bindBtn('kPot','pot');
-addEventListener('keydown',e=>{if(!B)return;const k=e.key.length===1?e.key.toLowerCase():e.key;KEYS[k]=1;if(e.code==='Space'||k==='k'){e.preventDefault();act('dash')}if(k==='j')act('skill');if(k==='l')act('pot');if(k.startsWith('Arrow'))e.preventDefault()});
+bindBtn('kSkill','skill');bindBtn('kBlock','dash');
+addEventListener('keydown',e=>{if(!B)return;const k=e.key.length===1?e.key.toLowerCase():e.key;KEYS[k]=1;if(e.code==='Space'||k==='k'){e.preventDefault();act('dash')}if(k==='j')act('skill');if(k.startsWith('Arrow'))e.preventDefault()});
 addEventListener('keyup',e=>{const k=e.key.length===1?e.key.toLowerCase():e.key;KEYS[k]=0});
 (function joystick(){const pad=$('joy'),knob=$('knob');let id=null,cxp=0,cyp=0,R=50;
   const set=(x,y)=>{let dx=x-cxp,dy=y-cyp;const m=Math.hypot(dx,dy);if(m>R){dx=dx/m*R;dy=dy/m*R}JOY.x=dx/R;JOY.y=dy/R;knob.style.transform=`translate(${dx}px,${dy}px)`};
