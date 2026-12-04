@@ -155,7 +155,6 @@ main{max-width:none;height:100%;display:grid;grid-template-rows:auto minmax(0,1f
       <button data-tab="isle">🏝️<span>島嶼</span></button>
       <button data-tab="dun">⚔️<span>地城</span></button>
       <button data-tab="gear">🎒<span>裝備</span></button>
-      <button data-tab="quest">📜<span>任務</span></button>
       <div id="devbox" class="dev" hidden></div>
     </div>
     <section id="t-isle">
@@ -204,18 +203,22 @@ const RAR=[{n:'普通',c:'#B8B8B8'},{n:'精良',c:'#4FC34F'},{n:'稀有',c:'#3A9
 const RM=[1,1.2,1.45,1.75,2.1];
 const WN=['木劍','銅劍','鐵劍','鋼劍','秘銀劍','龍牙劍'], AN=['布衣','皮甲','鎖子甲','鐵甲','秘銀甲','龍鱗甲'];
 let uid=0;
-function mkItem(k,t,r,sh){t=clamp(t,1,6);const m=RM[r]*(sh?1.2:1)*rnd(.92,1.08);const it={id:Date.now().toString(36)+(uid++)+ri(0,999),k,t,r,sh:!!sh};
-  if(k==='w')it.atk=Math.round((4+5*t)*m);else{it.hp=Math.round((10+14*t)*m);it.def=Math.round((1+1.5*t)*m)}
-  it.nm=(sh?'閃光':'')+(k==='w'?WN:AN)[t-1];return it}
+const WT={sw:{n:'劍',d:'揮砍前方一片',rgM:1,haM:1,cd:.6,dm:1,nm:WN},
+  sp:{n:'長槍',d:'刺得很遠很窄，能刺穿一排',rgM:1.9,haM:.28,cd:.7,dm:1.1,nm:['木槍','銅槍','鐵槍','鋼槍','秘銀槍','龍牙槍']},
+  ax:{n:'斧頭',d:'轉一整圈，很慢但很痛',rgM:.85,haM:9,cd:1.15,dm:1.4,nm:['石斧','銅斧','鐵斧','鋼斧','秘銀斧','龍牙斧']},
+  st:{n:'法杖',d:'自動射魔法彈，射得遠但比較弱',rgM:5,haM:0,cd:.5,dm:.7,nm:['木杖','銅杖','水晶杖','星杖','秘銀杖','龍晶杖']}};
+function mkItem(k,t,r,sh,wt){t=clamp(t,1,6);const m=RM[r]*(sh?1.2:1)*rnd(.92,1.08);const it={id:Date.now().toString(36)+(uid++)+ri(0,999),k,t,r,sh:!!sh};
+  if(k==='w'){it.atk=Math.round((4+5*t)*m);it.wt=wt||['sw','sp','ax','st'][ri(0,3)]}else{it.hp=Math.round((10+14*t)*m);it.def=Math.round((1+1.5*t)*m)}
+  it.nm=(sh?'閃光':'')+(k==='w'?WT[it.wt].nm:AN)[t-1];return it}
 const rollR=b=>{const x=Math.random()*100-b;return x<2?4:x<8?3:x<22?2:x<50?1:0};
 const ipow=it=>it?(it.k==='w'?it.atk*3:it.hp*.5+it.def*4):0;
-const wReach=w=>{const t=w?w.t:1,r=w?w.r:0;return{rg:Math.round(15*(1+.08*(t-1)+.06*r)),ha:.6*(1+.1*(t-1)+.08*r)}};
-function istat(it){return it.k==='w'?`攻擊 +${it.atk}・範圍 ${wReach(it).rg}・角度 ${Math.round(wReach(it).ha*2*57.3)}°`:`生命 +${it.hp}・防禦 +${it.def}`}
+const wReach=w=>{const t=w?w.t:1,r=w?w.r:0,T=WT[w&&w.wt||'sw'];return{T,wt:w&&w.wt||'sw',rg:Math.round(15*(1+.08*(t-1)+.06*r)*T.rgM),ha:Math.min(Math.PI,.6*(1+.1*(t-1)+.08*r)*T.haM),pc:Math.floor(t/3)}};
+function istat(it){const R=it.k==='w'&&wReach(it);return it.k==='w'?`<b>${R.T.n}</b>：${R.T.d}<br>攻擊 +${it.atk}・${R.wt==='st'?`射程 ${R.rg}${R.pc?`・穿透 ${R.pc}`:''}`:`範圍 ${R.rg}${R.wt==='ax'?'・一整圈':`・角度 ${Math.round(R.ha*2*57.3)}°`}`}`:`生命 +${it.hp}・防禦 +${it.def}`}
 
 /* ================= 存檔 ================= */
 function fresh(){const t=Date.now();return{gold:300,gem:5,lv:1,xp:0,stam:10,stamT:t,best:0,sel:1,
   b:{forge:{lv:1,until:0},train:{lv:0,until:0},tower:{lv:1,until:0},yard:{lv:1,until:0,last:t}},
-  eq:{w:mkItem('w',1,0),a:mkItem('a',1,0)},bag:[],day:'',q:[],streak:0,skew:0,kills:0}}
+  eq:{w:mkItem('w',1,0,false,'sw'),a:mkItem('a',1,0)},bag:[],day:'',q:[],streak:0,skew:0,kills:0}}
 function load(){try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){S=null}if(!S||!S.b)S=fresh();if(S.wood!=null||S.stone!=null){S.gold+=(S.wood||0)+(S.stone||0);delete S.wood;delete S.stone}if(!S.army||Array.isArray(S.army))S.army={sh:0,sw:10,bw:0};if(!S.sl)S.sl={sh:1,sw:1,bw:1};islInit()}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 
@@ -225,13 +228,13 @@ const BD={
   forge:{nm:'鐵匠鋪',ic:'🔨',max:5,eff:l=>`可以打造 ${l} 階裝備`},
   train:{nm:'訓練場',ic:'🎯',max:5,eff:l=>`小兵最多帶 ${SCAP[l]} 隻，兵種最高 Lv ${l+1}`},
   tower:{nm:'瞭望塔',ic:'🗼',max:4,eff:l=>`地城開放到第 ${TOWER_F[l]} 層`},
-  yard:{nm:'金礦場',ic:'💰',max:5,eff:l=>`每小時挖出金幣 ${20*l}（最多存 10 小時）`}};
+  yard:{nm:'金礦場',ic:'💰',max:5,eff:l=>`每小時挖出金幣 ${20*l}（最多存 2 天）`}};
 const BORDER=['tower','forge','train','yard'];
 const UP_T=[60,120,15*60,3600,3*3600,8*3600];
 function upCost(id,l){const m={forge:1,train:1.1,tower:1.3,yard:.8}[id];return{gold:Math.round(60*m*Math.pow(2,l)+40*m*Math.pow(1.9,l))}}
 const busy=()=>BORDER.find(k=>S.b[k].until>now());
 const yardRate=l=>({w:20*l,s:0});
-function yardStore(){const y=S.b.yard,h=Math.min(10,(now()-y.last)/3600000),r=yardRate(y.lv);return{w:Math.floor(h*r.w),s:Math.floor(h*r.s)}}
+function yardStore(){const y=S.b.yard,h=Math.min(48,(now()-y.last)/3600000),r=yardRate(y.lv);return{w:Math.floor(h*r.w),s:Math.floor(h*r.s)}}
 const afford=c=>S.gold>=c.gold;
 const pay=c=>{S.gold-=c.gold};
 function costHTML(c){const f=(ic,k)=>`<span class="${S[k]<c[k]?'no':''}">${ic}${c[k]}</span>`;return f('💰','gold')}
@@ -254,7 +257,7 @@ const STAM_MAX=10, STAM_MS=15*60000, STAM_COST=2, INF_STAM=DEV;
 const QP={kill:{n:'打倒 20 隻怪物',g:20},floor:{n:'通過 3 層地城',g:3},skill:{n:'使用重擊 10 次',g:10},perfect:{n:'使用衝刺 10 次',g:10},
   harvest:{n:'在金礦場收成 1 次',g:1},forge:{n:'打造或分解 1 件裝備',g:1},build:{n:'升級 1 次設施',g:1}};
 function hash(s){let h=7;for(const c of s)h=(h*31+c.charCodeAt(0))>>>0;return h}
-function newDay(){const d=dkey(now());if(S.day===d)return;
+function newDay(){return;const d=dkey(now());if(S.day===d)return;
   const y=dkey(now()-86400000);S.streak=(S.day===y)?S.streak+1:1;S.day=d;
   const pool=['kill','skill','perfect','harvest','forge','build'];let h=hash(d);const pick=['floor'];
   while(pick.length<3){const k=pool[h%pool.length];h=Math.floor(h/7)+13;if(!pick.includes(k))pick.push(k)}
@@ -262,7 +265,7 @@ function newDay(){const d=dkey(now());if(S.day===d)return;
   const day=((S.streak-1)%7)+1,g=50*day,gem=day===7?5:1;S.gold+=g;S.gem+=gem;
   setTimeout(()=>modal(`<h3>☀️ 新的一天！</h3><p>連續登入第 <b>${S.streak}</b> 天，拿到 💰${g}、💎${gem}。</p><p>今天的任務已經更新，記得去「📜 任務」看看。</p><div class="row" style="justify-content:flex-end"><button class="y" data-close>好！</button></div>`),300);
   save()}
-function qAdd(id,n=1){const q=S.q.find(q=>q.id===id);if(q&&!q.c&&q.p<QP[id].g){q.p=Math.min(QP[id].g,q.p+n);if(q.p>=QP[id].g)toast(`📜 任務完成：${QP[id].n}`)}}
+function qAdd(id,n=1){return;const q=S.q.find(q=>q.id===id);if(q&&!q.c&&q.p<QP[id].g){q.p=Math.min(QP[id].g,q.p+n);if(q.p>=QP[id].g)toast(`📜 任務完成：${QP[id].n}`)}}
 
 /* ================= 點陣圖 ================= */
 function shade(hex,f){const n=parseInt(hex.slice(1),16);let r=n>>16,g=n>>8&255,b=n&255;r=clamp(Math.round(r*f),0,255);g=clamp(Math.round(g*f),0,255);b=clamp(Math.round(b*f),0,255);return'#'+((1<<24)|(r<<16)|(g<<8)|b).toString(16).slice(1)}
@@ -620,7 +623,7 @@ function renderTop(){$('res').innerHTML=`<span>💰${S.gold}</span><span>💎${S
   const s=stats(),nx=S.stam<STAM_MAX?`<span class="cost" data-until="${S.stamT+STAM_MS}" data-pre="+1 "></span>`:'';
   $('herobox').innerHTML=`<span class="lv">戰力 ${power()}</span><span>⚔️${s.atk} ❤️${s.max} 🛡️${s.def}</span><span style="flex:1"></span><span>⚡${INF_STAM?'無限':S.stam+'/'+STAM_MAX}</span>${nx}`;
   const qd=S.q.some(q=>!q.c&&q.p>=QP[q.id].g)||(!S.qAll&&S.q.length&&S.q.every(q=>q.c)),yd=yardStore(),yf=yd.w>=20*S.b.yard.lv*3;
-  [['isle',yf],['quest',qd]].forEach(([k,on])=>{const bt=document.querySelector(`[data-tab="${k}"]`);let i=bt.querySelector('i');if(on&&!i){i=document.createElement('i');bt.appendChild(i)}if(!on&&i)i.remove()})}
+  [['isle',yf]].forEach(([k,on])=>{const bt=document.querySelector(`[data-tab="${k}"]`);let i=bt.querySelector('i');if(on&&!i){i=document.createElement('i');bt.appendChild(i)}if(!on&&i)i.remove()})}
 function renderIsle(){renderFab();renderIsleBar();renderPop()}
 function renderDun(){const mf=TOWER_F[S.b.tower.lv];S.sel=clamp(S.sel,1,Math.min(mf,S.best+1));let h=`<div class="box"><h3>⚔️ 選一層地城</h3><div class="floors">`;
   for(let f=1;f<=10;f++){const lockT=f>mf,lockC=f>S.best+1,boss=f===5||f===10;
@@ -777,7 +780,7 @@ function solStep(dt){const h=B.h,n=B.al.length;
     if(tg&&a.cd<=0&&Math.hypot(tg.x-a.x,tg.y-a.y)-tg.d.r<=o.rg){a.cd=o.cd;a.face=tg.x>a.x?1:-1;
       if(o.rg>20){const ddx=tg.x-a.x,ddy=tg.y-4-(a.y-6),l=Math.hypot(ddx,ddy)||1;B.ap.push({x:a.x,y:a.y-6,vx:ddx/l*130,vy:ddy/l*130,dmg:a.atk,t:.9})}
       else{a.sw=.15;hitE(tg,a.atk,o.t==='sh'?4:2,a.x,a.y)}}}
-  for(const p of B.ap){p.x+=p.vx*dt;p.y+=p.vy*dt;p.t-=dt;for(const e of B.en){if(e.hp>0&&Math.hypot(e.x-p.x,e.y-4-p.y)<e.d.r+2){hitE(e,p.dmg,1,p.x-p.vx*.05,p.y-p.vy*.05);p.t=0;break}}}B.ap=B.ap.filter(p=>p.t>0)}
+  for(const p of B.ap){p.x+=p.vx*dt;p.y+=p.vy*dt;p.t-=dt;for(const e of B.en){if(e.hp>0&&!(p.hit&&p.hit.includes(e))&&Math.hypot(e.x-p.x,e.y-4-p.y)<e.d.r+2){hitE(e,p.dmg,1,p.x-p.vx*.05,p.y-p.vy*.05);if(p.pc>0){p.pc--;p.hit.push(e)}else{p.t=0;break}}}}B.ap=B.ap.filter(p=>p.t>0)}
 function heroHurt(d){const h=B.h;if(h.inv>0||h.hp<=0||B.ph!=='fight')return;d=Math.max(1,Math.round(d*rnd(.9,1.1)-h.def*.4));h.hp-=d;h.inv=.45;h.hurt=.25;num(h.x,h.y-16,'-'+d,'#FF6060');
   if(h.hp<=0){h.hp=0;B.ph='lose';B.pt=1.4}}
 const near=(x,y,r)=>{let best=null,bd=r;for(const e of B.en){if(e.hp<=0)continue;const d=Math.hypot(e.x-x,e.y-y)-e.d.r;if(d<bd){bd=d;best=e}}return best};
@@ -799,9 +802,10 @@ function update(dt){const h=B.h;
   if(B.boss&&B.t>=B.end){B.ph='lose';B.pt=2;B.tout=1}
   if(!B.boss&&B.t>=B.dur){B.ph='win';B.pt=2.6;for(const o of B.en)if(o.hp>0){o.hp=0;burst(o.x,o.y,'#FFF4C0',4)}num(h.x,h.y-30,'撐過去了！','#FFD23F')}
   // 自動揮劍
-  const atk=hAtk(),swCd=.6;
-  if(h.at<=0){const RG=wReach(S.eq.w),tg=near(h.x,h.y,RG.rg);if(tg){h.at=swCd;h.sw=.18;h.swa=Math.atan2(tg.y-h.y,tg.x-h.x);h.face=Math.cos(h.swa)>=0?1:-1;
-    for(const e of B.en){if(e.hp<=0)continue;const d=Math.hypot(e.x-h.x,e.y-h.y);if(d>RG.rg+e.d.r)continue;let da=Math.abs(Math.atan2(e.y-h.y,e.x-h.x)-h.swa);if(da>Math.PI)da=2*Math.PI-da;if(da<RG.ha||d<e.d.r+3)hitE(e,atk,3,h.x,h.y)}}}
+  const atk=hAtk(),RG=wReach(S.eq.w),swCd=RG.T.cd;
+  if(h.at<=0&&RG.wt==='st'){const tg=near(h.x,h.y,RG.rg);if(tg){h.at=swCd;const a=Math.atan2(tg.y-4-(h.y-6),tg.x-h.x);h.face=Math.cos(a)>=0?1:-1;h.sw=.1;h.swa=a;B.ap.push({x:h.x+h.face*4,y:h.y-8,vx:Math.cos(a)*150,vy:Math.sin(a)*150,dmg:atk*RG.T.dm,t:.75,mag:1,pc:RG.pc,hit:[]})}}
+  else if(h.at<=0){const tg=near(h.x,h.y,RG.rg);if(tg){h.at=swCd;h.sw=.18;h.swa=Math.atan2(tg.y-h.y,tg.x-h.x);h.face=Math.cos(h.swa)>=0?1:-1;
+    for(const e of B.en){if(e.hp<=0)continue;const d=Math.hypot(e.x-h.x,e.y-h.y);if(d>RG.rg+e.d.r)continue;let da=Math.abs(Math.atan2(e.y-h.y,e.x-h.x)-h.swa);if(da>Math.PI)da=2*Math.PI-da;if(da<RG.ha||d<e.d.r+3)hitE(e,atk*RG.T.dm,RG.wt==='ax'?6:3,h.x,h.y)}}}
   // 怪物
   for(const e of B.en){if(e.hp<=0)continue;e.fl-=dt;e.hc-=dt;e.bh-=dt;let tg=h,tx=h.x,ty=h.y,td=Math.hypot(h.x-e.x,h.y-e.y);if(!e.d.boss)for(const a of B.al){if(a.hp<=0)continue;const ad=Math.hypot(a.x-e.x,a.y-e.y)-(a.t==='sh'?25:0);if(ad<td){td=ad;tg=a;tx=a.x;ty=a.y}}
     const dx=tx-e.x,dy=ty-e.y,d=Math.hypot(dx,dy)||1;let mvx=dx/d,mvy=dy/d,spd=e.d.spd;
@@ -851,7 +855,7 @@ function draw(){const c=cx,t=B.t,h=B.h;const cmx=clamp(h.x-VW/2,0,AW-VW),cmy=cla
     if(e.d.boom&&e.st==='fuse'){c.strokeStyle='rgba(255,138,48,.7)';c.lineWidth=1;c.beginPath();c.ellipse(e.x,e.y,24,14.4,0,0,7);c.stroke()}
     if(e.d.shield){const fx2=e.fx||1,fy2=e.fy||0,sx=Math.round(e.x+fx2*6*sc),sy=Math.round(e.y-7*sc+fy2*3);c.fillStyle=e.blk>0?'#FFFFFF':'#8A8A98';c.fillRect(sx-2,sy-4,4,8);c.fillStyle='#5A5A6A';c.fillRect(sx-1,sy-2,2,4)}
     if(e.d.elite){txt(c,'👑',e.x,e.y-hh-fy-4,'#fff',5);c.fillStyle='rgba(0,0,0,.5)';c.fillRect(Math.round(e.x-8),Math.round(e.y-hh-fy-1),16,2);c.fillStyle='#FF9A30';c.fillRect(Math.round(e.x-8),Math.round(e.y-hh-fy-1),Math.round(16*e.hp/e.max),2)}}
-  c.fillStyle='#F0E0B0';for(const p of B.ap){const l=Math.hypot(p.vx,p.vy);for(let i=0;i<4;i++)c.fillRect(Math.round(p.x-p.vx/l*i),Math.round(p.y-p.vy/l*i),1,1)}
+  for(const p of B.ap){const l=Math.hypot(p.vx,p.vy);if(p.mag){c.fillStyle='rgba(176,96,240,.5)';for(let i=1;i<5;i++)c.fillRect(Math.round(p.x-p.vx/l*i*1.5)-1,Math.round(p.y-p.vy/l*i*1.5)-1,2,2);c.fillStyle='#B060F0';c.fillRect(Math.round(p.x)-2,Math.round(p.y)-2,4,4);c.fillStyle='#F0D8FF';c.fillRect(Math.round(p.x)-1,Math.round(p.y)-1,2,2);continue}c.fillStyle='#F0E0B0';for(let i=0;i<4;i++)c.fillRect(Math.round(p.x-p.vx/l*i),Math.round(p.y-p.vy/l*i),1,1)}
   for(const p of B.ep){c.fillStyle='#E02020';c.fillRect(Math.round(p.x-p.r),Math.round(p.y-p.r),p.r*2,p.r*2);c.fillStyle='#FF9A40';c.fillRect(Math.round(p.x-1),Math.round(p.y-1),2,2)}
   for(const f of B.fx){const a=1-f.t/f.life;if(f.k==='n'){c.globalAlpha=Math.min(1,a*2);txt(c,f.v,f.x,f.y-f.t*14,f.col,6)}
     else if(f.k==='p'){c.globalAlpha=a;c.fillStyle=f.col;c.fillRect(Math.round(f.x),Math.round(f.y),2,2)}
@@ -876,8 +880,10 @@ function drawHero(c,t){const h=B.h,ar=S.eq.a?S.eq.a.r:0,fr=h.mv?Math.floor(t*8)%
   c.fillStyle='rgba(0,0,0,.25)';c.fillRect(Math.round(h.x-4),Math.round(h.y-1),8,2);
   if(h.inv>0&&Math.floor(t*20)%2&&h.dash<=0)c.globalAlpha=.5;blit(c,hs,h.x-6,h.y-15,h.hurt>0&&Math.floor(t*25)%2,h.face<0,1);c.globalAlpha=1;
   const wc=RAR[S.eq.w?S.eq.w.r:0].c;
-  if(h.sw>0){const RG=wReach(S.eq.w),k=1-h.sw/.18,a0=h.swa-RG.ha+k*2*RG.ha;c.strokeStyle='rgba(255,255,255,.75)';c.lineWidth=2;c.beginPath();c.arc(h.x,h.y-6,RG.rg-2,h.swa-RG.ha,a0);c.stroke();c.fillStyle=wc;for(let i=3;i<RG.rg-2;i+=2)c.fillRect(Math.round(h.x+Math.cos(a0)*i),Math.round(h.y-6+Math.sin(a0)*i),2,2)}
-  else{c.fillStyle=wc;for(let i=0;i<6;i++)c.fillRect(Math.round(h.x+h.face*(4+i*.6)),Math.round(h.y-8-i),1,1)}
+  const RG=wReach(S.eq.w);if(h.sw>0&&RG.wt==='sp'){const k=1-h.sw/.18,L=RG.rg*Math.min(1,k*1.6);c.fillStyle='rgba(255,255,255,.6)';for(let i=4;i<L;i+=1.5)c.fillRect(Math.round(h.x+Math.cos(h.swa)*i),Math.round(h.y-6+Math.sin(h.swa)*i),1,1);c.fillStyle=wc;c.fillRect(Math.round(h.x+Math.cos(h.swa)*L)-1,Math.round(h.y-6+Math.sin(h.swa)*L)-1,3,3)}
+  else if(h.sw>0&&RG.wt==='st'){}
+  else if(h.sw>0){const k=1-h.sw/.18,a0=h.swa-RG.ha+k*2*RG.ha;c.strokeStyle='rgba(255,255,255,.75)';c.lineWidth=2;c.beginPath();c.arc(h.x,h.y-6,RG.rg-2,h.swa-RG.ha,a0);c.stroke();c.fillStyle=wc;for(let i=3;i<RG.rg-2;i+=2)c.fillRect(Math.round(h.x+Math.cos(a0)*i),Math.round(h.y-6+Math.sin(a0)*i),2,2)}
+  if(!(h.sw>0)||RG.wt==='st'){c.fillStyle=RG.wt==='st'?'#8A5A2A':wc;const n=RG.wt==='sp'?10:RG.wt==='ax'?5:6;for(let i=0;i<n;i++)c.fillRect(Math.round(h.x+h.face*(4+i*.6)),Math.round(h.y-8-i),1,1);const tx=Math.round(h.x+h.face*(4+(n-1)*.6)),ty=Math.round(h.y-8-(n-1));if(RG.wt==='ax'){c.fillStyle=wc;c.fillRect(tx-(h.face>0?0:2),ty,3,3)}if(RG.wt==='st'){c.fillStyle='#B060F0';c.fillRect(tx-1,ty-2,3,3)}if(RG.wt==='sp'){c.fillStyle=wc;c.fillRect(tx,ty-1,1,2)}}
   if(h.spin>0){c.strokeStyle=`rgba(255,210,63,${h.spin/.35})`;c.lineWidth=3;c.beginPath();c.ellipse(h.x,h.y-4,10+(1-h.spin/.35)*44,(10+(1-h.spin/.35)*44)*.6,0,0,7);c.stroke()}}
 function solG(col,fr){const legs=fr?['.kl....lk.','.kk....kk.']:['..kl..lk..','..kk..kk..'];
   return rowsG(['...kkkk...','..khhhhk..','..khsssk..','..ksksks..','...kkkk...','..kbbbbk..','.kbbbbbbk.','.ksbbbbsk.','..kbbbbk..','..kBBBBk..',...legs],{k:K,h:shade(col,.8),s:'#F2C79A',b:col,B:shade(col,.6),l:'#6B4A2E'})}
