@@ -732,7 +732,7 @@ function drop(k,x,y,v,it){if(B.drops.length<120)B.drops.push({k,x:x+rnd(-6,6),y:
 function die(e){B.kills++;S.kills++;qAdd('kill');burst(e.x,e.y-4,'#C8C8C8',e.d.boss?24:6);const bs=e.d.boss,f=B.f;
   if(bs||Math.random()<.08)drop('gold',e.x,e.y,Math.max(1,Math.round(e.d.g*(1+.3*(f-1))*rnd(.8,1.2))));
   if(bs||Math.random()<.05){const n=ri(2,4+Math.floor(f/2))*(bs?5:1);drop('gold',e.x,e.y,n);if(bs)drop('gold',e.x,e.y,n)}
-  if(bs||Math.random()<.04)drop('pot',e.x,e.y,1);
+  if(bs||Math.random()<.02)drop('pot',e.x,e.y,1);
   if(bs||Math.random()<.004)drop('item',e.x,e.y,1,mkItem(Math.random()<.5?'w':'a',Math.ceil(f/2)+(f===10?1:0),rollR(bs?15:f),Math.random()<.02));
   if(bs){B.ph='win';B.pt=2.6;for(const o of B.en)if(o!==e&&o.hp>0){o.hp=0;burst(o.x,o.y,'#C8C8C8',4)}}}
 function pickUp(d){const h=B.h,L=B.loot;d.got=1;
