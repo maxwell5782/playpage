@@ -19,7 +19,7 @@ header .home{color:var(--mu);text-decoration:none;font-size:15px;padding:6px 10p
 header .rec{margin-left:auto;display:flex;gap:10px;align-items:center;color:var(--mu);font-size:15px}
 .gmain{flex:1;display:flex;gap:14px;padding:14px 18px;min-height:0}
 .bot{width:330px;flex:none;background:var(--pn);border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:8px;overflow:auto}
-.bot canvas#prev{width:150px;height:150px;align-self:center;image-rendering:pixelated;background:#11182a;border-radius:16px}
+.bot canvas#prev{width:130px;height:130px;align-self:center;image-rendering:pixelated;background:#11182a;border-radius:16px}
 .nm{display:flex;align-items:center;justify-content:center;gap:8px;font-size:20px;font-weight:900}
 .nm button{font-size:13px;font-weight:400;background:var(--pn2);padding:5px 10px;border-radius:10px}
 .bot h3{margin:4px 0 0;font-size:14px;color:var(--mu);font-weight:400}
@@ -139,7 +139,7 @@ footer{display:flex;gap:12px;padding:10px 18px 14px;align-items:center}
   <header><a class="home" href="../">← 遊戲屋</a><h1><canvas class="ic" data-i="gear"></canvas>齒輪擂台</h1><div class="rec" id="rec"></div></header>
   <div class="gmain">
     <section class="bot">
-      <canvas id="prev" width="72" height="72"></canvas>
+      <canvas id="prev" width="96" height="96"></canvas><button id="skinBtn" class="opt" style="flex-direction:row;justify-content:center;gap:6px;padding:8px">換外觀<span id="skinName" style="color:var(--mu)"></span></button>
       <div class="nm"><span id="bname"></span><button id="rename">換名字</button></div>
       <h3>車身</h3><div class="opts b3" id="bodies"></div>
       <h3>武器</h3><div class="opts" id="weps"></div>
@@ -166,7 +166,7 @@ footer{display:flex;gap:12px;padding:10px 18px 14px;align-items:center}
       <div class="clock" id="clock">90</div>
       <div class="hp r" id="hpB"><div class="t"><span class="n"></span><span class="v"></span></div><div class="bg"><i></i></div><div class="en"><i></i></div></div>
     </div>
-    <div id="cvw"><canvas id="cv" width="480" height="300"></canvas>
+    <div id="cvw"><canvas id="cv" width="960" height="600"></canvas>
       <div id="res" hidden><div class="box"><h2 id="resT"></h2><p id="resP"></p><div class="row" style="justify-content:center" id="resB"></div></div></div>
     </div>
     <div class="bctl"><button id="spd">速度 1x</button><button id="quit">離開</button></div>
@@ -271,17 +271,20 @@ const ACT={
  shield:{n:'開護盾',i:'shield',h:'用 40 能量，2 秒'},
  super:{n:'超級砲',i:'super',h:'用 60 能量'}};
 const MAXR=8;
+const SKINS=['藍色方塊','紅條紋','綠色星星','黃蜂','紫水晶','白銀','黑紅夜行','沙漠','迷彩','冰晶','皇冠金','粉紅貓','紫能量','警示橘','綠尖刺','青色翅膀','火焰','藍白翅膀','紫雷達','綠加特林'];
+const TANKS=new Image();TANKS.src='tanks.png';TANKS.onload=()=>{renderGarage();if(!$('modal').hidden)paintThumbs($('mbox'))};
+function drawTank(g,x,y,sz,skin,flip){const k=TANKS.complete&&TANKS.naturalWidth?skin:-1;if(k<0)return false;g.save();g.translate(x,y);if(flip)g.scale(-1,1);g.drawImage(TANKS,(k%5)*96,Math.floor(k/5)*96,96,96,-sz/2,-sz/2,sz,sz);g.restore();return true}
 const NAME_A=['閃電','鋼鐵','火焰','冰霜','暴風','黃金','影子','雷霆','星光','重裝','螺絲','齒輪'],NAME_B=['號','戰士','小子','金剛','騎士','螃蟹','鯊魚','獵豹','巨熊','忍者','甲蟲','飛龍'];
-function cleanSpec(s){s=s||{};const o={name:String(s.name||'機器人').slice(0,10),body:BODY[s.body]?s.body:'mid',wep:WEP[s.wep]?s.wep:'laser',prog:[]};
+function cleanSpec(s){s=s||{};const o={name:String(s.name||'機器人').slice(0,10),body:BODY[s.body]?s.body:'mid',wep:WEP[s.wep]?s.wep:'laser',skin:Number.isInteger(s.skin)&&s.skin>=0&&s.skin<SKINS.length?s.skin:0,prog:[]};
   for(const r of (Array.isArray(s.prog)?s.prog:[]).slice(0,MAXR)){if(!r||!ACT[r.a])continue;const c=(Array.isArray(r.c)?r.c:[]).slice(0,2).filter(x=>COND[x]);o.prog.push({c:c.length?c:['always'],a:r.a})}
   if(!/^[一-鿿0-9A-Za-z ]+$/.test(o.name))o.name='機器人';return o}
 
 /* 練習對手 */
 const FOES=[
- {id:'tin',st:1,d:'只會往前衝，最適合第一次試',sp:{name:'鐵罐號',body:'mid',wep:'laser',prog:[{c:['always'],a:'chase'}]}},
- {id:'zap',st:2,d:'衝刺貼過來，散彈貼臉打',sp:{name:'閃電小子',body:'light',wep:'shot',prog:[{c:['far','en40'],a:'dashin'},{c:['near'],a:'chase'},{c:['bullet'],a:'dodge'},{c:['always'],a:'chase'}]}},
- {id:'fort',st:3,d:'躲在牆邊開護盾，火箭很痛',sp:{name:'堡壘金剛',body:'heavy',wep:'rocket',prog:[{c:['hit','en40'],a:'shield'},{c:['near'],a:'back'},{c:['see'],a:'fire'},{c:['always'],a:'roam'}]}},
- {id:'fox',st:4,d:'會撿補給、會放超級砲',sp:{name:'狐狸騎士',body:'mid',wep:'laser',prog:[{c:['hp30','pack'],a:'pack'},{c:['bullet'],a:'dodge'},{c:['en60','see'],a:'super'},{c:['near'],a:'back'},{c:['nosee'],a:'roam'},{c:['always'],a:'circle'}]}}];
+ {id:'tin',st:1,d:'只會往前衝，最適合第一次試',sp:{name:'鐵罐號',skin:7,body:'mid',wep:'laser',prog:[{c:['always'],a:'chase'}]}},
+ {id:'zap',st:2,d:'衝刺貼過來，散彈貼臉打',sp:{name:'閃電小子',skin:16,body:'light',wep:'shot',prog:[{c:['far','en40'],a:'dashin'},{c:['near'],a:'chase'},{c:['bullet'],a:'dodge'},{c:['always'],a:'chase'}]}},
+ {id:'fort',st:3,d:'躲在牆邊開護盾，火箭很痛',sp:{name:'堡壘金剛',skin:14,body:'heavy',wep:'rocket',prog:[{c:['hit','en40'],a:'shield'},{c:['near'],a:'back'},{c:['see'],a:'fire'},{c:['always'],a:'roam'}]}},
+ {id:'fox',st:4,d:'會撿補給、會放超級砲',sp:{name:'狐狸騎士',skin:6,body:'mid',wep:'laser',prog:[{c:['hp30','pack'],a:'pack'},{c:['bullet'],a:'dodge'},{c:['en60','see'],a:'super'},{c:['near'],a:'back'},{c:['nosee'],a:'roam'},{c:['always'],a:'circle'}]}}];
 const DEF_PROG=[{c:['see'],a:'fire'},{c:['always'],a:'roam'}];
 
 /* ================= 對戰模擬（固定步長、種子亂數，兩台電腦算出一樣的結果） ================= */
@@ -402,10 +405,11 @@ function drawBot(g,x,y,sc,spec,col,ang,hd,t,mv){const B=BODY[spec.body],R=B.r*sc
   g.fillStyle=col.d;g.beginPath();g.arc(0,0,R*.48,0,7);g.fill();g.fillStyle=col.l;g.beginPath();g.arc(0,0,R*.3,0,7);g.fill();
   g.fillStyle='#141a2b';g.fillRect(R*.08,-R*.08,R*.16,R*.16);g.restore();g.restore()}
 function botThumb(cv,spec,col){const g=cv.getContext('2d');g.imageSmoothingEnabled=false;g.clearRect(0,0,cv.width,cv.height);g.fillStyle='#11182a';g.fillRect(0,0,cv.width,cv.height);
-  const s=cv.width/48;drawBot(g,cv.width/2,cv.height/2,s,spec,col,-.6,0,0,false)}
+  if(!drawTank(g,cv.width/2,cv.height/2,cv.width*.92,spec.skin||0,false)){const s=cv.width/48;drawBot(g,cv.width/2,cv.height/2,s,spec,col,-.6,0,0,false)}
+  g.fillStyle=col.m;g.fillRect(0,cv.height-Math.max(2,cv.height/24),cv.width,Math.max(2,cv.height/24))}
 
 /* ================= 車庫畫面 ================= */
-function renderGarage(){const sp=S.spec;$('bname').textContent=sp.name;
+function renderGarage(){const sp=S.spec;$('bname').textContent=sp.name;$('skinName').textContent=SKINS[sp.skin||0];
   botThumb($('prev'),sp,COL.me);
   $('bodies').innerHTML=Object.keys(BODY).map(k=>`<button class="opt${sp.body===k?' on':''}" data-body="${k}">${ic('b_'+k,30)}${BODY[k].n}</button>`).join('');
   $('weps').innerHTML=Object.keys(WEP).map(k=>`<button class="opt${sp.wep===k?' on':''}" data-wep="${k}">${ic(k,30)}${WEP[k].n}</button>`).join('');
@@ -425,6 +429,7 @@ $('garage').addEventListener('click',ev=>{const t=ev.target.closest('button');if
   if(t.dataset.m){const i=+t.dataset.r,P=sp.prog;if(t.dataset.m==='up'&&i>0)[P[i-1],P[i]]=[P[i],P[i-1]];if(t.dataset.m==='down'&&i<P.length-1)[P[i+1],P[i]]=[P[i],P[i+1]];if(t.dataset.m==='del'&&P.length>1)P.splice(i,1);renderGarage();return}
   if(t.dataset.k){openPick(t,+t.dataset.r,t.dataset.k);return}
   if(t.id==='addRule'&&sp.prog.length<MAXR){sp.prog.push({c:['always'],a:'circle'});renderGarage();const rl=$('rules');rl.scrollTop=rl.scrollHeight;return}
+  if(t.id==='skinBtn'||t.id==='prev'){openSkins(t);return}
   if(t.id==='rename'){sp.name=NAME_A[Math.floor(Math.random()*12)]+NAME_B[Math.floor(Math.random()*12)];renderGarage();return}
   if(t.id==='bPractice'){openPractice();return}
   if(t.id==='bOnline'){openOnline();return}
@@ -436,6 +441,10 @@ function openPick(btn,i,k){const r=S.spec.prog[i],isA=k==='a',L=isA?ACT:COND,cur
   pop.onclick=ev=>{const b=ev.target.closest('button[data-v]');if(!b)return;const v=b.dataset.v;
     if(isA)r.a=v;else if(k==='c0')r.c[0]=v;else{if(v)r.c[1]=v;else r.c.length=1}
     if(r.c[0]==='always'&&r.c[1])r.c=[r.c[1]];closePick();renderGarage()}}
+function openSkins(btn){const pop=$('pop');pop.innerHTML=`<p class="pt">挑一台坦克的外觀（只是外觀，不影響能力）</p><div class="grid" style="grid-template-columns:repeat(5,1fr)">${SKINS.map((n,k)=>`<button data-sk="${k}" class="${S.spec.skin===k?'on':''}" style="flex-direction:column;align-items:center;text-align:center;font-size:12px;padding:5px"><canvas width="64" height="64" style="width:60px;height:60px;image-rendering:pixelated"></canvas>${n}</button>`).join('')}</div>`;
+  pop.querySelectorAll('canvas').forEach((c,k)=>{const g=c.getContext('2d');g.imageSmoothingEnabled=false;drawTank(g,32,32,62,k,false)});
+  pop.hidden=false;$('shade').hidden=false;const br=btn.getBoundingClientRect(),pw=pop.offsetWidth,ph=pop.offsetHeight;pop.style.left=Math.min(innerWidth-pw-8,br.right+10)+'px';pop.style.top=Math.max(8,Math.min(innerHeight-ph-8,br.top-40))+'px';
+  pop.onclick=ev=>{const b=ev.target.closest('button[data-sk]');if(!b)return;S.spec.skin=+b.dataset.sk;closePick();renderGarage()}}
 function closePick(){$('pop').hidden=true;$('shade').hidden=true}
 $('shade').onclick=closePick;
 
@@ -450,9 +459,9 @@ function openPractice(){modal(`<h2>練習賽：挑一個對手</h2><p>打贏每�
 
 /* ================= 戰鬥畫面 ================= */
 let M=null,raf=0,speed=1;
-const cv=$('cv'),g=cv.getContext('2d'),SC=480/AW;
+const cv=$('cv'),g=cv.getContext('2d'),SC=960/AW;
 function startMatch(o){closePick();const a=cleanSpec(o.a),b=cleanSpec(o.b);
-  M={...o,a,b,acc:0,last:performance.now(),parts:[],hd:[0,Math.PI],ri:[-2,-2],done:false,shake:0,P0:[a.prog.slice(),b.prog.slice()],ord:[a.prog.map((_,i)=>i),b.prog.map((_,i)=>i)],inp:[],oppT:0,lastOpp:Date.now(),tkAt:0,fin:false};M.G=mkG();
+  M={...o,a,b,acc:0,last:performance.now(),parts:[],hd:[0,Math.PI],fl:[false,true],ri:[-2,-2],done:false,shake:0,P0:[a.prog.slice(),b.prog.slice()],ord:[a.prog.map((_,i)=>i),b.prog.map((_,i)=>i)],inp:[],oppT:0,lastOpp:Date.now(),tkAt:0,fin:false};M.G=mkG();
   $('garage').hidden=true;$('battle').hidden=false;$('res').hidden=true;
   sidePanel('sideA',a,0);sidePanel('sideB',b,1);
   for(const[k,s,i]of[['hpA',a,0],['hpB',b,1]]){const el=$(k);el.querySelector('.n').textContent=s.name+(o.me===i?'（你）':'');el.querySelector('.bg i').style.background=o.me===i?'var(--b)':'var(--r)'}
@@ -511,8 +520,8 @@ function eatFx(G){for(const f of G.fx.splice(0)){const c=colOf(f.s),P=M.parts,r=
   if(f.k==='dash')for(let i=0;i<6;i++)P.push({x:f.x+(r()-.5)*20,y:f.y+(r()-.5)*20,vx:0,vy:0,t:.3,c:c.l,s:6});
   if(f.k==='shield')P.push({x:f.x,y:f.y,ring:34,t:.3,c:'#5ee0ff'})}}
 function updParts(dt){const P=M.parts;for(let i=P.length-1;i>=0;i--){const p=P[i];p.t-=dt;if(p.t<=0){P.splice(i,1);continue}if(p.vx!==undefined){p.x+=(p.vx||0)*dt;p.y+=(p.vy||0)*dt}}if(M.shake>0)M.shake-=dt}
-function draw(t){const G=M.G;g.save();g.imageSmoothingEnabled=false;g.fillStyle='#1a2236';g.fillRect(0,0,480,300);
-  if(M.shake>0)g.translate((Math.random()-.5)*4,(Math.random()-.5)*4);
+function draw(t){const G=M.G;g.save();g.imageSmoothingEnabled=false;g.fillStyle="#1a2236";g.fillRect(0,0,960,600);
+  if(M.shake>0)g.translate((Math.random()-.5)*8,(Math.random()-.5)*8);
   g.scale(SC,SC);
   // 地板
   for(let y=0;y<AH;y+=50)for(let x=0;x<AW;x+=50){g.fillStyle=((x+y)/50)%2?'#222c44':'#1e273d';g.fillRect(x,y,50,50)}
@@ -525,9 +534,12 @@ function draw(t){const G=M.G;g.save();g.imageSmoothingEnabled=false;g.fillStyle=
   if(G.pack){const y=G.pack.y+Math.sin(t*4)*3;g.fillStyle='#0e132088';g.fillRect(G.pack.x-12,G.pack.y+10,24,6);g.fillStyle='#2a9444';g.fillRect(G.pack.x-13,y-13,26,26);g.fillStyle='#4cd46a';g.fillRect(G.pack.x-11,y-11,22,22);g.fillStyle='#fff';g.fillRect(G.pack.x-3,y-8,6,16);g.fillRect(G.pack.x-8,y-3,16,6)}
   // 機器人
   G.bots.forEach((b,i)=>{const c=colOf(i);let hd=M.hd[i];if(b.mvx||b.mvy){const tgt=Math.atan2(b.mvy,b.mvx);let dd=tgt-hd;while(dd>Math.PI)dd-=2*Math.PI;while(dd<-Math.PI)dd+=2*Math.PI;hd+=dd*.25;M.hd[i]=hd}
-    g.fillStyle='#0e132088';g.beginPath();g.ellipse(b.x+3,b.y+6,BODY[b.spec.body].r,BODY[b.spec.body].r*.8,0,0,7);g.fill();
+    const BR=BODY[b.spec.body].r;g.fillStyle='#0e132088';g.beginPath();g.ellipse(b.x+2,b.y+BR*.7,BR*1.25,BR*.55,0,0,7);g.fill();
+    g.strokeStyle=c.m;g.lineWidth=4;g.beginPath();g.ellipse(b.x,b.y+BR*.55,BR*1.3,BR*.6,0,0,7);g.stroke();
+    if(b.ax<-.2)M.fl[i]=true;else if(b.ax>.2)M.fl[i]=false;
     if(b.hitT<.12){g.globalAlpha=.6}
-    drawBot(g,Math.round(b.x),Math.round(b.y),1.3,b.spec,b.hitT<.08?{m:'#fff',d:'#ddd',l:'#fff'}:c,Math.atan2(b.ay,b.ax),hd,t,!!(b.mvx||b.mvy));g.globalAlpha=1;
+    const bob=(b.mvx||b.mvy)?Math.round(Math.sin(t*18)):0;
+    if(!drawTank(g,Math.round(b.x),Math.round(b.y)-5+bob,BR*3.3,b.spec.skin||0,M.fl[i]))drawBot(g,Math.round(b.x),Math.round(b.y),1.3,b.spec,b.hitT<.08?{m:'#fff',d:'#ddd',l:'#fff'}:c,Math.atan2(b.ay,b.ax),hd,t,!!(b.mvx||b.mvy));g.globalAlpha=1;
     if(b.sh>0){g.strokeStyle='#5ee0ff';g.lineWidth=3;g.globalAlpha=.5+.3*Math.sin(t*20);g.beginPath();g.arc(b.x,b.y,BODY[b.spec.body].r+9,0,7);g.stroke();g.globalAlpha=1}
     if(M.me===i){g.fillStyle=c.m;g.beginPath();g.moveTo(b.x-6,b.y-BODY[b.spec.body].r-16);g.lineTo(b.x+6,b.y-BODY[b.spec.body].r-16);g.lineTo(b.x,b.y-BODY[b.spec.body].r-8);g.fill()}
     // 頭上的小圖示：正在做什麼
