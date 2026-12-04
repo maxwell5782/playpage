@@ -44,7 +44,9 @@ header .rec{margin-left:auto;display:flex;gap:10px;align-items:center;color:var(
 .chip.a{background:#7a4a22}
 .chip.e{background:transparent;border:2px dashed var(--ln);color:var(--mu);padding:6px 10px}
 .chip:active{transform:scale(.96)}
-.tools{margin-left:auto;display:flex;gap:2px;flex:none}
+.tools{margin-left:auto;display:flex;gap:4px;flex:none;align-items:center}
+.ggrip{width:44px;height:40px;border-radius:10px;cursor:grab;touch-action:none;background:repeating-linear-gradient(#9aa8c8 0 3px,transparent 3px 7px) center/22px 17px no-repeat,#1c2440}
+.rule.dragging{outline:2px dashed var(--b);background:#24406a;box-shadow:0 6px 16px #0008;position:relative;z-index:2}
 .tools button{width:36px;height:36px;border-radius:10px;display:grid;place-items:center}
 .tools button:active{background:#11182a}
 .tools button:disabled{opacity:.25}
@@ -144,7 +146,7 @@ footer{display:flex;gap:12px;padding:10px 18px 14px;align-items:center}
       <div class="stats" id="stats"></div>
     </section>
     <section class="prog">
-      <div class="ph"><h2>機器人的程式</h2><p>每 0.2 秒從第 1 條往下看，第一條「成立」的就去做。點格子就能換。</p></div>
+      <div class="ph"><h2>機器人的程式</h2><p>每 0.2 秒從第 1 條往下看，第一條「成立」的就去做。點格子就能換，按住右邊把手可以拖拉換順序。</p></div>
       <div id="rules"></div>
       <button id="addRule"><canvas class="ic" data-i="plus"></canvas>新增規則（最多 8 條）</button>
     </section>
@@ -410,8 +412,8 @@ function renderGarage(){const sp=S.spec;$('bname').textContent=sp.name;
   const B=BODY[sp.body],W=WEP[sp.wep],dps=(W.dmg*(sp.wep==='shot'?3:1)/W.cd);
   $('stats').innerHTML=`<b>${B.n}</b>：${B.d}<br>血量 <b>${B.hp}</b><span class="bar" style="width:${B.hp/4.5}px"></span><br>速度 <b>${B.sp}</b><span class="bar" style="width:${B.sp/1.6}px;background:var(--b)"></span><br><b>${W.n}</b>：${W.d}<br>攻擊力 <b>${Math.round(dps*10)/10}</b>/秒<span class="bar" style="width:${dps*3}px;background:var(--r)"></span>　射程 <b>${W.rg}</b>`;
   const P=sp.prog;
-  $('rules').innerHTML=P.map((r,i)=>`<div class="rule"><span class="no">${i+1}</span><span class="kw">如果</span>${chipC(i,0,r.c[0])}${r.c[1]?`<span class="kw">而且</span>${chipC(i,1,r.c[1])}`:`<button class="chip e" data-r="${i}" data-k="c1">＋而且…</button>`}<span class="kw">就</span><button class="chip a" data-r="${i}" data-k="a">${ic(ACT[r.a].i)}${ACT[r.a].n}</button>
-    <span class="tools"><button data-r="${i}" data-m="up" ${i?'':'disabled'} aria-label="往上">${ic('up')}</button><button data-r="${i}" data-m="down" ${i<P.length-1?'':'disabled'} aria-label="往下">${ic('down')}</button><button data-r="${i}" data-m="del" ${P.length>1?'':'disabled'} aria-label="刪掉">${ic('del')}</button></span></div>`).join('')
+  $('rules').innerHTML=P.map((r,i)=>`<div class="rule" data-r="${i}"><span class="no">${i+1}</span><span class="kw">如果</span>${chipC(i,0,r.c[0])}${r.c[1]?`<span class="kw">而且</span>${chipC(i,1,r.c[1])}`:`<button class="chip e" data-r="${i}" data-k="c1">＋而且…</button>`}<span class="kw">就</span><button class="chip a" data-r="${i}" data-k="a">${ic(ACT[r.a].i)}${ACT[r.a].n}</button>
+    <span class="tools"><span class="ggrip" aria-label="拖拉換順序"></span><button data-r="${i}" data-m="del" ${P.length>1?'':'disabled'} aria-label="刪掉">${ic('del')}</button></span></div>`).join('')
     +`<div class="br idle" style="opacity:1;background:transparent;font-size:14px">都不成立的話：發呆不動（所以最後放一條「永遠」比較保險）</div>`;
   $('addRule').disabled=P.length>=MAXR;$('addRule').style.opacity=P.length>=MAXR?.4:1;
   $('rec').innerHTML=`${ic('trophy')} 練習打敗 ${FOES.filter(f=>S.beat[f.id]).length}/${FOES.length}　連線 ${S.onW} 勝 ${S.onL} 敗`;
@@ -473,6 +475,15 @@ function commitOrd(o){const s=M.me;if(okOrd(o,M.P0[s].length)&&o.join()!==M.ord[
 function netGame(m){if(!M||M.mode!=='online')return;const s=1-M.me;
   if(m.ty==='tk'&&Number.isInteger(m.t)){M.oppT=Math.max(M.oppT,m.t);M.lastOpp=Date.now()}
   if(m.ty==='ord'&&Number.isInteger(m.t)&&okOrd(m.o,M.P0[s].length)){M.lastOpp=Date.now();addInp(s,m.o,m.t)}}
+/* 車庫拖拉換順序 */
+let GD=null;
+document.addEventListener('pointerdown',ev=>{const gp=ev.target.closest('.ggrip');if(!gp)return;ev.preventDefault();const row=gp.closest('.rule');GD={row,list:row.parentNode,id:ev.pointerId};row.classList.add('dragging');try{gp.setPointerCapture(ev.pointerId)}catch(e){}});
+document.addEventListener('pointermove',ev=>{if(!GD||ev.pointerId!==GD.id)return;ev.preventDefault();const rows=[...GD.list.querySelectorAll('.rule')],me=rows.indexOf(GD.row);
+  for(let idx=0;idx<rows.length;idx++){const r=rows[idx];if(r===GD.row)continue;const b=r.getBoundingClientRect(),mid=b.top+b.height/2;
+    if(idx<me&&ev.clientY<mid){GD.list.insertBefore(GD.row,r);break}if(idx>me&&ev.clientY>mid){GD.list.insertBefore(GD.row,r.nextSibling)}}
+  GD.list.querySelectorAll('.rule .no').forEach((n,j)=>n.textContent=j+1)},{passive:false});
+function gEnd(ev){if(!GD||ev.pointerId!==GD.id)return;const o=[...GD.list.querySelectorAll('.rule')].map(r=>+r.dataset.r);GD=null;const P=S.spec.prog;S.spec.prog=o.map(k=>P[k]);renderGarage()}
+document.addEventListener('pointerup',gEnd);document.addEventListener('pointercancel',gEnd);
 document.addEventListener('pointerdown',ev=>{const row=ev.target.closest('.br.drag');if(!row||!M||M.G.over)return;ev.preventDefault();const list=row.parentNode;
   M.drag={i:M.me,row,list,id:ev.pointerId};row.classList.add('dragging');try{row.setPointerCapture(ev.pointerId)}catch(e){}});
 document.addEventListener('pointermove',ev=>{const d=M&&M.drag;if(!d||ev.pointerId!==d.id)return;ev.preventDefault();const rows=[...d.list.children];
