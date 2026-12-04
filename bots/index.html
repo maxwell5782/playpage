@@ -445,6 +445,7 @@ function startMatch(o){closePick();const a=cleanSpec(o.a),b=cleanSpec(o.b);
   $('garage').hidden=true;$('battle').hidden=false;$('res').hidden=true;
   sidePanel('sideA',a,0);sidePanel('sideB',b,1);
   for(const[k,s,i]of[['hpA',a,0],['hpB',b,1]]){const el=$(k);el.querySelector('.n').textContent=s.name+(o.me===i?'（你）':'');el.querySelector('.bg i').style.background=o.me===i?'var(--b)':'var(--r)'}
+  if(o.mode==='online')speed=1;$('spd').hidden=o.mode==='online';$('spd').textContent='速度 '+speed+'x';
   fitCanvas();cancelAnimationFrame(raf);raf=requestAnimationFrame(loop)}
 function colOf(i){return M.me===i?COL.me:COL.foe}
 function sidePanel(id,s,i){const el=$(id);el.innerHTML=`<div class="who"><canvas width="48" height="48"></canvas><div>${esc(s.name)}${M.me===i?'（你）':''}<small>${BODY[s.body].n}・${WEP[s.wep].n}</small></div></div>`+
