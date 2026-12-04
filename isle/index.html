@@ -238,9 +238,9 @@ const forgeCost=t=>({gold:40*t,wood:12*t,stone:18*t});
 
 /* ================= 英雄 ================= */
 const need=l=>Math.round(20*Math.pow(l,1.4));
-const SOL={sw:{n:'劍兵',ic:'⚔️',u:1,hp:60,atk:7,rg:11,cd:.8,col:'#D04040',d:'近身砍怪',c:{gold:40,wood:10,stone:0}},
+const SOL={sw:{n:'劍兵',ic:'⚔️',u:1,hp:60,atk:7,rg:15,cd:.8,col:'#D04040',d:'近身砍怪',c:{gold:40,wood:10,stone:0}},
   bw:{n:'弓箭手',ic:'🎯',u:2,hp:36,atk:6,rg:70,cd:1.1,col:'#3A9A3A',d:'站在後面射箭',c:{gold:60,wood:20,stone:0}},
-  sh:{t:'sh',n:'盾兵',ic:'🛡️',u:3,hp:150,atk:3,rg:11,cd:1,col:'#3A6FD8',d:'很耐打，怪物會先打他',c:{gold:80,wood:0,stone:25}}};
+  sh:{t:'sh',n:'盾兵',ic:'🛡️',u:3,hp:150,atk:3,rg:14,cd:1,col:'#3A6FD8',d:'很耐打，怪物會先打他',c:{gold:80,wood:0,stone:25}}};
 const solM=()=>1+.5*(Math.max(1,S.b.train.lv)-1);
 function stats(){const tb=1,w=S.eq.w,a=S.eq.a;
   return{max:Math.round((60+(a?a.hp:0))*tb),atk:Math.round((8+(w?w.atk:0))*tb),def:(a?a.def:0)}}
@@ -736,9 +736,8 @@ function solHurt(a,d){if(a.hp<=0)return;d=Math.max(1,Math.round(d*rnd(.9,1.1)));
 function solStep(dt){const h=B.h,n=B.al.length;
   for(const a of B.al){if(a.hp<=0)continue;a.cd-=dt;a.fl-=dt;a.sw-=dt;const o=a.o;
     const ang=(a.i/Math.max(1,n))*Math.PI*2+.6,ax=h.x+Math.cos(ang)*(o.rg>20?22:15),ay=h.y+Math.sin(ang)*(o.rg>20?15:10);
-    let tg=null,bd=o.rg>20?80:45;for(const e of B.en){if(e.hp<=0)continue;if(Math.hypot(e.x-h.x,e.y-h.y)>90)continue;const d=Math.hypot(e.x-a.x,e.y-a.y)-e.d.r;if(d<bd){bd=d;tg=e}}
-    let gx=ax,gy=ay;if(tg&&o.rg<20){gx=tg.x;gy=tg.y}
-    const dx=gx-a.x,dy=gy-a.y,dd=Math.hypot(dx,dy);a.mv=0;if(dd>(tg&&o.rg<20?tg.d.r+6:3)){const sp=Math.min(dd,(dd>40?90:56)*dt);a.x+=dx/dd*sp;a.y+=dy/dd*sp;a.mv=1;if(Math.abs(dx)>1)a.face=dx>0?1:-1}
+    let tg=null,bd=o.rg;for(const e of B.en){if(e.hp<=0)continue;const d=Math.hypot(e.x-a.x,e.y-a.y)-e.d.r;if(d<=bd){bd=d;tg=e}}
+    const dx=ax-a.x,dy=ay-a.y,dd=Math.hypot(dx,dy);a.mv=0;if(dd>1.5){const sp=Math.min(dd,Math.max(60,dd*6)*dt);a.x+=dx/dd*sp;a.y+=dy/dd*sp;a.mv=1;if(Math.abs(dx)>1)a.face=dx>0?1:-1}
     if(Math.hypot(a.x-h.x,a.y-h.y)>140){a.x=h.x+rnd(-10,10);a.y=h.y+rnd(-8,8)}
     if(tg&&a.cd<=0&&Math.hypot(tg.x-a.x,tg.y-a.y)-tg.d.r<=o.rg){a.cd=o.cd;a.face=tg.x>a.x?1:-1;
       if(o.rg>20){const ddx=tg.x-a.x,ddy=tg.y-4-(a.y-6),l=Math.hypot(ddx,ddy)||1;B.ap.push({x:a.x,y:a.y-6,vx:ddx/l*130,vy:ddy/l*130,dmg:a.atk,t:.9})}
