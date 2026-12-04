@@ -203,7 +203,8 @@ function mkItem(k,t,r,sh){t=clamp(t,1,6);const m=RM[r]*(sh?1.2:1)*rnd(.92,1.08);
   it.nm=(sh?'閃光':'')+(k==='w'?WN:AN)[t-1];return it}
 const rollR=b=>{const x=Math.random()*100-b;return x<2?4:x<8?3:x<22?2:x<50?1:0};
 const ipow=it=>it?(it.k==='w'?it.atk*3:it.hp*.5+it.def*4):0;
-function istat(it){return it.k==='w'?`攻擊 +${it.atk}`:`生命 +${it.hp}・防禦 +${it.def}`}
+const wReach=w=>{const t=w?w.t:1,r=w?w.r:0;return{rg:Math.round(15*(1+.08*(t-1)+.06*r)),ha:.6*(1+.1*(t-1)+.08*r)}};
+function istat(it){return it.k==='w'?`攻擊 +${it.atk}・範圍 ${wReach(it).rg}・角度 ${Math.round(wReach(it).ha*2*57.3)}°`:`生命 +${it.hp}・防禦 +${it.def}`}
 
 /* ================= 存檔 ================= */
 function fresh(){const t=Date.now();return{gold:150,wood:40,stone:40,gem:5,lv:1,xp:0,stam:10,stamT:t,best:0,sel:1,
@@ -676,8 +677,8 @@ const EN={slime:{n:'史萊姆',hp:18,atk:6,spd:20,xp:1,g:2,r:6},
   goblin:{n:'哥布林',hp:30,atk:8,spd:24,xp:2,g:3,r:7},
   skel:{n:'骷髏兵',hp:44,atk:10,spd:19,xp:2,g:4,r:7},
   imp:{n:'火小鬼',hp:24,atk:8,spd:22,xp:2,g:4,r:6,ranged:1},
-  shroom:{n:'巨菇王',hp:520,atk:14,spd:15,xp:30,g:80,r:16,boss:1},
-  dragon:{n:'熔岩龍',hp:1300,atk:20,spd:16,xp:60,g:200,r:20,boss:1}};
+  shroom:{n:'巨菇王',hp:360,atk:14,spd:15,xp:30,g:80,r:16,boss:1},
+  dragon:{n:'熔岩龍',hp:950,atk:20,spd:16,xp:60,g:200,r:20,boss:1}};
 const POOL=f=>f<=1?['slime']:f<=2?['slime','bat']:f<=5?['slime','bat','goblin']:f<=6?['goblin','skel']:f<=7?['goblin','skel','imp']:['goblin','skel','imp','bat'];
 const AW=480,AH=320;let VW=160,VH=100,BSC=4;
 let ATK_M=1;let B=null;const cv=$('cv'),cx=cv.getContext('2d');
@@ -739,8 +740,8 @@ function update(dt){const h=B.h;
   if(!B.boss&&B.t>=B.dur){B.ph='win';B.pt=2.6;for(const o of B.en)if(o.hp>0){o.hp=0;burst(o.x,o.y,'#FFF4C0',4)}num(h.x,h.y-30,'撐過去了！','#FFD23F')}
   // 自動揮劍
   const atk=hAtk(),swCd=.6;
-  if(h.at<=0){const tg=near(h.x,h.y,30);if(tg){h.at=swCd;h.sw=.18;h.swa=Math.atan2(tg.y-h.y,tg.x-h.x);h.face=Math.cos(h.swa)>=0?1:-1;
-    for(const e of B.en){if(e.hp<=0)continue;const d=Math.hypot(e.x-h.x,e.y-h.y);if(d>30+e.d.r)continue;let da=Math.abs(Math.atan2(e.y-h.y,e.x-h.x)-h.swa);if(da>Math.PI)da=2*Math.PI-da;if(da<1.2||d<e.d.r+4)hitE(e,atk,3,h.x,h.y)}}}
+  if(h.at<=0){const RG=wReach(S.eq.w),tg=near(h.x,h.y,RG.rg);if(tg){h.at=swCd;h.sw=.18;h.swa=Math.atan2(tg.y-h.y,tg.x-h.x);h.face=Math.cos(h.swa)>=0?1:-1;
+    for(const e of B.en){if(e.hp<=0)continue;const d=Math.hypot(e.x-h.x,e.y-h.y);if(d>RG.rg+e.d.r)continue;let da=Math.abs(Math.atan2(e.y-h.y,e.x-h.x)-h.swa);if(da>Math.PI)da=2*Math.PI-da;if(da<RG.ha||d<e.d.r+3)hitE(e,atk,3,h.x,h.y)}}}
   // 怪物
   for(const e of B.en){if(e.hp<=0)continue;e.fl-=dt;e.hc-=dt;e.bh-=dt;const dx=h.x-e.x,dy=h.y-e.y,d=Math.hypot(dx,dy)||1;let mvx=dx/d,mvy=dy/d,spd=e.d.spd;
     if(e.d.ranged){if(d<70){mvx=-mvx;mvy=-mvy;spd*=.6}e.t-=dt;if(e.t<=0&&d<130){e.t=2.6;B.ep.push({x:e.x,y:e.y-6,vx:dx/d*70,vy:dy/d*70,dmg:e.atk,t:2.5,r:3})}}
@@ -799,7 +800,7 @@ function drawHero(c,t){const h=B.h,ar=S.eq.a?S.eq.a.r:0,fr=h.mv?Math.floor(t*8)%
   c.fillStyle='rgba(0,0,0,.25)';c.fillRect(Math.round(h.x-4),Math.round(h.y-1),8,2);
   if(h.inv>0&&Math.floor(t*20)%2&&h.dash<=0)c.globalAlpha=.5;blit(c,hs,h.x-6,h.y-15,h.hurt>0&&Math.floor(t*25)%2,h.face<0,1);c.globalAlpha=1;
   const wc=RAR[S.eq.w?S.eq.w.r:0].c;
-  if(h.sw>0){const k=1-h.sw/.18,a0=h.swa-1.1+k*2.2;c.strokeStyle='rgba(255,255,255,.75)';c.lineWidth=2;c.beginPath();c.arc(h.x,h.y-6,24,h.swa-1.1,a0);c.stroke();c.fillStyle=wc;for(let i=4;i<22;i+=2)c.fillRect(Math.round(h.x+Math.cos(a0)*i),Math.round(h.y-6+Math.sin(a0)*i),2,2)}
+  if(h.sw>0){const RG=wReach(S.eq.w),k=1-h.sw/.18,a0=h.swa-RG.ha+k*2*RG.ha;c.strokeStyle='rgba(255,255,255,.75)';c.lineWidth=2;c.beginPath();c.arc(h.x,h.y-6,RG.rg-2,h.swa-RG.ha,a0);c.stroke();c.fillStyle=wc;for(let i=3;i<RG.rg-2;i+=2)c.fillRect(Math.round(h.x+Math.cos(a0)*i),Math.round(h.y-6+Math.sin(a0)*i),2,2)}
   else{c.fillStyle=wc;for(let i=0;i<6;i++)c.fillRect(Math.round(h.x+h.face*(4+i*.6)),Math.round(h.y-8-i),1,1)}
   if(h.spin>0){c.strokeStyle=`rgba(255,210,63,${h.spin/.35})`;c.lineWidth=3;c.beginPath();c.ellipse(h.x,h.y-4,10+(1-h.spin/.35)*44,(10+(1-h.spin/.35)*44)*.6,0,0,7);c.stroke()}}
 function drawDrop(c,d,t){const x=Math.round(d.x),y=Math.round(d.y-d.z-(d.z?0:Math.sin(t*4+d.x)*.8)),blink=d.t>34&&Math.floor(t*8)%2;if(blink)return;
