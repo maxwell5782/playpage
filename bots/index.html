@@ -271,7 +271,7 @@ const FOES=[
  {id:'zap',st:2,d:'衝刺貼過來，散彈貼臉打',sp:{name:'閃電小子',body:'light',wep:'shot',prog:[{c:['far','en40'],a:'dashin'},{c:['near'],a:'chase'},{c:['bullet'],a:'dodge'},{c:['always'],a:'chase'}]}},
  {id:'fort',st:3,d:'躲在牆邊開護盾，火箭很痛',sp:{name:'堡壘金剛',body:'heavy',wep:'rocket',prog:[{c:['hit','en40'],a:'shield'},{c:['near'],a:'back'},{c:['see'],a:'fire'},{c:['always'],a:'roam'}]}},
  {id:'fox',st:4,d:'會撿補給、會放超級砲',sp:{name:'狐狸騎士',body:'mid',wep:'laser',prog:[{c:['hp30','pack'],a:'pack'},{c:['bullet'],a:'dodge'},{c:['en60','see'],a:'super'},{c:['near'],a:'back'},{c:['nosee'],a:'roam'},{c:['always'],a:'circle'}]}}];
-const DEF_PROG=[{c:['bullet'],a:'dodge'},{c:['hp30','pack'],a:'pack'},{c:['en60','see'],a:'super'},{c:['nosee'],a:'roam'},{c:['always'],a:'circle'}];
+const DEF_PROG=[{c:['see'],a:'fire'},{c:['always'],a:'roam'}];
 
 /* ================= 對戰模擬（固定步長、種子亂數，兩台電腦算出一樣的結果） ================= */
 const DT=1/30,THINK=6,DUR=90,AW=800,AH=500,RR=18;
