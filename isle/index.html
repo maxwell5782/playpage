@@ -248,7 +248,7 @@ const solUpC=L=>({gold:Math.round(50*Math.pow(1.9,L-1)),wood:Math.round(15*Math.
 function stats(){const tb=1,w=S.eq.w,a=S.eq.a;
   return{max:Math.round((60+(a?a.hp:0))*tb),atk:Math.round((8+(w?w.atk:0))*tb),def:(a?a.def:0)}}
 const power=()=>{const s=stats();return Math.round(s.atk*3+s.max*.5+s.def*4)};
-const STAM_MAX=10, STAM_MS=15*60000, STAM_COST=2;
+const STAM_MAX=10, STAM_MS=15*60000, STAM_COST=2, INF_STAM=DEV;
 
 /* ================= 每日任務 ================= */
 const QP={kill:{n:'打倒 20 隻怪物',g:20},floor:{n:'通過 3 層地城',g:3},skill:{n:'使用重擊 10 次',g:10},perfect:{n:'使用衝刺 10 次',g:10},
@@ -613,7 +613,7 @@ $('mod').addEventListener('click',e=>{const b=e.target.closest('[data-buy]');if(
 let tab='isle';
 function renderTop(){$('res').innerHTML=`<span>💰${S.gold}</span><span>🪵${S.wood}</span><span>🪨${S.stone}</span><span>💎${S.gem}</span>`;
   const s=stats(),nx=S.stam<STAM_MAX?`<span class="cost" data-until="${S.stamT+STAM_MS}" data-pre="+1 "></span>`:'';
-  $('herobox').innerHTML=`<span class="lv">戰力 ${power()}</span><span>⚔️${s.atk} ❤️${s.max} 🛡️${s.def}</span><span style="flex:1"></span><span>⚡${S.stam}/${STAM_MAX}</span>${nx}`;
+  $('herobox').innerHTML=`<span class="lv">戰力 ${power()}</span><span>⚔️${s.atk} ❤️${s.max} 🛡️${s.def}</span><span style="flex:1"></span><span>⚡${INF_STAM?'無限':S.stam+'/'+STAM_MAX}</span>${nx}`;
   const qd=S.q.some(q=>!q.c&&q.p>=QP[q.id].g)||(!S.qAll&&S.q.length&&S.q.every(q=>q.c)),yd=yardStore(),yf=yd.w>=6*S.b.yard.lv*3;
   [['isle',yf],['quest',qd]].forEach(([k,on])=>{const bt=document.querySelector(`[data-tab="${k}"]`);let i=bt.querySelector('i');if(on&&!i){i=document.createElement('i');bt.appendChild(i)}if(!on&&i)i.remove()})}
 function renderIsle(){renderFab();renderIsleBar();renderPop()}
@@ -712,7 +712,7 @@ function ground(th){if(GROUND[th])return GROUND[th];const g=G(AW,AH),A=th?['#3A2
   for(let x=0;x<AW;x++){for(let k=0;k<6;k++){gs(g,x,k,'#1E1A1A');gs(g,x,AH-1-k,'#1E1A1A')}}for(let y=0;y<AH;y++)for(let k=0;k<6;k++){gs(g,k,y,'#1E1A1A');gs(g,AW-1-k,y,'#1E1A1A')}
   for(let x=0;x<AW;x+=12)gr(g,x,6,10,3,th?'#5A3030':'#3A5A3A');
   GROUND[th]=toC(g);return GROUND[th]}
-function startBattle(f){if(S.stam<STAM_COST)return;if(S.stam>=STAM_MAX)S.stamT=now();S.stam-=STAM_COST;save();
+function startBattle(f){if(INF_STAM)S.stam=STAM_MAX;if(S.stam<STAM_COST)return;if(!INF_STAM){if(S.stam>=STAM_MAX)S.stamT=now();S.stam-=STAM_COST}save();
   const s=stats(),boss=f===5||f===10;B={f,t:0,dur:boss?40:52+f*2,boss:boss?(f===5?'shroom':'dragon'):null,bossOut:false,ph:'fight',pt:0,theme:f<=5?0:1,
     h:{x:AW/2,y:AH/2,hp:s.max,max:s.max,max0:s.max,atk0:s.atk,def:s.def,face:1,at:.3,sw:0,swa:0,inv:0,dash:0,dx:1,dy:0,dcd:0,scd:0,hurt:0,spin:0},
     en:[],ep:[],ap:[],drops:[],fx:[],warn:[],sp:0,al:mkArmy(),loot:{gold:0,wood:0,stone:0,xp:0,items:[]},kills:0};
