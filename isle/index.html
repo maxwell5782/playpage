@@ -108,36 +108,31 @@ main{max-width:none;height:100%;display:grid;grid-template-rows:auto minmax(0,1f
 .panel .wide{grid-column:1/-1}
 .items{grid-template-columns:repeat(auto-fill,minmax(180px,1fr))}
 .floors button{padding:12px 0;font-size:20px}
-#battle{display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:8px;min-height:0}
-.bh{display:flex;align-items:center;gap:14px;font-size:18px}
-.bh .bossbar{flex:1;display:flex;align-items:center;gap:8px}
-.bh .bossbar .bar{height:16px}
-.bmain{display:grid;grid-template-columns:170px minmax(0,1fr) 170px;gap:12px;min-height:0}
-.side{display:flex;flex-direction:column;gap:12px;justify-content:flex-end}
-.side button{position:relative;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;touch-action:manipulation;user-select:none;-webkit-user-select:none}
-.side button.big{flex:1;max-height:260px;font-size:24px}
-.side button.mid{height:110px;font-size:22px;width:100%}
-.side button.small{font-size:14px;padding:8px}
-.side button img.ri{width:44px;height:44px}
-.side button small{font-size:12px;font-weight:700}
-.cvwrap{min-height:0;display:flex;align-items:center;justify-content:center;position:relative}
-.joy{flex:1;max-height:260px;min-height:150px;border:3px solid var(--line);border-radius:50%;aspect-ratio:1;align-self:center;width:100%;max-width:170px;background:radial-gradient(circle,#FFF8EA 0 30%,#E8DCC4 31% 100%);position:relative;display:flex;align-items:center;justify-content:center;touch-action:none;box-shadow:0 4px 0 var(--line)}
-.joy span{position:absolute;bottom:8px;font-size:12px;font-weight:900;color:var(--dim)}
-.knob{width:42%;height:42%;border-radius:50%;background:#FFD23F;border:3px solid var(--line);pointer-events:none;transition:transform .05s}
-.two2{display:grid;grid-template-columns:1fr;gap:10px}
-.cvwrap canvas.scene{aspect-ratio:auto}
 .tip{font-size:14px}
 .mod .box{max-width:560px}
+#battle{position:fixed;inset:0;z-index:5;background:#1E1A1A;display:block;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+#battle[hidden]{display:none}
+#cv{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}
+.joy{position:absolute;width:150px;height:150px;margin:-75px 0 0 -75px;left:120px;top:calc(100% - 120px);border-radius:50%;background:rgba(255,255,255,.12);border:3px solid rgba(255,255,255,.35);pointer-events:none;display:flex;align-items:center;justify-content:center}
+.knob{width:62px;height:62px;border-radius:50%;background:rgba(255,210,63,.55);border:3px solid rgba(255,255,255,.6);transition:transform .05s}
+.bb{position:absolute;border-radius:50%;padding:0;display:flex;align-items:center;justify-content:center;overflow:hidden;touch-action:none;background:rgba(255,255,255,.16);border:3px solid rgba(255,255,255,.45);box-shadow:none;color:#fff}
+.bb:active{background:rgba(255,255,255,.32)}
+.bb img.ri{width:44px;height:44px}
+.bb .cd{position:absolute;left:0;right:0;bottom:0;background:rgba(0,0,0,.45);pointer-events:none}
+.bb b{position:absolute;right:14px;bottom:10px;font-size:18px;font-weight:900;text-shadow:1px 1px 0 #000,-1px -1px 0 #000}
+.bbtns{position:absolute;right:0;bottom:0;width:300px;height:260px;pointer-events:none}
+.bbtns .bb{pointer-events:auto}
+.bb.sk{width:120px;height:120px;right:28px;bottom:36px}.bb.sk img.ri{width:56px;height:56px}
+.bb.ds{width:92px;height:92px;right:168px;bottom:24px}
+.bb.pt{width:84px;height:84px;right:44px;bottom:172px}
+.bb.run{width:54px;height:54px;left:12px;top:14%}.bb.run img.ri{width:30px;height:30px}
 .panel .box{font-size:16px}.panel .box h3{font-size:20px}
 .pop{width:min(330px,calc(100% - 16px));font-size:16px}.pop h3{font-size:21px}.pop .big{font-size:19px}.pop .big small{font-size:14px}
-.bh{color:var(--ink);text-shadow:none}.bh .bossbar{color:var(--ink);text-shadow:none}
-#islbar{bottom:44px}#islbar button{font-size:16px;padding:9px 12px}
 @media (max-aspect-ratio:1/1){
   .top{flex-wrap:wrap}.top .res span{min-width:0}
   #menu{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr)}
   .tabs{flex-direction:row}.tabs button{flex:1}.dev{display:none}
-  .bmain{grid-template-columns:110px minmax(0,1fr) 110px}
-}
+  }
 </style>
 </head>
 <body>
@@ -170,20 +165,14 @@ main{max-width:none;height:100%;display:grid;grid-template-rows:auto minmax(0,1f
   </div>
 
   <section id="battle" hidden>
-    <div class="bh"><span id="bfl"></span><div class="bossbar" id="bboss" hidden><span id="bbn"></span><div class="bar"><b id="bbb"></b></div></div><span id="bwv"></span></div>
-    <div class="bmain">
-      <div class="side">
-        <div class="joy" id="joy"><div class="knob" id="knob"></div><span>移動</span></div>
-        <button id="kRun" class="small">🏃 撤退</button>
-      </div>
-      <div class="cvwrap" id="cvwrap"><canvas class="scene" id="cv" style="touch-action:none"></canvas></div>
-      <div class="side">
-        <button class="r big" id="kSkill">⚔️<span>重擊</span><small>J</small><span class="cd" id="cdS"></span></button>
-        <div class="two2"><button class="b mid" id="kBlock">🌬<span>衝刺</span><small>空白鍵</small><span class="cd" id="cdB"></span></button>
-        <button class="g mid" id="kPot">💖<span id="potn">3</span><small>L</small><span class="cd" id="cdP"></span></button></div>
-      </div>
+    <canvas id="cv" style="touch-action:none"></canvas>
+    <div class="joy" id="joy"><div class="knob" id="knob"></div></div>
+    <button class="bb run" id="kRun">🏃</button>
+    <div class="bbtns">
+      <button class="bb sk" id="kSkill">⚔️<span class="cd" id="cdS"></span></button>
+      <button class="bb ds" id="kBlock">🌬<span class="cd" id="cdB"></span></button>
+      <button class="bb pt" id="kPot">💖<b id="potn">3</b><span class="cd" id="cdP"></span></button>
     </div>
-    <div class="tip">左手搖桿走位，英雄會自己揮劍。怪物會掉金幣、木頭、石頭、藥水，偶爾掉裝備，走過去就撿起來，全部帶回島上。紅圈是王的大招，快衝刺躲開！撤退也會保留撿到的東西。</div>
   </section>
 </main>
 <div class="toast" id="toast"></div>
@@ -382,7 +371,7 @@ const isl=$('isl'),ic=isl.getContext('2d');
 function fitIsle(){const w=$('islwrap').clientWidth,h=$('islwrap').clientHeight;if(!w||!h)return;const k=Math.max(3.2,Math.min(5,Math.min(w,h*1.4)/230));
   const nw=Math.round(w/k),nh=Math.round(h/k);if(nw!==IVW||nh!==IVH||isl.width!==nw*SC){IVW=nw;IVH=nh;isl.width=IVW*SC;isl.height=IVH*SC;ic.imageSmoothingEnabled=false}
   ZO=Math.max(MW*T/IVW,MH*T/IVH);if(zoom>1)zoom=ZO;clampCam();if(POP)renderPop()}
-function fitBattle(){const wr=$('cvwrap'),w=wr.clientWidth,h=wr.clientHeight;if(!w||!h)return;let cw=w,ch=w*10/16;if(ch>h){ch=h;cw=h*16/10}cv.style.width=Math.floor(cw)+'px';cv.style.height=Math.floor(ch)+'px'}
+function fitBattle(){const w=innerWidth,h=innerHeight,dp=Math.min(devicePixelRatio||1,3),pw=Math.round(w*dp),ph=Math.round(h*dp);BSC=Math.max(2,Math.round(ph/(w>h?150:200)));VW=Math.min(AW,pw/BSC);VH=Math.min(AH,ph/BSC);if(cv.width!==pw||cv.height!==ph){cv.width=pw;cv.height=ph}cx.imageSmoothingEnabled=false}
 addEventListener('resize',()=>{fitIsle();if(B)fitBattle()});
 const BPOS={tower:{w:16,h:30},forge:{w:28,h:22},train:{w:30,h:22},yard:{w:30,h:18}};
 const FOOT={tower:[4,4],forge:[5,4],train:[6,4],yard:[5,3]};
@@ -690,8 +679,8 @@ const EN={slime:{n:'史萊姆',hp:18,atk:6,spd:20,xp:1,g:2,r:6},
   shroom:{n:'巨菇王',hp:520,atk:14,spd:15,xp:30,g:80,r:16,boss:1},
   dragon:{n:'熔岩龍',hp:1300,atk:20,spd:16,xp:60,g:200,r:20,boss:1}};
 const POOL=f=>f<=1?['slime']:f<=2?['slime','bat']:f<=5?['slime','bat','goblin']:f<=6?['goblin','skel']:f<=7?['goblin','skel','imp']:['goblin','skel','imp','bat'];
-const AW=480,AH=320,VW=160,VH=100;
-let ATK_M=1;let B=null;const cv=$('cv'),cx=setupCv(cv);
+const AW=480,AH=320;let VW=160,VH=100,BSC=4;
+let ATK_M=1;let B=null;const cv=$('cv'),cx=cv.getContext('2d');
 function mkEnemy(type,f,x,y){const d=EN[type],mh=1+.36*(f-1),ma=(1+.3*(f-1))*ATK_M;return{type,d,x,y,hp:Math.round(d.hp*mh),max:Math.round(d.hp*mh),atk:d.atk*ma,fl:0,hc:0,kx:0,ky:0,bh:0,st:'chase',t:rnd(1,3),sc:rnd(1,2.5),ph:Math.random()*6}}
 let GROUND=[];
 function ground(th){if(GROUND[th])return GROUND[th];const g=G(AW,AH),A=th?['#3A2626','#40292A']:['#2E4A36','#33503B'];
@@ -706,7 +695,7 @@ function startBattle(f){if(S.stam<STAM_COST)return;if(S.stam>=STAM_MAX)S.stamT=n
   const s=stats(),boss=f===5||f===10;B={f,t:0,dur:boss?40:52+f*2,boss:boss?(f===5?'shroom':'dragon'):null,bossOut:false,ph:'fight',pt:0,theme:f<=5?0:1,
     h:{x:AW/2,y:AH/2,hp:s.max,max:s.max,max0:s.max,atk0:s.atk,def:s.def,face:1,at:.3,sw:0,swa:0,inv:0,dash:0,dx:1,dy:0,dcd:0,scd:0,pcd:0,pots:3,hurt:0,spin:0},
     en:[],ep:[],drops:[],fx:[],warn:[],sp:0,loot:{gold:0,wood:0,stone:0,xp:0,items:[]},kills:0};
-  $('menu').hidden=true;$('battle').hidden=false;$('bfl').textContent=`第 ${f} 層・${f<=5?'森林洞窟':'熔岩深淵'}`;$('bboss').hidden=true;
+  $('menu').hidden=true;$('battle').hidden=false;
   renderTop();fitBattle();last=performance.now();requestAnimationFrame(loop)}
 const hAtk=()=>B.h.atk0,hSpd=()=>52;
 function fx(o){B.fx.push(Object.assign({t:0,life:.8},o))}
@@ -744,7 +733,7 @@ function update(dt){const h=B.h;
   else{h.x+=v.x*sp*dt;h.y+=v.y*sp*dt;if(Math.abs(v.x)>.1)h.face=v.x>0?1:-1;if(Math.hypot(v.x,v.y)>.2){h.dx=v.x;h.dy=v.y}}
   h.x=clamp(h.x,12,AW-12);h.y=clamp(h.y,16,AH-10);h.mv=Math.hypot(v.x,v.y)>.1;
   // 出怪
-  const bossUp=B.boss&&B.t>=B.dur;if(bossUp&&!B.bossOut){B.bossOut=true;const e=spawn(B.boss)||mkEnemy(B.boss,B.f,h.x+90,h.y);if(!B.en.includes(e))B.en.push(e);B.bossE=e;$('bboss').hidden=false;$('bbn').textContent='👑 '+e.d.n;num(e.x,e.y-30,'王出現了！','#FF6060')}
+  const bossUp=B.boss&&B.t>=B.dur;if(bossUp&&!B.bossOut){B.bossOut=true;const e=spawn(B.boss)||mkEnemy(B.boss,B.f,h.x+90,h.y);if(!B.en.includes(e))B.en.push(e);B.bossE=e;num(e.x,e.y-30,'王出現了！','#FF6060')}
   const rate=(1.1+B.f*.22)*(1+B.t/28)*(bossUp?.35:1);B.sp+=rate*dt;const pool=POOL(B.f);
   while(B.sp>=1){B.sp--;if(B.en.length<70)spawn(pool[ri(0,pool.length-1)])}
   if(!B.boss&&B.t>=B.dur){B.ph='win';B.pt=2.6;for(const o of B.en)if(o.hp>0){o.hp=0;burst(o.x,o.y,'#FFF4C0',4)}num(h.x,h.y-30,'撐過去了！','#FFD23F')}
@@ -780,7 +769,7 @@ function bossAI(e,dt,d){const h=B.h;e.sc-=dt;
     else if(r<.65){e.st='wind';e.t=.7;num(e.x,e.y-26,'!!','#FF4040')}
     else if(r<.85&&e.type==='dragon'){for(let i=0;i<12;i++){const a=i*Math.PI/6;B.ep.push({x:e.x,y:e.y-10,vx:Math.cos(a)*60,vy:Math.sin(a)*60,dmg:e.atk*.9,t:3,r:4})}}
     else{for(let i=0;i<4;i++){const a=i*Math.PI/2;const m=mkEnemy(e.type==='dragon'?'imp':'slime',Math.max(1,B.f-2),e.x+Math.cos(a)*24,e.y+Math.sin(a)*24);B.en.push(m)}num(e.x,e.y-26,'召喚！','#FFD23F')}}}
-function draw(){const c=cx,t=B.t,h=B.h;const cmx=clamp(h.x-VW/2,0,AW-VW),cmy=clamp(h.y-VH/2-6,0,AH-VH);c.setTransform(SC,0,0,SC,0,0);c.save();
+function draw(){const c=cx,t=B.t,h=B.h;const cmx=clamp(h.x-VW/2,0,AW-VW),cmy=clamp(h.y-VH/2-6,0,AH-VH);c.setTransform(BSC,0,0,BSC,0,0);c.clearRect(0,0,VW,VH);c.save();
   if(B.shake>0)c.translate(ri(-2,2),ri(-1,1));c.translate(-Math.round(cmx),-Math.round(cmy));c.drawImage(ground(B.theme),0,0);
   for(const w of B.warn){const k=1-w.t/1.0;c.fillStyle=`rgba(255,40,40,${.15+.25*k})`;ellRows(c,w.x,w.y,w.r,w.r*.6,`rgba(255,40,40,${.12+.3*k})`);c.strokeStyle='#FF4040';c.lineWidth=1;c.beginPath();c.ellipse(w.x,w.y,w.r,w.r*.6,0,0,7);c.stroke()}
   for(const d of B.drops)drawDrop(c,d,t);
@@ -803,8 +792,8 @@ function draw(){const c=cx,t=B.t,h=B.h;const cmx=clamp(h.x-VW/2,0,AW-VW),cmy=cla
   const left=Math.max(0,B.dur-B.t);txt(c,B.boss?(B.bossOut?'打倒王！':`王 ${Math.ceil(left)} 秒後出現`):`撐住 ${Math.floor(left/60)}:${String(Math.ceil(left)%60===0&&left>0?0:Math.ceil(left)%60).padStart(2,'0')}`,VW/2,7,B.bossOut?'#FF6060':'#FFFFFF',7);
   if(B.loot.items.length)txt(c,'🎁'+B.loot.items.length,VW-3,14.5,'#FFFFFF',6,'right');
   if(B.ph==='lose')txt(c,'倒下了…',VW/2,42,'#FF6060',12);if(B.ph==='win')txt(c,'過關！',VW/2,42,'#FFD23F',13);
-  $('bwv').textContent=`打倒 ${B.kills} 隻`;$('potn').textContent=h.pots;
-  if(B.bossE)$('bbb').style.width=Math.max(0,B.bossE.hp/B.bossE.max*100)+'%';
+  if(B.bossE){const bw=Math.min(110,VW-60),bx=VW/2-bw/2;c.fillStyle='rgba(20,16,16,.6)';c.fillRect(bx-1,14,bw+2,6);c.fillStyle="#401818";c.fillRect(bx,15,bw,4);c.fillStyle="#E04040";c.fillRect(bx,15,Math.round(bw*Math.max(0,B.bossE.hp/B.bossE.max)),4);txt(c,"👑"+B.bossE.d.n,VW/2,24,'#fff',5)}
+  txt(c,`第 ${B.f} 層・打倒 ${B.kills}`,4,15,'rgba(255,255,255,.7)',5,'left');$('potn').textContent=h.pots;
   $('cdS').style.height=Math.max(0,h.scd/6*100)+'%';$('cdB').style.height=Math.max(0,h.dcd/1.6*100)+'%';$('cdP').style.height=h.pots?Math.max(0,h.pcd/1*100)+'%':'100%'}
 function drawHero(c,t){const h=B.h,ar=S.eq.a?S.eq.a.r:0,fr=h.mv?Math.floor(t*8)%2:0,hs=spr('h'+ar+fr,()=>heroG(ar,fr));
   c.fillStyle='rgba(0,0,0,.25)';c.fillRect(Math.round(h.x-4),Math.round(h.y-1),8,2);
@@ -827,11 +816,13 @@ const bindBtn=(id,k)=>$(id).addEventListener('pointerdown',e=>{e.preventDefault(
 bindBtn('kSkill','skill');bindBtn('kBlock','dash');bindBtn('kPot','pot');
 addEventListener('keydown',e=>{if(!B)return;const k=e.key.length===1?e.key.toLowerCase():e.key;KEYS[k]=1;if(e.code==='Space'||k==='k'){e.preventDefault();act('dash')}if(k==='j')act('skill');if(k==='l')act('pot');if(k.startsWith('Arrow'))e.preventDefault()});
 addEventListener('keyup',e=>{const k=e.key.length===1?e.key.toLowerCase():e.key;KEYS[k]=0});
-(function joystick(){const pad=$('joy'),knob=$('knob');let id=null,cxp=0,cyp=0,R=1;
+(function joystick(){const pad=$('joy'),knob=$('knob');let id=null,cxp=0,cyp=0,R=50;
   const set=(x,y)=>{let dx=x-cxp,dy=y-cyp;const m=Math.hypot(dx,dy);if(m>R){dx=dx/m*R;dy=dy/m*R}JOY.x=dx/R;JOY.y=dy/R;knob.style.transform=`translate(${dx}px,${dy}px)`};
-  const start=(e,el)=>{e.preventDefault();id=e.pointerId;el.setPointerCapture(id);const r=pad.getBoundingClientRect();if(el===pad){cxp=r.left+r.width/2;cyp=r.top+r.height/2}else{cxp=e.clientX;cyp=e.clientY}R=r.width*.36;set(e.clientX,e.clientY)};
-  const end=()=>{id=null;JOY.x=JOY.y=0;knob.style.transform=''};
-  for(const el of [pad,cv]){el.addEventListener('pointerdown',e=>start(e,el));el.addEventListener('pointermove',e=>{if(e.pointerId===id)set(e.clientX,e.clientY)});el.addEventListener('pointerup',end);el.addEventListener('pointercancel',end)}})();
+  const home=()=>{pad.style.left='120px';pad.style.top='calc(100% - 120px)';pad.style.opacity=''};
+  cv.addEventListener('pointerdown',e=>{if(id!==null)return;e.preventDefault();id=e.pointerId;cv.setPointerCapture(id);cxp=e.clientX;cyp=e.clientY;pad.style.left=cxp+'px';pad.style.top=cyp+'px';pad.style.opacity=1;set(cxp,cyp)});
+  cv.addEventListener('pointermove',e=>{if(e.pointerId===id)set(e.clientX,e.clientY)});
+  const end=e=>{if(e.pointerId!==id)return;id=null;JOY.x=JOY.y=0;knob.style.transform='';home()};
+  cv.addEventListener('pointerup',end);cv.addEventListener('pointercancel',end)})();
 $('kRun').addEventListener('click',()=>{if(B&&B.ph==='fight')endBattle(false,true)});
 function endBattle(win,ran){const b=B;B=null;const L=b.loot,f=b.f;let first=false,gem=0;
   if(win){L.gold+=20*f;L.wood+=6+3*f;L.stone+=6+3*f;const boss=f===5||f===10;
