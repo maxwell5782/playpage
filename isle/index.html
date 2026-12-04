@@ -241,18 +241,76 @@ function setupCv(cv){cv.width=W*SC;cv.height=H*SC;const c=cv.getContext('2d');c.
 function blit(c,s,x,y,white,flip,sc=2){const im=white?s.w:s.c;if(flip){c.save();c.translate(Math.round(x)+s.gw*sc,Math.round(y));c.scale(-1,1);c.drawImage(im,0,0,s.gw*sc,s.gh*sc);c.restore()}else c.drawImage(im,Math.round(x),Math.round(y),s.gw*sc,s.gh*sc)}
 const FONT=getComputedStyle(document.body).fontFamily;
 function txt(c,t,x,y,col='#fff',sz=6,al='center'){t=String(t);c.font=`900 ${sz}px ${FONT}`;c.textBaseline='middle';c.lineWidth=sz/3;c.strokeStyle='#1E1A1A';c.lineJoin='round';
-  if(!/[🪵🪨]/u.test(t)){c.textAlign=al;c.strokeText(t,x,y);c.fillStyle=col;c.fillText(t,x,y);return}
-  const parts=t.split(/([🪵🪨])/u).filter(Boolean),wd=p=>RICON[p]?sz*1.1:c.measureText(p).width,tot=parts.reduce((a,p)=>a+wd(p),0);let cx0=al==='center'?x-tot/2:al==='right'?x-tot:x;c.textAlign='left';
-  for(const p of parts){if(RICON[p]){c.drawImage(RICON[p].c,cx0+sz*.05,y-sz*.5,sz,sz)}else{c.strokeText(p,cx0,y);c.fillStyle=col;c.fillText(p,cx0,y)}cx0+=wd(p)}}
+  const parts=splitIcons(t);if(parts.length===1&&!ICON[parts[0]]){c.textAlign=al;c.strokeText(parts[0],x,y);c.fillStyle=col;c.fillText(parts[0],x,y);return}
+  const wd=p=>ICON[p]?sz*1.15:c.measureText(p).width,tot=parts.reduce((a,p)=>a+wd(p),0);let cx0=al==='center'?x-tot/2:al==='right'?x-tot:x;c.textAlign='left';
+  for(const p of parts){if(ICON[p]){c.drawImage(ICON[p].c,cx0+sz*.05,y-sz*.55,sz*1.05,sz*1.05)}else{c.strokeText(p,cx0,y);c.fillStyle=col;c.fillText(p,cx0,y)}cx0+=wd(p)}}
 function bladeLine(c,x,y,ang,len,col){const dx=Math.cos(ang),dy=Math.sin(ang);
   for(let i=0;i<len;i++){c.fillStyle=i<2?'#6B4A2E':i===2?'#FFD23F':(i===len-1?shade(col,1.3):col);c.fillRect(Math.round(x+dx*i*1.6),Math.round(y+dy*i*1.6),2,2)}}
 
-/* ================= 資源圖示（不靠新版表情符號） ================= */
-const RICON={'🪵':{c:toC(rowsG(['........','..kkkkk.','.kbbbbbk','kyobbbbk','kyobbbbk','.kbbbbbk','..kkkkk.','........'],{k:K,b:'#A0663A',y:'#F0C890',o:'#C89060'}))},
-  '🪨':{c:toC(rowsG(['........','...kkk..','..kwggk.','.kwggggk','kggggGGk','kgGGGGGk','.kkkkkk.','........'],{k:K,w:'#D8D8E0',g:'#A0A0AC',G:'#7A7A88'}))}};
-for(const k in RICON)RICON[k].u=RICON[k].c.toDataURL();
-function iconize(root){const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT),ns=[];while(w.nextNode())if(/[🪵🪨]/u.test(w.currentNode.nodeValue))ns.push(w.currentNode);
-  for(const n of ns){const f=document.createDocumentFragment();for(const p of n.nodeValue.split(/([🪵🪨])/u)){if(!p)continue;if(RICON[p]){const i=document.createElement('img');i.src=RICON[p].u;i.alt=p==='🪵'?'木材':'石材';i.className='ri';f.appendChild(i)}else f.appendChild(document.createTextNode(p))}n.parentNode.replaceChild(f,n)}}
+/* ================= 圖示：全部自己畫，不靠裝置的表情符號 ================= */
+const IP={k:K,y:'#FFD23F',Y:'#C89A10',w:'#FFFFFF',r:'#E04040',R:'#A02020',g:'#4FC34F',G:'#2A7A2A',b:'#3A98FF',B:'#1F5CC0',c:'#8FD3FF',s:'#D8DEE8',S:'#7A8699',n:'#A0663A',N:'#6B4A2E',o:'#F08020',p:'#FF6FA8',P:'#B060F0',t:'#F0D890',e:'#F2C79A',a:'#A0A0AC',A:'#6A6A78'};
+const ICONROWS={
+ '🪵':['..........','...kkkkk..','..knnnnnk.','.ktonnnnnk','.ktonnnnnk','.ktonnNnnk','..knnnnnk.','...kkkkk..','..........','..........'],
+ '🪨':['..........','....kkk...','...kssak..','..ksaaaak.','.ksaaaaAk.','.kaaaAAAAk','kaaAAAAAAk','.kkkkkkkk.','..........','..........'],
+ '💰':['...kkkk...','....kk....','...kyyk...','..kyyyyk..','.kyyYyyyk.','.kyYyyyyk.','kyyyYyyyyk','kyyyyYyyyk','kyyYYyyyyk','.kkkkkkkk.'],
+ '💎':['..........','..kkkkkk..','.kcwcbcbk.','kcwccbbbBk','kkkkkkkkkk','.kcbbbbBk.','..kcbbBk..','...kbBk...','....kk....','..........'],
+ '⚔':['k........k','ksk....ksk','.ksk..ksk.','..kskksk..','...kssk...','...kssk...','..kNkkNk..','.kNk..kNk.','kyk....kyk','kk......kk'],
+ '🛡':['.kkkkkkkk.','ksbbbbbbsk','ksbbwbbbsk','ksbbbbbbsk','ksbbbbbbsk','.ksbbbbsk.','.ksbbbbsk.','..ksbbsk..','...kssk...','....kk....'],
+ '⬆':['....kk....','...kggk...','..kggggk..','.kggggggk.','kkkggggkkk','..kggggk..','..kggggk..','..kggggk..','..kkkkkk..','..........'],
+ '🔨':['.kkkkkkk..','kSssssssk.','kSSSSSSSk.','.kkkNkkk..','...kNk....','...kNk....','...kNk....','...kNk....','...kNk....','...kkk....'],
+ '📜':['.kkkkkkkk.','kttttttttk','.ktNNNNtk.','.kttttttk.','.ktNNNNtk.','.kttttttk.','.ktNNNtk..','.kttttttk.','kttttttttk','.kkkkkkkk.'],
+ '🛒':['k.........','kk........','.kkkkkkkkk','.kwwwwwwk.','.kwwwwwwk.','..kwwwwk..','..kkkkkkk.','...k...k..','..kSk.kSk.','...k...k..'],
+ '🏝':['....kk.k..','..kgGkgGk.','.kgkkNkk..','.k...Nk...','.....Nk...','.....kNk..','..kkttttk.','.kttttttk.','kbbbbbbbbk','kBBBBBBBBk'],
+ '💖':['..........','.kk...kk..','kppk.kppk.','kpwppppppk','kpppppppRk','.kpppppRk.','..kpppRk..','...kpRk...','....kk....','..........'],
+ '❤':['..........','.kk...kk..','krrk.krrk.','krwrrrrrrk','krrrrrrrRk','.krrrrrRk.','..krrrRk..','...krRk...','....kk....','..........'],
+ '🗼':['....kr....','....krr...','...kkkk...','...kaak...','...kakk...','...kaak...','..kaaaak..','..kaakak..','..kakkak..','.kkkkkkkk.'],
+ '🗺':['kkkkkkkkk.','kttgtttgk.','ktggtrttk.','kttgttrtk.','ktbbtrttk.','ktbbbttgk.','kttbttggk.','kttttttgk.','kkkkkkkkk.','..........'],
+ '🏆':['kkkkkkkkkk','kyyyyyyyyk','kykyyyykyk','.kyyyyyyk.','..kyyyyk..','...kyyk...','....kk....','...kyyk...','..kYYYYk..','..kkkkkk..'],
+ '🎁':['..kk.kk...','.krrkrrk..','kkkkkkkkkk','kbbbrbbbbk','kkkkkkkkkk','.kbbrbbbk.','.kbbrbbbk.','.kbbrbbbk.','.kbbrbbbk.','.kkkkkkkk.'],
+ '🎒':['...kkkk...','..kk..kk..','.kooooook.','koooooooNk','kokkkkkkNk','koknnnkoNk','kokkkkkoNk','koooooooNk','.kkkkkkkk.','..........'],
+ '🏃':['.....kk...','....kek...','...kkbk...','..kbbbbkk.','.k.kbbk.k.','...kbbk...','..kBkkBk..','.kBk..kBk.','kNk....kNk','kk.....kk.'],
+ '⬜':['kkkkkkkkkk','kwwwwwwwwk','kwssssssak','kwsaaaaaak','kwsaaaaaak','kwsaaaaaak','kwsaaaaaak','kwaaaaaaAk','kAAAAAAAAk','kkkkkkkkkk'],
+ '✅':['kkkkkkkkkk','kggggggggk','kgggggggwk','kggggggwgk','kwgggggwgk','kgwgggwggk','kggwgwgggk','kgggwggggk','kggggggggk','kkkkkkkkkk'],
+ '✔':['........kk','.......kgk','......kgk.','kk...kgk..','kgk.kgk...','.kgkgk....','..kgk.....','...k......','..........','..........'],
+ '🎨':['..kkkkkk..','.ktttttttk','kttrttbttk','ktttttttk.','ktyttk....','kttttk....','kttgtttkk.','.ktttttttk','..kkkkkkk.','..........'],
+ '⚡':['.....kkkk.','....kyyk..','...kyyk...','..kyyyykkk','.kyyyyyyk.','.kkkyyyk..','...kyyk...','..kyyk....','.kyk......','.kk.......'],
+ '👑':['..........','k...kk...k','kk.kyyk.kk','kykkyykkyk','kyyyyyyyyk','kyrybyryyk','kyyyyyyyyk','kYYYYYYYYk','kkkkkkkkkk','..........'],
+ '🎉':['.....p..b.','..y....y..','....kkk.r.','...kyok...','..kyook..g','..kyok..b.','.kyook....','.kyok.....','kyok......','kkk.......'],
+ '🎯':['...kkkk...','..krrrrk..','.krwwwwrk.','krwrrrrwrk','krwrkkrwrk','krwrkkrwrk','krwrrrrwrk','.krwwwwrk.','..krrrrk..','...kkkk...'],
+ '☀':['....y.....','.y..y..y..','..kkkkk...','.kyyyyyk..','ykyyyyyky.','.kyyyyyk..','.kyyyyyk..','..kkkkk...','.y..y..y..','....y.....'],
+ '🌸':['...kkkk...','..kpppk...','.kkpwpkkk.','kppkkkpppk','kpppwkpppk','.kppkkppk.','..kkpppk..','..kppkppk.','...kk.kk..','..........'],
+ '🌳':['...kkkk...','.kkggggkk.','kgggwggggk','kggggggGgk','kgGgggggGk','.kgGggGgk.','..kkNNkk..','....kNk...','....kNk...','...kkkkk..'],
+ '🌲':['....kk....','...kgGk...','...kGgk...','..kgGGgk..','..kGGgGk..','.kgGGGGgk.','.kGgGGgGk.','kgGGGGGGgk','kkkkNNkkkk','....kk....'],
+ '🎃':['....kGk...','.....k....','.kkkkkkkk.','kookookook','koykooykok','koooooooNk','kokyyyykNk','koooooooNk','.kkkkkkkk.','..........'],
+ '🏮':['....kk....','..kkkkkk..','.krryyrrk.','krryyyyrrk','krryyyyrRk','krryyyyrRk','.krryyrRk.','..kkkkkk..','....kk....','....y.....'],
+ '💺':['.kkk......','.knnk.....','.knnk.....','.knnk.....','.knnkkkkk.','.knnnnnnnk','.kkkkkkkk.','.kNk..kNk.','.kNk..kNk.','.kk....kk.'],
+ '🚩':['.k........','.kkkkkk...','.krrrrrkk.','.krwrrrrrk','.krrrrrRk.','.kkkkkkk..','.k........','.k........','.k........','kkk.......'],
+ '💧':['....kk....','...kck....','..kccck...','..kcbcck..','.kcwbbbck.','.kcwbbbck.','.kcbbbbBk.','..kbbbBk..','...kkkk...','..........'],
+ '⛺':['....kk....','...krrk...','...kwrrk..','..krwwrrk.','..kwrkwrk.','.krwkkkrrk','.kwrkkkwrk','krrwkkkrrk','kkkkkkkkkk','..........'],
+ '⛲':['....c.....','...cbc....','....s.....','...ksk....','.kkksskkk.','kcbbbbbbck','ksssssssak','.kaaaaaak.','.kkkkkkkk.','..........'],
+ '🌬':['....kw....','...kwwk...','.kwwkk....','..k.kk.kk.','....kkwwk.','...kwkk...','..kwk.kk..','...k...wk.','....kttk..','...kttttk.'],
+ '🍄':['..kkkkkk..','.krrwrrrk.','krwwrrrwrk','krrrrwrrrk','kkkkkkkkkk','..kttttk..','..ktkktk..','..kttttk..','..kttttk..','...kkkk...'],
+ '💀':['..kkkkkk..','.kwwwwwwk.','kwwwwwwwwk','kwkkwwkkwk','kwkkwwkkwk','kwwwkkwwwk','.kwwwwwwk.','..kwkwkwk.','..kkkkkkk.','..........'],
+ '↔':['..........','..........','..k....k..','.kk....kk.','kbbbbbbbbk','kBBBBBBBBk','.kk....kk.','..k....k..','..........','..........'],
+ '📦':['.kkkkkkkk.','knnnnnnnnk','kNNNNNNNNk','knnntnnnnk','knnntnnnnk','knnnnnnnnk','knnnnnnnnk','kNNNNNNNNk','kkkkkkkkkk','..........'],
+ '🔍':['..kkkk....','.kccwck...','kccwwcck..','kcwccccck.','kcccccck..','.kcccck...','..kkkkkk..','......kNk.','.......kNk','........kk'],
+ '⏱':['...kkk....','....k.....','..kkkkk...','.kwwkwwk..','kwwwkwwwk.','kwwwkkkwk.','kwwwwwwwk.','.kwwwwwk..','..kkkkk...','..........'],
+ '🔒':['..kkkkk...','.kk...kk..','.k.....k..','kkkkkkkkk.','kyyyyyyyk.','kyyykyyyk.','kyyykyyyk.','kYYYYYYYk.','kkkkkkkkk.','..........'],
+ '🎮':['..........','.kkkkkkkk.','kaaaaaaaak','akkaaaaryk','kkkkaaybak','akkaaaagak','kaaaaaaaak','kaakkkkaak','.kk....kk.','..........'],
+ '😀':['..kkkkkk..','.kyyyyyyk.','kyykyykyyk','kyykyykyyk','kyyyyyyyyk','kykkkkkkyk','kyykwwkyyk','.kyykkyyk.','..kkkkkk..','..........'],
+ '📅':['.k..k..k..','kkkkkkkkkk','krrrrrrrrk','kkkkkkkkkk','kwwwwwwwwk','kwkwkwkwwk','kwwwwwwwwk','kwkwkwkwwk','kwwwwwwwwk','kkkkkkkkkk'],
+ '🏰':['k.k....k.k','kkk.k..kkk','kak.r..kak','kakkkkkkak','kaaaaaaaak','kaakaakaak','kaaaaaaaak','kaaakkaaak','kaaakkaaak','kkkkkkkkkk'],
+ '💫':['....y.....','...kyk....','.kkyyykk..','kyyyyyyyk.','.kyyyyyk..','..kyykyk..','.kyk.kyk..','.kk...kk..','......p...','..p.......'],
+ '🎉x':[]};
+delete ICONROWS['🎉x'];
+const ICON={};for(const k in ICONROWS)ICON[k]=toC(rowsG(ICONROWS[k],IP));
+let ICONRE=null;
+function iconReady(){for(const k in ICON)ICON[k]={c:ICON[k].c||ICON[k],u:(ICON[k].c||ICON[k]).toDataURL()};
+  ICONRE=new RegExp('('+Object.keys(ICON).sort((a,b)=>b.length-a.length).map(k=>k.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|')+')','u')}
+iconReady();
+function splitIcons(t){return String(t).replace(/️/g,'').split(ICONRE).filter(Boolean)}
+function iconize(root){const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT),ns=[];while(w.nextNode()){const v=w.currentNode.nodeValue;if(ICONRE.test(v.replace(/️/g,'')))ns.push(w.currentNode)}
+  for(const n of ns){const f=document.createDocumentFragment();for(const p of splitIcons(n.nodeValue)){if(ICON[p]){const i=document.createElement('img');i.src=ICON[p].u;i.alt='';i.className='ri';f.appendChild(i)}else f.appendChild(document.createTextNode(p))}n.parentNode.replaceChild(f,n)}}
 new MutationObserver(ms=>{for(const m of ms)for(const n of m.addedNodes){if(n.nodeType===1)iconize(n);else if(n.nodeType===3&&n.parentNode)iconize(n.parentNode)}}).observe(document.body,{childList:true,subtree:true});
 
 /* ================= 島嶼畫面 ================= */
