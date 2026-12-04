@@ -203,17 +203,17 @@ const RAR=[{n:'普通',c:'#B8B8B8'},{n:'精良',c:'#4FC34F'},{n:'稀有',c:'#3A9
 const RM=[1,1.2,1.45,1.75,2.1];
 const WN=['木劍','銅劍','鐵劍','鋼劍','秘銀劍','龍牙劍'], AN=['布衣','皮甲','鎖子甲','鐵甲','秘銀甲','龍鱗甲'];
 let uid=0;
-const WT={sw:{n:'劍',d:'揮砍前方一片',rgM:1,haM:1,cd:.6,dm:1,nm:WN},
-  sp:{n:'長槍',d:'刺得很遠很窄，能刺穿一排',rgM:1.9,haM:.28,cd:.7,dm:1.1,nm:['木槍','銅槍','鐵槍','鋼槍','秘銀槍','龍牙槍']},
-  ax:{n:'斧頭',d:'轉一整圈，很慢但很痛',rgM:.85,haM:9,cd:1.15,dm:1.4,nm:['石斧','銅斧','鐵斧','鋼斧','秘銀斧','龍牙斧']},
-  st:{n:'法杖',d:'自動射魔法彈，射得遠但比較弱',rgM:5,haM:0,cd:.5,dm:.7,nm:['木杖','銅杖','水晶杖','星杖','秘銀杖','龍晶杖']}};
+const WT={sw:{n:'劍',d:'揮砍前方一片',rgM:1,haM:1,cd:.6,dm:1,nm:WN,sk:{n:'旋風斬',ic:'🌀',cd:6,d:'轉一圈打飛身邊的怪'}},
+  sp:{n:'長槍',d:'刺得很遠很窄，能刺穿一排',rgM:1.9,haM:.28,cd:.7,dm:1.1,sk:{n:'突刺衝鋒',ic:'🔱',cd:5,d:'往前衝一大段，刺穿路上所有的怪，衝的時候不會受傷'},nm:['木槍','銅槍','鐵槍','鋼槍','秘銀槍','龍牙槍']},
+  ax:{n:'斧頭',d:'轉一整圈，很慢但很痛',rgM:.85,haM:9,cd:1.15,dm:1.4,sk:{n:'震地',ic:'🪓',cd:7,d:'重砸地面，身邊的怪會暈 2 秒不能動'},nm:['石斧','銅斧','鐵斧','鋼斧','秘銀斧','龍牙斧']},
+  st:{n:'法杖',d:'自動射魔法彈，射得遠但比較弱',rgM:5,haM:0,cd:.5,dm:.7,sk:{n:'魔法新星',ic:'🔮',cd:6,d:'往四面八方射出 12 發魔法彈'},nm:['木杖','銅杖','水晶杖','星杖','秘銀杖','龍晶杖']}};
 function mkItem(k,t,r,sh,wt){t=clamp(t,1,6);const m=RM[r]*(sh?1.2:1)*rnd(.92,1.08);const it={id:Date.now().toString(36)+(uid++)+ri(0,999),k,t,r,sh:!!sh};
   if(k==='w'){it.atk=Math.round((4+5*t)*m);it.wt=wt||['sw','sp','ax','st'][ri(0,3)]}else{it.hp=Math.round((10+14*t)*m);it.def=Math.round((1+1.5*t)*m)}
   it.nm=(sh?'閃光':'')+(k==='w'?WT[it.wt].nm:AN)[t-1];return it}
 const rollR=b=>{const x=Math.random()*100-b;return x<2?4:x<8?3:x<22?2:x<50?1:0};
 const ipow=it=>it?(it.k==='w'?it.atk*3:it.hp*.5+it.def*4):0;
 const wReach=w=>{const t=w?w.t:1,r=w?w.r:0,T=WT[w&&w.wt||'sw'];return{T,wt:w&&w.wt||'sw',rg:Math.round(15*(1+.08*(t-1)+.06*r)*T.rgM),ha:Math.min(Math.PI,.6*(1+.1*(t-1)+.08*r)*T.haM),pc:Math.floor(t/3)}};
-function istat(it){const R=it.k==='w'&&wReach(it);return it.k==='w'?`<b>${R.T.n}</b>：${R.T.d}<br>攻擊 +${it.atk}・${R.wt==='st'?`射程 ${R.rg}${R.pc?`・穿透 ${R.pc}`:''}`:`範圍 ${R.rg}${R.wt==='ax'?'・一整圈':`・角度 ${Math.round(R.ha*2*57.3)}°`}`}`:`生命 +${it.hp}・防禦 +${it.def}`}
+function istat(it){const R=it.k==='w'&&wReach(it);return it.k==='w'?`<b>${R.T.n}</b>：${R.T.d}<br>技能 <b>${R.T.sk.n}</b>：${R.T.sk.d}<br>攻擊 +${it.atk}・${R.wt==='st'?`射程 ${R.rg}${R.pc?`・穿透 ${R.pc}`:''}`:`範圍 ${R.rg}${R.wt==='ax'?'・一整圈':`・角度 ${Math.round(R.ha*2*57.3)}°`}`}`:`生命 +${it.hp}・防禦 +${it.def}`}
 
 /* ================= 存檔 ================= */
 function fresh(){const t=Date.now();return{gold:300,gem:5,lv:1,xp:0,stam:10,stamT:t,best:0,sel:1,
@@ -373,6 +373,10 @@ const ICONROWS={
  '🏠':['....kk....','...krrk...','..krrrrk..','.krrrrrrk.','krrrrrrrRk','kkttttttkk','.ktbktbtk.','.ktttNttk.','.ktttNttk.','.kkkkkkkk.'],
  '🍎':['.....kG...','....kGk...','..kkkkkk..','.krrwrrrk.','krrwrrrrRk','krrrrrrrRk','krrrrrrRRk','.krrrrRRk.','..kkkkkk..','..........'],
  '💫':['....y.....','...kyk....','.kkyyykk..','kyyyyyyyk.','.kyyyyyk..','..kyykyk..','.kyk.kyk..','.kk...kk..','......p...','..p.......'],
+ '🌀':['..kkkkk...','.kyyyyyk..','kyk...kyk.','ky..kk.yk.','ky.kyyk.yk','ky.ky.kyk.','kyk.kyyk..','.kyk...k..','..kyyyyk..','...kkkk...'],
+ '🔱':['.......kkk','......kwsk','.....kssk.','....kssk..','...kNkk...','..kNk.....','.kNk......','kNk.......','kk........','..........'],
+ '🪓':['.kkk.kk...','kssskNk...','ksssSNk...','ksssSNk...','kssskNk...','.kkkkNk...','....kNk...','....kNk...','....kNk...','....kkk...'],
+ '🔮':['...kkkk...','..kPPwPk..','.kPPPPwPk.','.kPPPPPPk.','.kPPPPPPk.','..kPPPPk..','...kkkk...','..knnnnk..','.knNNNNnk.','.kkkkkkkk.'],
  '🎉x':[]};
 delete ICONROWS['🎉x'];
 const ICON={};for(const k in ICONROWS)ICON[k]=toC(rowsG(ICONROWS[k],IP));
@@ -633,7 +637,7 @@ function renderDun(){const mf=TOWER_F[S.b.tower.lv];S.sel=clamp(S.sel,1,Math.min
   <div class="row"><span>建議戰力 ${90+12*f+4*f*f}（你 ${power()}）</span><span class="sp"></span><button class="y" data-act="go" ${S.stam<STAM_COST?'disabled':''} style="font-size:17px">出發 ⚡${STAM_COST}</button></div>
   ${S.stam<STAM_COST?`<p class="cost">體力不夠了，每 15 分鐘回 1 點，或用 💎5 補滿 <button class="p" data-act="refill" ${S.gem<5?'disabled':''}>補滿</button></p>`:''}
   ${mf<10&&S.best>=mf?`<p class="cost">要往下走，先回島上把 🗼 瞭望塔升級。</p>`:''}</div>
-  <div class="box"><h3>🎮 怎麼玩</h3>英雄會自己攻擊靠近的怪物。<br>⚔️ <b>重擊</b>：打飛身邊一大圈的怪，傷害跟普通攻擊一樣，6 秒能用一次。<br>🌬 <b>衝刺</b>：往搖桿方向衝一段，衝刺中不會受傷，用來躲紅圈。<br>💖 <b>藥水</b>：不能帶進地城，怪物偶爾會掉，走過去撿到就馬上回血。<br>怪物會掉金幣、建材，偶爾掉裝備，走過去撿起來帶回島上。<br>每 30 秒左右會發生事件：👑 菁英怪（打倒有寶物）、🎁 寶箱（站在圈圈裡 5 秒打開）、怪潮（從畫面一邊湧進來）。<br>小心橘色史萊姆會爆炸、野豬喊「!」後會直線衝撞、拿盾的骷髏從正面打不太痛。<br>想變強？回島上打造更好的裝備、升級訓練場！</div>`;
+  <div class="box"><h3>🎮 怎麼玩</h3>英雄會自己攻擊靠近的怪物。<br><b>技能按鈕</b>：每種武器的技能不一樣。🌀 劍「旋風斬」打飛身邊的怪；🔱 長槍「突刺衝鋒」往前衝刺穿一排；🪓 斧頭「震地」讓身邊的怪暈 2 秒；🔮 法杖「魔法新星」往四周射 12 發魔法彈。<br>🌬 <b>衝刺</b>：往搖桿方向衝一段，衝刺中不會受傷，用來躲紅圈。<br>💖 <b>藥水</b>：不能帶進地城，怪物偶爾會掉，走過去撿到就馬上回血。<br>怪物會掉金幣、建材，偶爾掉裝備，走過去撿起來帶回島上。<br>每 30 秒左右會發生事件：👑 菁英怪（打倒有寶物）、🎁 寶箱（站在圈圈裡 5 秒打開）、怪潮（從畫面一邊湧進來）。<br>小心橘色史萊姆會爆炸、野豬喊「!」後會直線衝撞、拿盾的骷髏從正面打不太痛。<br>想變強？回島上打造更好的裝備、升級訓練場！</div>`;
   $('t-dun').innerHTML=h}
 function itemHTML(it,btns){return `<div class="it ${it.sh?'sh':''}" style="--rc:${RAR[it.r].c}"><b style="color:${shade(RAR[it.r].c,.7)}">${it.k==='w'?'⚔️':'🛡️'} ${esc(it.nm)}</b><br><span class="cost">${RAR[it.r].n}・${it.t} 階</span><br>${istat(it)}${btns?`<div class="row">${btns}</div>`:''}</div>`}
 function renderGear(){const s=stats();let h=`<div class="box"><h3>😀 我的英雄 <span class="lv">戰力 ${power()}</span></h3><div class="row" style="gap:14px"><span>⚔️ 攻擊 ${s.atk}</span><span>❤️ 生命 ${s.max}</span><span>🛡️ 防禦 ${s.def}</span></div>
@@ -789,9 +793,10 @@ function inputVec(){let x=JOY.x,y=JOY.y;if(KEYS.ArrowLeft||KEYS.a)x-=1;if(KEYS.A
 function update(dt){const h=B.h;
   for(const f of B.fx){f.t+=dt;if(f.k==='p'){f.x+=f.vx*dt;f.y+=f.vy*dt;f.vy+=120*dt}}B.fx=B.fx.filter(f=>f.t<f.life);
   if(B.ph!=='fight'){B.pt-=dt;if(B.ph==='win')for(const d of B.drops){if(!d.got){const dx=h.x-d.x,dy=h.y-4-d.y,dd=Math.hypot(dx,dy)||1,s2=Math.min(dd,200*dt);d.x+=dx/dd*s2;d.y+=dy/dd*s2;if(dd<5)pickUp(d)}}if(B.pt<=0)endBattle(B.ph==='win');return}
-  B.t+=dt;h.at-=dt;h.dcd-=dt;h.scd-=dt;h.inv-=dt;h.sw-=dt;h.hurt-=dt;h.spin-=dt;h.dash-=dt;if(B.shake>0)B.shake-=dt;
+  B.t+=dt;h.at-=dt;h.dcd-=dt;h.scd-=dt;h.inv-=dt;h.sw-=dt;h.hurt-=dt;h.spin-=dt;h.dash-=dt;h.slam-=dt;h.nova-=dt;if(B.shake>0)B.shake-=dt;
   // 移動
-  const v=inputVec();let sp=hSpd();if(h.dash>0){h.x+=h.dx*sp*4*dt;h.y+=h.dy*sp*4*dt;if(Math.random()<.6)fx({k:'g',x:h.x,y:h.y,life:.25,f:h.face})}
+  const v=inputVec();let sp=hSpd();if(h.lg>0){h.lg-=dt;h.x+=h.ldx*sp*5.5*dt;h.y+=h.ldy*sp*5.5*dt;fx({k:'g',x:h.x,y:h.y,life:.25,f:h.face});for(const e of B.en)if(e.hp>0&&!h.lhit.includes(e)&&Math.hypot(e.x-h.x,e.y-h.y)<e.d.r+12){h.lhit.push(e);hitE(e,hAtk()*1.5,8,h.x-h.ldx*10,h.y-h.ldy*10)}}
+  if(h.dash>0){h.x+=h.dx*sp*4*dt;h.y+=h.dy*sp*4*dt;if(Math.random()<.6)fx({k:'g',x:h.x,y:h.y,life:.25,f:h.face})}
   else{h.x+=v.x*sp*dt;h.y+=v.y*sp*dt;if(Math.abs(v.x)>.1)h.face=v.x>0?1:-1;if(Math.hypot(v.x,v.y)>.2){h.dx=v.x;h.dy=v.y}}
   h.x=clamp(h.x,12,AW-12);h.y=clamp(h.y,16,AH-10);h.mv=Math.hypot(v.x,v.y)>.1;
   // 出怪
@@ -807,7 +812,7 @@ function update(dt){const h=B.h;
   else if(h.at<=0){const tg=near(h.x,h.y,RG.rg);if(tg){h.at=swCd;h.sw=.18;h.swa=Math.atan2(tg.y-h.y,tg.x-h.x);h.face=Math.cos(h.swa)>=0?1:-1;
     for(const e of B.en){if(e.hp<=0)continue;const d=Math.hypot(e.x-h.x,e.y-h.y);if(d>RG.rg+e.d.r)continue;let da=Math.abs(Math.atan2(e.y-h.y,e.x-h.x)-h.swa);if(da>Math.PI)da=2*Math.PI-da;if(da<RG.ha||d<e.d.r+3)hitE(e,atk*RG.T.dm,RG.wt==='ax'?6:3,h.x,h.y)}}}
   // 怪物
-  for(const e of B.en){if(e.hp<=0)continue;e.fl-=dt;e.hc-=dt;e.bh-=dt;let tg=h,tx=h.x,ty=h.y,td=Math.hypot(h.x-e.x,h.y-e.y);if(!e.d.boss)for(const a of B.al){if(a.hp<=0)continue;const ad=Math.hypot(a.x-e.x,a.y-e.y)-(a.t==='sh'?25:0);if(ad<td){td=ad;tg=a;tx=a.x;ty=a.y}}
+  for(const e of B.en){if(e.hp<=0)continue;e.fl-=dt;e.hc-=dt;e.bh-=dt;if(e.stn>0){e.stn-=dt;e.x+=e.kx*dt;e.y+=e.ky*dt;e.kx*=Math.pow(.02,dt);e.ky*=Math.pow(.02,dt);continue}let tg=h,tx=h.x,ty=h.y,td=Math.hypot(h.x-e.x,h.y-e.y);if(!e.d.boss)for(const a of B.al){if(a.hp<=0)continue;const ad=Math.hypot(a.x-e.x,a.y-e.y)-(a.t==='sh'?25:0);if(ad<td){td=ad;tg=a;tx=a.x;ty=a.y}}
     const dx=tx-e.x,dy=ty-e.y,d=Math.hypot(dx,dy)||1;let mvx=dx/d,mvy=dy/d,spd=e.d.spd;
     if(e.d.ranged){if(d<70){mvx=-mvx;mvy=-mvy;spd*=.6}e.t-=dt;if(e.t<=0&&d<130){e.t=2.6;B.ep.push({x:e.x,y:e.y-6,vx:dx/d*70,vy:dy/d*70,dmg:e.atk,t:2.5,r:3})}}
     if(e.d.boss)bossAI(e,dt,d);
@@ -850,6 +855,7 @@ function draw(){const c=cx,t=B.t,h=B.h;const cmx=clamp(h.x-VW/2,0,AW-VW),cmy=cla
     c.fillStyle='rgba(0,0,0,.25)';c.fillRect(Math.round(e.x-w/3),Math.round(e.y-1),Math.round(w*2/3),2);
     const fy=e.d.fly?6+Math.sin(t*6+e.ph)*2:Math.abs(Math.sin(t*8+e.ph))*1;const fl=e.st==='wind'&&Math.floor(t*20)%2;
     blit(c,s,e.x-w/2,e.y-hh-fy,e.fl>0||fl,h.x>e.x,sc);
+    if(e.stn>0){c.fillStyle='#FFD23F';for(let i=0;i<3;i++){const a2=t*6+i*2.1;c.fillRect(Math.round(e.x+Math.cos(a2)*6)-1,Math.round(e.y-hh-fy-3+Math.sin(a2)*2),2,2)}}
     if(e.d.boss&&e.st==='wind')txt(c,'!!',e.x,e.y-hh-6,'#FF4040',9);
     if(e.d.charger&&e.st==='aim'){txt(c,'!',e.x,e.y-hh-5,'#FF4040',9);c.fillStyle='rgba(255,60,60,.35)';for(let i=8;i<70;i+=4)c.fillRect(Math.round(e.x+e.cdx*i-1),Math.round(e.y-2+e.cdy*i),2,2)}
     if(e.d.boom&&e.st==='fuse'){c.strokeStyle='rgba(255,138,48,.7)';c.lineWidth=1;c.beginPath();c.ellipse(e.x,e.y,24,14.4,0,0,7);c.stroke()}
@@ -875,7 +881,7 @@ function draw(){const c=cx,t=B.t,h=B.h;const cmx=clamp(h.x-VW/2,0,AW-VW),cmy=cla
   if(B.ph==='lose')txt(c,B.tout?'時間到了…':'倒下了…',VW/2,42,'#FF6060',12);if(B.ph==='win')txt(c,'過關！',VW/2,42,'#FFD23F',13);
   if(B.bossE){const bw=Math.min(110,VW-60),bx=VW/2-bw/2;c.fillStyle='rgba(20,16,16,.6)';c.fillRect(bx-1,14,bw+2,6);c.fillStyle="#401818";c.fillRect(bx,15,bw,4);c.fillStyle="#E04040";c.fillRect(bx,15,Math.round(bw*Math.max(0,B.bossE.hp/B.bossE.max)),4);txt(c,"👑"+B.bossE.d.n,VW/2,24,'#fff',5)}
   txt(c,`第 ${B.f} 層・打倒 ${B.kills}`,4,15,'rgba(255,255,255,.7)',5,'left');
-  $('cdS').style.height=Math.max(0,h.scd/6*100)+'%';$('cdB').style.height=Math.max(0,h.dcd/1.6*100)+'%'}
+  {const wt=(S.eq.w&&S.eq.w.wt)||'sw',kb=$('kSkill');if(kb.dataset.wt!==wt){kb.dataset.wt=wt;kb.innerHTML=WT[wt].sk.ic+'<span class="cd" id="cdS"></span>'}}$('cdS').style.height=Math.max(0,h.scd/(h.scm||6)*100)+'%';$('cdB').style.height=Math.max(0,h.dcd/1.6*100)+'%'}
 function drawHero(c,t){const h=B.h,ar=S.eq.a?S.eq.a.r:0,fr=h.mv?Math.floor(t*8)%2:0,hs=spr('h'+ar+fr,()=>heroG(ar,fr));
   c.fillStyle='rgba(0,0,0,.25)';c.fillRect(Math.round(h.x-4),Math.round(h.y-1),8,2);
   if(h.inv>0&&Math.floor(t*20)%2&&h.dash<=0)c.globalAlpha=.5;blit(c,hs,h.x-6,h.y-15,h.hurt>0&&Math.floor(t*25)%2,h.face<0,1);c.globalAlpha=1;
@@ -884,6 +890,8 @@ function drawHero(c,t){const h=B.h,ar=S.eq.a?S.eq.a.r:0,fr=h.mv?Math.floor(t*8)%
   else if(h.sw>0&&RG.wt==='st'){}
   else if(h.sw>0){const k=1-h.sw/.18,a0=h.swa-RG.ha+k*2*RG.ha;c.strokeStyle='rgba(255,255,255,.75)';c.lineWidth=2;c.beginPath();c.arc(h.x,h.y-6,RG.rg-2,h.swa-RG.ha,a0);c.stroke();c.fillStyle=wc;for(let i=3;i<RG.rg-2;i+=2)c.fillRect(Math.round(h.x+Math.cos(a0)*i),Math.round(h.y-6+Math.sin(a0)*i),2,2)}
   if(!(h.sw>0)||RG.wt==='st'){c.fillStyle=RG.wt==='st'?'#8A5A2A':wc;const n=RG.wt==='sp'?10:RG.wt==='ax'?5:6;for(let i=0;i<n;i++)c.fillRect(Math.round(h.x+h.face*(4+i*.6)),Math.round(h.y-8-i),1,1);const tx=Math.round(h.x+h.face*(4+(n-1)*.6)),ty=Math.round(h.y-8-(n-1));if(RG.wt==='ax'){c.fillStyle=wc;c.fillRect(tx-(h.face>0?0:2),ty,3,3)}if(RG.wt==='st'){c.fillStyle='#B060F0';c.fillRect(tx-1,ty-2,3,3)}if(RG.wt==='sp'){c.fillStyle=wc;c.fillRect(tx,ty-1,1,2)}}
+  if(h.slam>0){const k=1-h.slam/.45;c.strokeStyle=`rgba(192,128,64,${h.slam/.45})`;c.lineWidth=2;for(let i=0;i<8;i++){const a=i/8*Math.PI*2+.3;c.beginPath();c.moveTo(h.x+Math.cos(a)*6,h.y+Math.sin(a)*4);c.lineTo(h.x+Math.cos(a)*(10+k*36),h.y+Math.sin(a)*(10+k*36)*.6);c.stroke()}}
+  if(h.nova>0){c.strokeStyle=`rgba(176,96,240,${h.nova/.3})`;c.lineWidth=2;c.beginPath();c.ellipse(h.x,h.y-6,6+(1-h.nova/.3)*30,(6+(1-h.nova/.3)*30)*.7,0,0,7);c.stroke()}
   if(h.spin>0){c.strokeStyle=`rgba(255,210,63,${h.spin/.35})`;c.lineWidth=3;c.beginPath();c.ellipse(h.x,h.y-4,10+(1-h.spin/.35)*44,(10+(1-h.spin/.35)*44)*.6,0,0,7);c.stroke()}}
 function solG(col,fr){const legs=fr?['.kl....lk.','.kk....kk.']:['..kl..lk..','..kk..kk..'];
   return rowsG(['...kkkk...','..khhhhk..','..khsssk..','..ksksks..','...kkkk...','..kbbbbk..','.kbbbbbbk.','.ksbbbbsk.','..kbbbbk..','..kBBBBk..',...legs],{k:K,h:shade(col,.8),s:'#F2C79A',b:col,B:shade(col,.6),l:'#6B4A2E'})}
@@ -901,7 +909,11 @@ function drawDrop(c,d,t){const x=Math.round(d.x),y=Math.round(d.y-d.z-(d.z?0:Mat
 let last=0;
 function loop(ts){if(!B)return;const dt=Math.min(.05,(ts-last)/1000);last=ts;if(!B.paused)update(dt);if(B)draw();if(B)requestAnimationFrame(loop)}
 function act(k){if(!B||B.ph!=='fight')return;const h=B.h;
-  if(k==='skill'&&h.scd<=0){h.scd=6;h.spin=.35;qAdd('skill');B.shake=.15;for(const e of B.en)if(e.hp>0&&Math.hypot(e.x-h.x,e.y-h.y)<50+e.d.r)hitE(e,hAtk()*1,14,h.x,h.y)}
+  if(k==='skill'&&h.scd<=0){const RG=wReach(S.eq.w),SK=RG.T.sk,A=hAtk();h.scd=SK.cd;h.scm=SK.cd;
+    if(RG.wt==='sp'){const v=inputVec();let dx=v.x,dy=v.y;if(Math.hypot(dx,dy)<.2){const tg=near(h.x,h.y,90);if(tg){dx=tg.x-h.x;dy=tg.y-h.y}else{dx=h.face;dy=0}}const l=Math.hypot(dx,dy)||1;h.lg=.3;h.ldx=dx/l;h.ldy=dy/l;h.lhit=[];h.inv=Math.max(h.inv,.4);h.face=h.ldx>=0?1:-1;h.sw=.18;h.swa=Math.atan2(h.ldy,h.ldx)}
+    else if(RG.wt==='ax'){h.slam=.45;B.shake=.25;fx({k:'r',x:h.x,y:h.y,r:46,col:'#C08040',life:.4});burst(h.x,h.y,'#A0663A',16);for(const e of B.en)if(e.hp>0&&Math.hypot(e.x-h.x,e.y-h.y)<46+e.d.r){hitE(e,A*1.2,3,h.x,h.y);e.stn=e.d.boss?.6:2}}
+    else if(RG.wt==='st'){h.nova=.3;for(let i=0;i<12;i++){const a=i/12*Math.PI*2;B.ap.push({x:h.x,y:h.y-6,vx:Math.cos(a)*150,vy:Math.sin(a)*150,dmg:A*.9,t:.8,mag:1,pc:RG.pc+1,hit:[]})}}
+    else{h.spin=.35;B.shake=.15;for(const e of B.en)if(e.hp>0&&Math.hypot(e.x-h.x,e.y-h.y)<50+e.d.r)hitE(e,A*1,14,h.x,h.y)}}
   if(k==='dash'&&h.dcd<=0){h.dcd=1.6;h.dash=.18;h.inv=.4;qAdd('perfect');const v=inputVec();if(Math.hypot(v.x,v.y)>.2){h.dx=v.x;h.dy=v.y}else if(!h.dx&&!h.dy){h.dx=h.face;h.dy=0}}}
 const bindBtn=(id,k)=>$(id).addEventListener('pointerdown',e=>{e.preventDefault();act(k)});
 bindBtn('kSkill','skill');bindBtn('kBlock','dash');
