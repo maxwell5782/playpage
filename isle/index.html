@@ -80,49 +80,105 @@ img.ri{width:1.05em;height:1.05em;vertical-align:-.15em;image-rendering:pixelate
 .pop .big{width:100%;font-size:17px;padding:10px 6px;margin-top:7px;display:flex;flex-direction:column;align-items:center;gap:2px}
 .pop .big small{font-size:12px;font-weight:700}
 .pop .two{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+
+/* ===== 橫向 iPad 版面 ===== */
+html,body{height:100%;overflow:hidden}
+body{display:block;min-height:0;padding:max(6px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(6px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left))}
+main{max-width:none;height:100%;display:grid;grid-template-rows:auto minmax(0,1fr);gap:8px}
+.top{display:flex;align-items:center;gap:10px;min-width:0}
+.top a.home{font-size:22px;font-weight:900;color:#1E3A5A}
+.top h1{font-size:22px;white-space:nowrap}
+.top .res{display:flex;gap:6px;flex:none}
+.top .res span{min-width:84px;font-size:16px;padding:4px 8px}
+.top .hero{flex:1;min-width:0;padding:5px 10px;flex-wrap:nowrap;font-size:15px}
+#menu{display:grid;grid-template-columns:92px minmax(0,1fr);gap:10px;min-height:0}
+.tabs{display:flex;flex-direction:column;gap:10px}
+.tabs button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px 2px;font-size:15px}
+.tabs button img.ri{width:30px;height:30px}
+.dev{display:flex;flex-direction:column;gap:6px;margin-top:auto}
+.dev button{font-size:12px;padding:4px 2px}
+#t-isle{min-height:0;height:100%}
+#islwrap{position:relative;height:100%;border:3px solid var(--line);border-radius:8px;overflow:hidden;background:#3A8AD8}
+#islwrap canvas.scene{position:absolute;inset:0;width:100%;height:100%;border:0;border-radius:0;aspect-ratio:auto}
+.fab{top:10px;right:10px;gap:10px}
+.fab button{width:64px;height:64px;font-size:24px}
+.fab button img.ri{width:30px;height:30px}
+#islbar{position:absolute;left:10px;right:90px;bottom:34px;z-index:2;max-height:45%;overflow:auto}
+.panel{min-height:0;height:100%;overflow:auto;display:grid;grid-template-columns:repeat(auto-fit,minmax(360px,1fr));gap:12px;align-content:start;padding:2px 4px 10px 2px}
+.panel .wide{grid-column:1/-1}
+.items{grid-template-columns:repeat(auto-fill,minmax(180px,1fr))}
+.floors button{padding:12px 0;font-size:20px}
+#battle{display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:8px;min-height:0}
+.bh{display:flex;align-items:center;gap:14px;font-size:18px}
+.bh .bossbar{flex:1;display:flex;align-items:center;gap:8px}
+.bh .bossbar .bar{height:16px}
+.bmain{display:grid;grid-template-columns:170px minmax(0,1fr) 170px;gap:12px;min-height:0}
+.side{display:flex;flex-direction:column;gap:12px;justify-content:flex-end}
+.side button{position:relative;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.side button.big{flex:1;max-height:260px;font-size:24px}
+.side button.mid{height:130px;font-size:24px}
+.side button.small{font-size:14px;padding:8px}
+.side button img.ri{width:44px;height:44px}
+.side button small{font-size:12px;font-weight:700}
+.cvwrap{min-height:0;display:flex;align-items:center;justify-content:center}
+.cvwrap canvas.scene{aspect-ratio:auto}
+.tip{font-size:14px}
+.mod .box{max-width:560px}
+.panel .box{font-size:16px}.panel .box h3{font-size:20px}
+.pop{width:min(330px,calc(100% - 16px));font-size:16px}.pop h3{font-size:21px}.pop .big{font-size:19px}.pop .big small{font-size:14px}
+.bh{color:var(--ink);text-shadow:none}.bh .bossbar{color:var(--ink);text-shadow:none}
+#islbar{bottom:44px}#islbar button{font-size:16px;padding:9px 12px}
+@media (max-aspect-ratio:1/1){
+  .top{flex-wrap:wrap}.top .res span{min-width:0}
+  #menu{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr)}
+  .tabs{flex-direction:row}.tabs button{flex:1}.dev{display:none}
+  .bmain{grid-template-columns:110px minmax(0,1fr) 110px}
+}
 </style>
 </head>
 <body>
 <main>
-  <div class="hd"><a class="home" href="../">← 回遊戲屋</a><h1>點點島冒險團</h1></div>
-
-  <div id="topbar" style="display:flex;flex-direction:column;gap:6px">
+  <div class="top" id="topbar">
+    <a class="home" href="../">←</a><h1>點點島冒險團</h1>
     <div class="res" id="res"></div>
     <div class="box hero" id="herobox"></div>
   </div>
 
-  <div id="menu" style="display:flex;flex-direction:column;gap:8px">
+  <div id="menu">
     <div class="tabs" id="tabs">
-      <button data-tab="isle">🏝️ 島嶼</button>
-      <button data-tab="dun">⚔️ 地城</button>
-      <button data-tab="gear">🎒 裝備</button>
-      <button data-tab="quest">📜 任務</button>
+      <button data-tab="isle">🏝️<span>島嶼</span></button>
+      <button data-tab="dun">⚔️<span>地城</span></button>
+      <button data-tab="gear">🎒<span>裝備</span></button>
+      <button data-tab="quest">📜<span>任務</span></button>
+      <div id="devbox" class="dev" hidden></div>
     </div>
-    <section id="t-isle" class="cards">
-      <div id="islwrap" style="position:relative">
-        <canvas class="scene" id="isl" style="aspect-ratio:160/190;touch-action:none"></canvas>
+    <section id="t-isle">
+      <div id="islwrap">
+        <canvas class="scene" id="isl" style="touch-action:none"></canvas>
         <div class="fab" id="fab"></div>
         <div class="pop" id="bpop" hidden></div>
+        <div class="box" id="islbar" hidden></div>
       </div>
-      <div class="box" id="islbar" hidden></div>
     </section>
-    <section id="t-dun" class="cards" hidden></section>
-    <section id="t-gear" class="cards" hidden></section>
-    <section id="t-quest" class="cards" hidden></section>
-    <div id="devbox" class="row dev" hidden></div>
+    <section id="t-dun" class="panel" hidden></section>
+    <section id="t-gear" class="panel" hidden></section>
+    <section id="t-quest" class="panel" hidden></section>
   </div>
 
   <section id="battle" hidden>
-    <div class="bh"><span id="bfl"></span><span id="bwv"></span></div>
-    <div class="bossbar" id="bboss" hidden><span id="bbn"></span><div class="bar"><b id="bbb"></b></div></div>
-    <canvas class="scene" id="cv"></canvas>
-    <div class="ctl">
-      <button class="r" id="kSkill">⚔️ 重擊<small>J</small><span class="cd" id="cdS"></span></button>
-      <button class="b" id="kBlock">🛡️ 格擋<small>空白鍵</small><span class="cd" id="cdB"></span></button>
-      <button class="g" id="kPot">💖 <span id="potn">3</span><small>L</small><span class="cd" id="cdP"></span></button>
+    <div class="bh"><span id="bfl"></span><div class="bossbar" id="bboss" hidden><span id="bbn"></span><div class="bar"><b id="bbb"></b></div></div><span id="bwv"></span></div>
+    <div class="bmain">
+      <div class="side">
+        <button class="r big" id="kSkill">⚔️<span>重擊</span><small>J</small><span class="cd" id="cdS"></span></button>
+        <button id="kRun" class="small">🏃 撤退</button>
+      </div>
+      <div class="cvwrap" id="cvwrap"><canvas class="scene" id="cv"></canvas></div>
+      <div class="side">
+        <button class="b big" id="kBlock">🛡️<span>格擋</span><small>空白鍵</small><span class="cd" id="cdB"></span></button>
+        <button class="g mid" id="kPot">💖<span id="potn">3</span><small>L</small><span class="cd" id="cdP"></span></button>
+      </div>
     </div>
-    <div class="tip">怪物頭上出現 <b style="color:#FFD23F">!</b> 就快出招了，那時按格擋就是「完美格擋」，不扣血還能讓牠暈眩。</div>
-    <div class="row" style="justify-content:center"><button id="kRun" style="font-size:13px;padding:4px 10px">🏃 撤退（保留已撿到的東西）</button></div>
+    <div class="tip">怪物頭上出現 <b style="color:#FFD23F">!</b> 就快出招了，那時按格擋就是「完美格擋」，不扣血還能讓牠暈眩。撤退會保留已撿到的東西。</div>
   </section>
 </main>
 <div class="toast" id="toast"></div>
@@ -316,8 +372,13 @@ function iconize(root){const w=document.createTreeWalker(root,NodeFilter.SHOW_TE
 new MutationObserver(ms=>{for(const m of ms)for(const n of m.addedNodes){if(n.nodeType===1)iconize(n);else if(n.nodeType===3&&n.parentNode)iconize(n.parentNode)}}).observe(document.body,{childList:true,subtree:true});
 
 /* ================= 島嶼畫面 ================= */
-const IVW=160,IVH=190,ZO=2.2,T=8,MW=44,MH=32,ICX=22,ICY=16;
-const isl=$('isl');isl.width=IVW*SC;isl.height=IVH*SC;const ic=isl.getContext('2d');ic.imageSmoothingEnabled=false;
+let IVW=240,IVH=150,ZO=2;const T=8,MW=44,MH=32,ICX=22,ICY=16;
+const isl=$('isl'),ic=isl.getContext('2d');
+function fitIsle(){const w=$('islwrap').clientWidth,h=$('islwrap').clientHeight;if(!w||!h)return;const k=Math.max(3.2,Math.min(5,Math.min(w,h*1.4)/230));
+  const nw=Math.round(w/k),nh=Math.round(h/k);if(nw!==IVW||nh!==IVH||isl.width!==nw*SC){IVW=nw;IVH=nh;isl.width=IVW*SC;isl.height=IVH*SC;ic.imageSmoothingEnabled=false}
+  ZO=Math.max(MW*T/IVW,MH*T/IVH);if(zoom>1)zoom=ZO;clampCam();if(POP)renderPop()}
+function fitBattle(){const wr=$('cvwrap'),w=wr.clientWidth,h=wr.clientHeight;if(!w||!h)return;let cw=w,ch=w*10/16;if(ch>h){ch=h;cw=h*16/10}cv.style.width=Math.floor(cw)+'px';cv.style.height=Math.floor(ch)+'px'}
+addEventListener('resize',()=>{fitIsle();if(B)fitBattle()});
 const BPOS={tower:{w:16,h:30},forge:{w:28,h:22},train:{w:30,h:22},yard:{w:30,h:18}};
 const FOOT={tower:[4,4],forge:[5,4],train:[6,4],yard:[5,3]};
 const LAND=[{rx:11.5,ry:8.5},{rx:14,ry:10},{rx:16.5,ry:11.8},{rx:19,ry:13.4},{rx:21,ry:15}];
@@ -551,7 +612,7 @@ function itemHTML(it,btns){return `<div class="it ${it.sh?'sh':''}" style="--rc:
 function renderGear(){const s=stats();let h=`<div class="box"><h3>😀 我的英雄 <span class="lv">戰力 ${power()}</span></h3><div class="row" style="gap:14px"><span>⚔️ 攻擊 ${s.atk}</span><span>❤️ 生命 ${s.max}</span><span>🛡️ 防禦 ${s.def}</span></div>
   <p class="cost" style="margin:4px 0 8px">經驗 ${S.xp}/${need(S.lv)}・訓練場加成 +${S.b.train.lv*6}%</p><div class="eqs">${S.eq.w?itemHTML(S.eq.w):''}${S.eq.a?itemHTML(S.eq.a):''}</div></div>`;
   const bag=S.bag.slice().sort((a,b)=>b.t-a.t||b.r-a.r||ipow(b)-ipow(a));
-  h+=`<div class="box"><h3>🎒 背包 <span class="cost">${S.bag.length}/24</span><span class="sp"></span>${S.bag.length?'<button data-act="salvall" style="font-size:12px;padding:3px 7px">分解比身上差的</button>':''}</h3>`;
+  h+=`<div class="box wide"><h3>🎒 背包 <span class="cost">${S.bag.length}/24</span><span class="sp"></span>${S.bag.length?'<button data-act="salvall" style="font-size:12px;padding:3px 7px">分解比身上差的</button>':''}</h3>`;
   if(!bag.length)h+='<p class="cost">還沒有撿到裝備。打地城、開寶箱、在鐵匠鋪打造都能拿到。</p>';
   else h+='<div class="items">'+bag.map(it=>{const cur=S.eq[it.k],better=ipow(it)>ipow(cur);return itemHTML(it,`<button class="${better?'g':''}" data-act="eq" data-id="${it.id}">${better?'⬆ ':''}裝備</button><button data-act="salv" data-id="${it.id}">分解 🪨${3*it.t*(it.r+1)}</button>`)}).join('')+'</div>';
   $('t-gear').innerHTML=h+'</div>'}
@@ -563,7 +624,7 @@ function renderQuest(){let h=`<div class="box"><h3>📜 今日任務 <span class
   h+=`<div class="box" style="background:#EAF6FF"><h3>🏰 公會（下一版開放）</h3>之後可以和朋友組公會，一起蓋島、週末守島打怪物大軍、合力打世界王。</div>`;
   h+=`<div class="box"><h3>🏆 紀錄</h3>最深到第 <b>${S.best}</b> 層・總共打倒 <b>${S.kills}</b> 隻怪物</div>`;
   $('t-quest').innerHTML=h}
-function renderAll(){newDay();renderTop();({isle:renderIsle,dun:renderDun,gear:renderGear,quest:renderQuest})[tab]();
+function renderAll(){newDay();renderTop();requestAnimationFrame(fitIsle);({isle:renderIsle,dun:renderDun,gear:renderGear,quest:renderQuest})[tab]();
   document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===tab));
   ['isle','dun','gear','quest'].forEach(k=>$('t-'+k).hidden=k!==tab)}
 function tickTimers(){document.querySelectorAll('[data-until]').forEach(el=>{el.textContent=(el.dataset.pre||'')+fmtT(+el.dataset.until-now())})}
@@ -626,7 +687,7 @@ function startBattle(f){if(S.stam<STAM_COST)return;if(S.stam>=STAM_MAX)S.stamT=n
     h:{hp:s.max,max:s.max,atk:s.atk,def:s.def,at:0,sw:0,blk:0,bcd:0,scd:0,pcd:0,pots:3,hurt:0,spin:0},
     loot:{gold:0,wood:0,stone:0,xp:0,items:[]},kills:0};
   $('menu').hidden=true;$('battle').hidden=false;$('bfl').textContent=`第 ${f} 層・${f<=5?'森林洞窟':'熔岩深淵'}`;$('bboss').hidden=true;
-  renderTop();window.scrollTo({top:0});last=performance.now();requestAnimationFrame(loop)}
+  renderTop();fitBattle();last=performance.now();requestAnimationFrame(loop)}
 function nextWave(){B.wave++;if(B.wave>=B.plan.length){B.ph='win';B.pt=1.3;return}
   B.en=B.plan[B.wave].map((t,i)=>mkEnemy(t,B.f,W+8+i*16));B.ph='fight';
   const bs=B.en.find(e=>e.d.boss);if(bs){$('bboss').hidden=false;$('bbn').textContent='👑 '+bs.d.n;B.boss=bs}}
