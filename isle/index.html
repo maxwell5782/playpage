@@ -70,6 +70,15 @@ canvas.scene{display:block;width:100%;aspect-ratio:16/10;image-rendering:pixelat
 .toast div{background:var(--ink);color:#fff;font-weight:900;font-size:14px;padding:7px 14px;border-radius:5px;animation:tin 2.6s forwards}
 @keyframes tin{0%{opacity:0;transform:translateY(-8px)}10%,80%{opacity:1;transform:none}100%{opacity:0}}
 .dev{font-size:12px}
+.fab{position:absolute;top:8px;right:8px;display:flex;flex-direction:column;gap:9px}
+.fab button{width:54px;height:54px;padding:0;font-size:22px;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0}
+.fab button small{font-size:10px;font-weight:900}
+.pop{position:absolute;width:min(260px,calc(100% - 16px));background:var(--paper);border:3px solid var(--line);border-radius:8px;box-shadow:0 5px 0 var(--line);padding:8px 10px 10px;font-size:14px;line-height:1.45;z-index:3}
+.pop h3{margin:0 0 2px;font-size:18px;display:flex;align-items:center;gap:6px}
+.pop .x{margin-left:auto;padding:2px 8px;font-size:14px;box-shadow:0 2px 0 var(--line)}
+.pop .big{width:100%;font-size:17px;padding:10px 6px;margin-top:7px;display:flex;flex-direction:column;align-items:center;gap:2px}
+.pop .big small{font-size:12px;font-weight:700}
+.pop .two{display:grid;grid-template-columns:1fr 1fr;gap:6px}
 </style>
 </head>
 <body>
@@ -89,9 +98,12 @@ canvas.scene{display:block;width:100%;aspect-ratio:16/10;image-rendering:pixelat
       <button data-tab="quest">📜 任務</button>
     </div>
     <section id="t-isle" class="cards">
-      <canvas class="scene" id="isl" style="aspect-ratio:4/3;touch-action:none"></canvas>
-      <div class="box" id="islbar"></div>
-      <div id="bcards" class="cards"></div>
+      <div id="islwrap" style="position:relative">
+        <canvas class="scene" id="isl" style="aspect-ratio:160/190;touch-action:none"></canvas>
+        <div class="fab" id="fab"></div>
+        <div class="pop" id="bpop" hidden></div>
+      </div>
+      <div class="box" id="islbar" hidden></div>
     </section>
     <section id="t-dun" class="cards" hidden></section>
     <section id="t-gear" class="cards" hidden></section>
@@ -152,7 +164,7 @@ function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 /* ================= 島上設施 ================= */
 const TOWER_F=[0,3,5,8,10];
 const BD={
-  forge:{nm:'鐵匠鋪',ic:'🔨',max:5,eff:l=>`可以打造 ${l} 階裝備，等級越高越容易出好東西`},
+  forge:{nm:'鐵匠鋪',ic:'🔨',max:5,eff:l=>`可以打造 ${l} 階裝備`},
   train:{nm:'訓練場',ic:'🎯',max:5,eff:l=>`攻擊和生命 +${l*6}%`},
   tower:{nm:'瞭望塔',ic:'🗼',max:4,eff:l=>`地城開放到第 ${TOWER_F[l]} 層`},
   yard:{nm:'資材場',ic:'🪵',max:5,eff:l=>`每小時產出木材 ${6*l}、石材 ${4*l}（最多存 10 小時）`}};
@@ -231,7 +243,7 @@ function bladeLine(c,x,y,ang,len,col){const dx=Math.cos(ang),dy=Math.sin(ang);
   for(let i=0;i<len;i++){c.fillStyle=i<2?'#6B4A2E':i===2?'#FFD23F':(i===len-1?shade(col,1.3):col);c.fillRect(Math.round(x+dx*i*1.6),Math.round(y+dy*i*1.6),2,2)}}
 
 /* ================= 島嶼畫面 ================= */
-const IVW=160,IVH=120,T=8,MW=44,MH=32,ICX=22,ICY=16;
+const IVW=160,IVH=190,ZO=2.2,T=8,MW=44,MH=32,ICX=22,ICY=16;
 const isl=$('isl');isl.width=IVW*SC;isl.height=IVH*SC;const ic=isl.getContext('2d');ic.imageSmoothingEnabled=false;
 const BPOS={tower:{w:16,h:30},forge:{w:28,h:22},train:{w:30,h:22},yard:{w:30,h:18}};
 const FOOT={tower:[2,2],forge:[4,2],train:[4,2],yard:[4,2]};
@@ -303,8 +315,13 @@ function drawIsle(t){const c=ic,dt=Math.min(.1,t-islLast||0);islLast=t;clampCam(
   for(const it of list){if(it.hero){const ar=S.eq.a?S.eq.a.r:0,mv=Math.hypot(HW.tx-HW.x,HW.ty-HW.y)>1,fr=mv?Math.floor(t*6)%2:0,hs=spr('h'+ar+fr,()=>heroG(ar,fr));blit(c,hs,HW.x-1,HW.y-12,false,HW.tx<HW.x,.7);continue}
     const o=it.o;if(FOOT[o.k]){const a=bldArt(o);drawBld(c,o.k,t,a.x,a.y,zoom===1)}else drawDeco(c,o.k,o.x*T,o.y*T,t);
     if(ED.sel===o){const [w,h]=fsz(o.k);c.strokeStyle=Math.floor(t*4)%2?'#FFD23F':'#FFFFFF';c.lineWidth=1;c.strokeRect(o.x*T+.5,o.y*T+.5,w*T-1,h*T-1)}}
+  if(!ED.on){const bz=busy();for(const o of S.isle.obj){if(!FOOT[o.k])continue;const a=bldArt(o),b=S.b[o.k],cx2=a.x+a.w/2,ty=a.y-9+Math.sin(t*4)*1.5;
+    if(b.until>now()){c.fillStyle='rgba(30,26,26,.75)';c.fillRect(cx2-14,a.y-14,28,8);txt(c,fmtT(b.until-now()),cx2,a.y-10,'#FFD23F',5);continue}
+    let bub=null;if(o.k==='yard'){const st=yardStore();if(st.w+st.s>=10)bub='🧺'}
+    if(!bub&&!bz&&b.lv<BD[o.k].max&&afford(upCost(o.k,b.lv)))bub='⬆';
+    if(bub){c.fillStyle='#FFF8EA';c.fillRect(Math.round(cx2-5),Math.round(ty-5),10,10);c.strokeStyle='#1E2433';c.lineWidth=1;c.strokeRect(Math.round(cx2-5)+.5,Math.round(ty-5)+.5,9,9);txt(c,bub,cx2,ty+.5,bub==='⬆'?'#2FA84A':'#fff',bub==='⬆'?8:7)}}}
   c.setTransform(SC,0,0,SC,0,0);c.fillStyle='rgba(30,26,26,.55)';c.fillRect(0,IVH-9,IVW,9);
-  txt(c,ED.on?(ED.tool==='move'?(ED.sel?'點一個空地放下':'點要移動的東西'):ED.tool==='del'?'點要收起來的裝飾':ED.tool?`點空地放 ${DECO[ED.tool].n}`:'選下面的工具或裝飾'):`${islTitle()}・美觀 ${beauty()}・戰力 ${power()}`,IVW/2,IVH-4.5,'#FFD23F',6)}
+  txt(c,ED.on?(ED.tool==='move'?(ED.sel?'點一個空地放下':'點要移動的東西'):ED.tool==='del'?'點要收起來的裝飾':ED.tool?`點空地放 ${DECO[ED.tool].n}`:'選下面的工具或裝飾'):`🏝️ ${islTitle()}・美觀 ${beauty()}（金幣 +${goldBonus()}%）`,IVW/2,IVH-4.5,'#FFD23F',6)}
 function drawBld(c,id,t,x,y,label){const p=BPOS[id],b=S.b[id],l=b.lv;const up=b.until>now();
   if(id==='tower'&&l>0){const h=16+l*4,ty=y+p.h-h;c.fillStyle='#8A8A98';c.fillRect(x+3,ty,10,h);c.fillStyle='#A8A8B8';c.fillRect(x+3,ty,3,h);
     c.fillStyle='#6A6A78';for(let i=0;i<4;i++)c.fillRect(x+1+i*4,ty-3,3,3);c.fillStyle='#1E1A1A';c.fillRect(x+7,ty+5,2,3);c.fillRect(x+7,y+p.h-5,3,5);
@@ -325,13 +342,13 @@ function drawBld(c,id,t,x,y,label){const p=BPOS[id],b=S.b[id],l=b.lv;const up=b.
   if(label)txt(c,`${BD[id].nm}${l?' '+l:''}`,x+p.w/2,y+p.h+4,'#fff',5)}
 let pd=null;
 isl.addEventListener('pointerdown',e=>{pd={x:e.clientX,y:e.clientY,cx:cam.x,cy:cam.y,drag:false};isl.setPointerCapture(e.pointerId)});
-isl.addEventListener('pointermove',e=>{if(!pd)return;const dx=e.clientX-pd.x,dy=e.clientY-pd.y;if(!pd.drag&&Math.hypot(dx,dy)>6)pd.drag=true;
+isl.addEventListener('pointermove',e=>{if(!pd)return;const dx=e.clientX-pd.x,dy=e.clientY-pd.y;if(!pd.drag&&Math.hypot(dx,dy)>6){pd.drag=true;closePop()}
   if(pd.drag){const k=IVW*zoom/isl.getBoundingClientRect().width;cam.x=pd.cx-dx*k;cam.y=pd.cy-dy*k;clampCam()}});
 isl.addEventListener('pointerup',e=>{if(!pd)return;const was=pd.drag;pd=null;if(was)return;const r=isl.getBoundingClientRect();
   const wx=cam.x+(e.clientX-r.left)/r.width*IVW*zoom,wy=cam.y+(e.clientY-r.top)/r.height*IVH*zoom;islTap(wx,wy)});
 isl.addEventListener('pointercancel',()=>pd=null);
 function islTap(wx,wy){const tx=Math.floor(wx/T),ty=Math.floor(wy/T);
-  if(!ED.on){for(const o of S.isle.obj){if(!FOOT[o.k])continue;const a=bldArt(o);if(wx>=a.x-2&&wx<=a.x+a.w+2&&wy>=a.y-4&&wy<=a.y+a.h+6){const el=$('bc-'+o.k);if(el){el.scrollIntoView({behavior:'smooth',block:'center'});el.animate([{transform:'scale(1.03)'},{transform:'none'}],{duration:400})}}}return}
+  if(!ED.on){for(const o of S.isle.obj){if(!FOOT[o.k])continue;const a=bldArt(o);if(wx>=a.x-3&&wx<=a.x+a.w+3&&wy>=a.y-10&&wy<=a.y+a.h+6){openPop(o.k);return}}closePop();return}
   const o=objAt(tx,ty);
   if(ED.tool==='del'){if(!o)return;if(FOOT[o.k]){toast('設施不能收起來，可以用「移動」換位置');return}S.isle.obj.splice(S.isle.obj.indexOf(o),1);S.isle.inv[o.k]=(S.isle.inv[o.k]||0)+1}
   else if(ED.tool==='move'){if(!ED.sel){if(o)ED.sel=o;return}const sel=ED.sel;if(o===sel){ED.sel=null;return}
@@ -340,15 +357,33 @@ function islTap(wx,wy){const tx=Math.floor(wx/T),ty=Math.floor(wy/T);
     S.isle.obj.push({k,x:tx,y:ty});S.isle.inv[k]--;if(!S.isle.inv[k]){ED.tool=null}}
   else return;
   save();renderIsleBar()}
-function renderIsleBar(){const b=beauty(),gb=goldBonus(),nx=TITLES.find(([v])=>v>b);
-  let h=`<div class="row"><b>🏝️ ${islTitle()}</b><span class="cost">美觀度 ${b}${nx?`（${nx[0]} 升「${nx[1]}」）`:''}・下地城金幣 +${gb}%</span></div>
-  <div class="row" style="margin-top:6px"><button data-act="zoom">${zoom===1?'🔍 看全島':'🔍 放大'}</button><button class="${ED.on?'y':'g'}" data-act="edit">${ED.on?'✅ 完成裝飾':'🎨 裝飾島嶼'}</button><span class="sp"></span><button class="p" data-act="shop">🛒 商店</button></div>`;
-  if(ED.on){const inv=Object.entries(S.isle.inv).filter(([,n])=>n>0);
-    h+=`<div class="row" style="margin-top:8px;gap:6px"><button class="${ED.tool==='move'?'y':''}" data-act="tool" data-k="move">↔️ 移動</button><button class="${ED.tool==='del'?'y':''}" data-act="tool" data-k="del">📦 收起</button>
+function renderIsleBar(){const bar=$('islbar');bar.hidden=!ED.on;if(!ED.on)return;const inv=Object.entries(S.isle.inv).filter(([,n])=>n>0);
+  bar.innerHTML=`<div class="row" style="gap:6px"><button class="${ED.tool==='move'?'y':''}" data-act="tool" data-k="move">↔️ 移動</button><button class="${ED.tool==='del'?'y':''}" data-act="tool" data-k="del">📦 收起</button>
     ${inv.map(([k,n])=>`<button class="${ED.tool===k?'y':''}" data-act="tool" data-k="${k}">${DECO[k].ic} ${DECO[k].n} ×${n}</button>`).join('')}</div>
-    ${inv.length?'':'<p class="cost" style="margin:6px 0 0">倉庫裡沒有裝飾了，去 🛒 商店買。</p>'}<p class="cost" style="margin:6px 0 0">手指拖曳可以移動畫面。收起來的裝飾會回到倉庫。</p>`}
-  $('islbar').innerHTML=h}
-function shopHTML(){let h=`<h3>🛒 裝飾商店</h3><p class="cost" style="margin:0 0 6px">💰${S.gold} 🪵${S.wood} 🪨${S.stone}・買了會放進倉庫，到「🎨 裝飾島嶼」擺出來。</p><div class="items">`;
+    ${inv.length?'':'<p class="cost" style="margin:6px 0 0">倉庫裡沒有裝飾了，去 🛒 商店買。</p>'}<p class="cost" style="margin:6px 0 0">選一個裝飾再點島上的空地就會放上去。手指拖曳可以移動畫面。</p>`}
+function renderFab(){$('fab').innerHTML=ED.on?`<button class="y" data-act="edit">✅<small>完成</small></button><button class="p" data-act="shop">🛒<small>商店</small></button>`:
+  `<button data-act="zoom">🔍<small>${zoom===1?'全島':'放大'}</small></button><button class="g" data-act="edit">🎨<small>裝飾</small></button><button class="p" data-act="shop">🛒<small>商店</small></button>${S.isle.land+1<LAND.length?`<button class="y" data-act="landpop">🗺️<small>開拓</small></button>`:''}`}
+function setZoom(z){const cx=cam.x+IVW*zoom/2,cy=cam.y+IVH*zoom/2;zoom=z;cam.x=cx-IVW*zoom/2;cam.y=cy-IVH*zoom/2;clampCam()}
+let POP=null;
+function openPop(k){POP=k;if(k!=='land'){if(zoom!==1)setZoom(1);const o=S.isle.obj.find(o=>o.k===k),a=bldArt(o);cam.x=a.x+a.w/2-IVW/2;cam.y=a.y-IVH*.12;clampCam()}renderPop()}
+function closePop(){POP=null;$('bpop').hidden=true}
+function popBody(k){const bz=busy();
+  if(k==='land'){const L=S.isle.land,c=LANDC[L+1];return `<h3>🗺️ 開拓土地 <span class="lv">${L+1}/${LAND.length}</span><button class="x" data-act="pclose">✕</button></h3><div>島會變大，可以擺更多東西。</div>
+    <button class="y big" data-act="land" ${afford(c)?'':'disabled'}>開拓<small>${costHTML(c)}</small></button>`}
+  const d=BD[k],b=S.b[k],l=b.lv,mx=l>=d.max,up=b.until>now();let h=`<h3>${d.ic} ${d.nm} <span class="lv">Lv ${l}</span><button class="x" data-act="pclose">✕</button></h3><div>${l?d.eff(l):'還沒蓋好'}</div>`;
+  if(k==='yard'){const st=yardStore();h+=`<button class="g big" data-act="harvest" ${st.w+st.s<1?'disabled':''}>🧺 收成<small>🪵${st.w} 🪨${st.s}</small></button>`}
+  if(k==='forge'&&!up&&l){const fc=forgeCost(l);h+=`<div class="two"><button class="b big" data-act="forge" data-k="w" ${afford(fc)?'':'disabled'}>⚔️ 打造武器</button><button class="b big" data-act="forge" data-k="a" ${afford(fc)?'':'disabled'}>🛡️ 打造防具</button></div><div class="cost" style="text-align:center">每件 ${costHTML(fc)}</div>`}
+  if(k==='tower')h+=`<button class="r big" data-act="gotoDun">⚔️ 出發去地城</button>`;
+  if(up){const gem=Math.ceil((b.until-now())/600000);h+=`<div style="margin-top:7px">🔨 施工中，剩 <b data-until="${b.until}"></b></div><button class="p big" data-act="rush" data-id="${k}" ${S.gem<gem?'disabled':''}>💎${gem} 馬上蓋好</button>`}
+  else if(mx)h+=`<div class="cost" style="margin-top:6px">已經是最高等級了！</div>`;
+  else{const c=upCost(k,l);h+=`<button class="y big" data-act="up" data-id="${k}" ${!afford(c)||bz?'disabled':''}>⬆ ${l?'升級到 Lv '+(l+1):'建造'}<small>${d.eff(l+1)}</small><small>${costHTML(c)}・⏱️${fmtT(UP_T[l]*1000)}</small></button>${bz?`<div class="cost">工人正在蓋${BD[bz].nm}，等它蓋好。</div>`:!afford(c)?'<div class="cost">材料不夠，去地城撿或在資材場收成。</div>':''}`}
+  return h}
+function renderPop(){const el=$('bpop');if(!POP||tab!=='isle'||ED.on){el.hidden=true;return}el.innerHTML=popBody(POP);el.hidden=false;tickTimers();
+  const wrap=$('islwrap'),W2=wrap.clientWidth,H2=wrap.clientHeight,pw=el.offsetWidth,ph=el.offsetHeight;let left=(W2-pw)/2,top=(H2-ph)/2;
+  if(POP!=='land'){const o=S.isle.obj.find(o=>o.k===POP),a=bldArt(o),sc=W2/(IVW*zoom);const bx=(a.x+a.w/2-cam.x)*sc,by1=(a.y-12-cam.y)*sc,by2=(a.y+a.h+8-cam.y)*sc;
+    left=clamp(bx-pw/2,8,W2-pw-8);top=by2+ph<H2-6?by2:Math.max(6,by1-ph)}
+  el.style.left=left+'px';el.style.top=top+'px'}
+function shopHTML(){let h=`<h3>🛒 裝飾商店</h3><p class="cost" style="margin:0 0 6px">💰${S.gold} 🪵${S.wood} 🪨${S.stone}・買了會放進倉庫，按「🎨 裝飾」擺出來。美觀度每 10 點，下地城金幣多 1%（最多 30%）。</p><div class="items">`;
   for(const [k,d] of Object.entries(DECO)){const own=(S.isle.inv[k]||0)+S.isle.obj.filter(o=>o.k===k).length;
     h+=`<div class="it" style="--rc:${d.trophy?'#FF9020':'#B8B8B8'}"><b>${d.ic} ${d.n}</b><br><span class="cost">美觀 +${d.b}・${d.s[0]}×${d.s[1]}・有 ${own}</span><br>`;
     h+=d.trophy?`<span class="cost">🏆 ${d.trophy}拿到</span>`:`<div class="row"><span class="cost">${[['💰','gold'],['🪵','wood'],['🪨','stone']].filter(([,k])=>d.c[k]).map(([ic,k])=>`<span class="${S[k]<d.c[k]?'no':''}">${ic}${d.c[k]}</span>`).join(' ')}</span><span class="sp"></span><button data-buy="${k}" ${afford(fullC(d.c))?'':'disabled'}>買</button></div>`;h+='</div>'}
@@ -362,19 +397,7 @@ function renderTop(){$('res').innerHTML=`<span>💰${S.gold}</span><span>🪵${S
   $('herobox').innerHTML=`<span class="lv">Lv ${S.lv}</span><span>⚔️${s.atk} ❤️${s.max} 🛡️${s.def}</span><div class="bar" title="經驗"><b style="width:${S.xp/need(S.lv)*100}%;--c:#3A98FF"></b></div><span>⚡${S.stam}/${STAM_MAX}</span>${nx}`;
   const qd=S.q.some(q=>!q.c&&q.p>=QP[q.id].g)||(!S.qAll&&S.q.length&&S.q.every(q=>q.c)),yd=yardStore(),yf=yd.w>=6*S.b.yard.lv*3;
   [['isle',yf],['quest',qd]].forEach(([k,on])=>{const bt=document.querySelector(`[data-tab="${k}"]`);let i=bt.querySelector('i');if(on&&!i){i=document.createElement('i');bt.appendChild(i)}if(!on&&i)i.remove()})}
-function renderIsle(){renderIsleBar();const bz=busy();let h='';const L=S.isle.land;
-  h+=`<div class="box"><h3>🗺️ 島嶼土地 <span class="lv">Lv ${L+1}/${LAND.length}</span></h3><div>${L+1<LAND.length?'開拓後島會變大，可以蓋更多、擺更多裝飾。':'整座島都開拓完了！'}</div>${L+1<LAND.length?`<div class="row" style="margin-top:6px"><span class="cost">${costHTML(LANDC[L+1])}</span><span class="sp"></span><button class="y" data-act="land" ${afford(LANDC[L+1])?'':'disabled'}>開拓</button></div>`:''}</div>`;
-  for(const id of BORDER){const d=BD[id],b=S.b[id],l=b.lv,mx=l>=d.max,c=mx?null:upCost(id,l),up=b.until>now();
-    h+=`<div class="box" id="bc-${id}"><h3>${d.ic} ${d.nm} <span class="lv">Lv ${l}</span></h3>
-    <div>${l?d.eff(l):'還沒蓋，蓋好就能用'}</div>${mx?'':`<div class="cost">下一級：${d.eff(l+1)}</div>`}`;
-    if(up){const left=b.until-now(),gem=Math.ceil(left/600000);h+=`<div class="row" style="margin-top:6px"><span>🔨 施工中，剩 <b data-until="${b.until}"></b></span><span class="sp"></span><button class="p" data-act="rush" data-id="${id}">💎${gem} 馬上完成</button></div>`}
-    else if(!mx)h+=`<div class="row" style="margin-top:6px"><span class="cost">${costHTML(c)}・⏱️${fmtT(UP_T[l]*1000)}</span><span class="sp"></span><button class="y" data-act="up" data-id="${id}" ${!afford(c)||bz?'disabled':''}>${l?'升級':'建造'}</button></div>${bz&&bz!==id?'<div class="cost">工人正在蓋別的設施，等一下再來。</div>':''}`;
-    else h+=`<div class="cost">已經是最高等級了！</div>`;
-    if(id==='yard'){const st=yardStore();h+=`<div class="row" style="margin-top:6px"><span>倉庫：🪵${st.w} 🪨${st.s}</span><span class="sp"></span><button class="g" data-act="harvest" ${st.w+st.s<1?'disabled':''}>收成</button></div>`}
-    if(id==='forge'&&!up){const t=l,fc=forgeCost(t);h+=`<div class="row" style="margin-top:6px;border-top:2px dashed #E0D4BC;padding-top:6px"><span class="cost">打造 ${t} 階：${costHTML(fc)}</span><span class="sp"></span><button class="b" data-act="forge" data-k="w" ${afford(fc)?'':'disabled'}>⚔️ 武器</button><button class="b" data-act="forge" data-k="a" ${afford(fc)?'':'disabled'}>🛡️ 防具</button></div>`}
-    h+='</div>'}
-  h+=`<div class="box" style="background:#EAF6FF"><h3>🏰 公會（下一版開放）</h3>之後可以和朋友組公會，大家一起蓋同一座島、週末一起守島打怪物大軍、合力打世界王。現在先把自己的島蓋起來吧！</div>`;
-  $('bcards').innerHTML=h;tickTimers()}
+function renderIsle(){renderFab();renderIsleBar();renderPop()}
 function renderDun(){const mf=TOWER_F[S.b.tower.lv];S.sel=clamp(S.sel,1,Math.min(mf,S.best+1));let h=`<div class="box"><h3>⚔️ 選一層地城</h3><div class="floors">`;
   for(let f=1;f<=10;f++){const lockT=f>mf,lockC=f>S.best+1,boss=f===5||f===10;
     h+=`<button class="${f===S.sel?'on':''} ${f<=S.best?'done':''}" data-act="sel" data-f="${f}" ${lockT||lockC?'disabled':''}>${lockT?'🔒':boss?'👑':f<=S.best?'✔':f}<small>${lockT?'塔 Lv'+TOWER_F.findIndex(x=>x>=f):'第 '+f+' 層'}</small></button>`}
@@ -398,6 +421,7 @@ function renderQuest(){let h=`<div class="box"><h3>📜 今日任務 <span class
   const all=S.q.length&&S.q.every(q=>q.c);
   h+=`<div class="row" style="margin-top:8px"><span>三個都完成：🎁 大寶箱</span><span class="sp"></span><button class="y" data-act="qall" ${all&&!S.qAll?'':'disabled'}>${S.qAll?'今天已領':'開寶箱'}</button></div></div>`;
   h+=`<div class="box"><h3>📅 連續登入 <span class="lv">${S.streak} 天</span></h3><div class="row" style="gap:4px">${[1,2,3,4,5,6,7].map(d=>{const cur=((S.streak-1)%7)+1;return `<span style="flex:1;text-align:center;border:2px solid var(--line);border-radius:4px;padding:2px 0;background:${d<=cur?'#FFD23F':'#fff'};font-size:12px;font-weight:900">${d}<br>${d===7?'💎5':'💰'+d*50}</span>`}).join('')}</div><p class="cost" style="margin:4px 0 0">每天上線一次就會拿到，第 7 天最多。</p></div>`;
+  h+=`<div class="box" style="background:#EAF6FF"><h3>🏰 公會（下一版開放）</h3>之後可以和朋友組公會，一起蓋島、週末守島打怪物大軍、合力打世界王。</div>`;
   h+=`<div class="box"><h3>🏆 紀錄</h3>最深到第 <b>${S.best}</b> 層・總共打倒 <b>${S.kills}</b> 隻怪物</div>`;
   $('t-quest').innerHTML=h}
 function renderAll(){newDay();renderTop();({isle:renderIsle,dun:renderDun,gear:renderGear,quest:renderQuest})[tab]();
@@ -416,11 +440,14 @@ document.querySelector('#menu').addEventListener('click',e=>{const b=e.target.cl
   if(a==='forge'){const t=S.b.forge.lv,c=forgeCost(t);if(!afford(c))return;pay(c);const it=mkItem(b.dataset.k,t,rollR(t*4),Math.random()<.03);gain(it);qAdd('forge');
     modal(`<h3>🔨 打造完成！</h3>${itemHTML(it)}<div class="row" style="justify-content:flex-end;margin-top:8px"><button class="g" data-close>好</button></div>`)}
   if(a==='sel')S.sel=+b.dataset.f;
-  if(a==='zoom'){zoom=zoom===1?2:1;cam.x+=(zoom===2?-1:1)*IVW/2;cam.y+=(zoom===2?-1:1)*IVH/2;clampCam();renderIsleBar();return}
-  if(a==='edit'){ED.on=!ED.on;ED.tool=null;ED.sel=null;if(ED.on&&zoom!==1){zoom=1;cam.x+=IVW/2;cam.y+=IVH/2}renderIsleBar();if(ED.on)isl.scrollIntoView({behavior:'smooth',block:'start'});return}
+  if(a==='zoom'){setZoom(zoom===1?ZO:1);closePop();renderFab();return}
+  if(a==='pclose'){closePop();return}
+  if(a==='landpop'){openPop('land');return}
+  if(a==='gotoDun'){closePop();tab='dun';renderAll();window.scrollTo({top:0});return}
+  if(a==='edit'){ED.on=!ED.on;ED.tool=null;ED.sel=null;closePop();if(ED.on&&zoom!==1)setZoom(1);renderIsleBar();renderFab();return}
   if(a==='tool'){const k=b.dataset.k;ED.tool=ED.tool===k?null:k;ED.sel=null;renderIsleBar();return}
   if(a==='shop'){modal(shopHTML());return}
-  if(a==='land'){const L=S.isle.land,c=LANDC[L+1];if(!c||!afford(c))return;pay(c);S.isle.land++;toast('🗺️ 島變大了！');zoom=2;cam.x=0;cam.y=0}
+  if(a==='land'){const L=S.isle.land,c=LANDC[L+1];if(!c||!afford(c))return;pay(c);S.isle.land++;toast('🗺️ 島變大了！');closePop();setZoom(ZO)}
   if(a==='go'){startBattle(S.sel);return}
   if(a==='refill'&&S.gem>=5){S.gem-=5;S.stam=STAM_MAX;S.stamT=now()}
   if(a==='eq'){const i=S.bag.findIndex(x=>x.id===id);if(i<0)return;const it=S.bag[i],old=S.eq[it.k];S.eq[it.k]=it;S.bag.splice(i,1);if(old)S.bag.push(old)}
@@ -561,7 +588,7 @@ document.addEventListener('visibilitychange',()=>{if(B)B.paused=document.hidden;
 /* ================= 試玩用 ================= */
 if(DEV){const d=$('devbox');d.hidden=false;d.innerHTML='<span>🧪 測試：</span><button data-dev="1">快轉 1 小時</button><button data-dev="24">快轉 1 天</button><button data-dev="r">重新開始</button>';
   d.addEventListener('click',e=>{const b=e.target.closest('[data-dev]');if(!b)return;if(b.dataset.dev==='r'){if(confirm('清掉存檔？')){localStorage.removeItem(KEY);location.reload()}return}S.skew+=(+b.dataset.dev)*3600000;timeTick();renderAll()})}
-window.__isle={setAtk:v=>ATK_M=v,place:(k,x,y)=>{if(canPlace(k,x,y)){S.isle.obj.push({k,x,y});return true}return false},get S(){return S},get B(){return B},startBattle,act,update,draw,renderAll,timeTick,set S(v){S=v}};
+window.__isle={bpos:k=>{const o=S.isle.obj.find(o=>o.k===k),a=bldArt(o),r=isl.getBoundingClientRect(),sc=r.width/(IVW*zoom);return[r.left+(a.x+a.w/2-cam.x)*sc,r.top+(a.y+a.h/2-cam.y)*sc]},setAtk:v=>ATK_M=v,place:(k,x,y)=>{if(canPlace(k,x,y)){S.isle.obj.push({k,x,y});return true}return false},get S(){return S},get B(){return B},startBattle,act,update,draw,renderAll,timeTick,set S(v){S=v}};
 
 load();renderAll();save();
 (function islLoop(){if(!B&&tab==='isle'&&!document.hidden)drawIsle(performance.now()/1000);requestAnimationFrame(islLoop)})();
