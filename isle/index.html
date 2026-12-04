@@ -89,7 +89,8 @@ canvas.scene{display:block;width:100%;aspect-ratio:16/10;image-rendering:pixelat
       <button data-tab="quest">📜 任務</button>
     </div>
     <section id="t-isle" class="cards">
-      <canvas class="scene" id="isl"></canvas>
+      <canvas class="scene" id="isl" style="aspect-ratio:4/3;touch-action:none"></canvas>
+      <div class="box" id="islbar"></div>
       <div id="bcards" class="cards"></div>
     </section>
     <section id="t-dun" class="cards" hidden></section>
@@ -145,7 +146,7 @@ function istat(it){return it.k==='w'?`攻擊 +${it.atk}`:`生命 +${it.hp}・防
 function fresh(){const t=Date.now();return{gold:150,wood:40,stone:40,gem:5,lv:1,xp:0,stam:10,stamT:t,best:0,sel:1,
   b:{forge:{lv:1,until:0},train:{lv:0,until:0},tower:{lv:1,until:0},yard:{lv:1,until:0,last:t}},
   eq:{w:mkItem('w',1,0),a:mkItem('a',1,0)},bag:[],day:'',q:[],streak:0,skew:0,kills:0}}
-function load(){try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){S=null}if(!S||!S.b)S=fresh()}
+function load(){try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){S=null}if(!S||!S.b)S=fresh();islInit()}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 
 /* ================= 島上設施 ================= */
@@ -230,19 +231,81 @@ function bladeLine(c,x,y,ang,len,col){const dx=Math.cos(ang),dy=Math.sin(ang);
   for(let i=0;i<len;i++){c.fillStyle=i<2?'#6B4A2E':i===2?'#FFD23F':(i===len-1?shade(col,1.3):col);c.fillRect(Math.round(x+dx*i*1.6),Math.round(y+dy*i*1.6),2,2)}}
 
 /* ================= 島嶼畫面 ================= */
-const isl=$('isl'),ic=setupCv(isl);
-const BPOS={tower:{x:74,y:12,w:16,h:30},forge:{x:30,y:30,w:28,h:22},train:{x:104,y:30,w:30,h:22},yard:{x:50,y:58,w:30,h:18}};
-function drawIsle(t){const c=ic;c.fillStyle='#3A8AD8';c.fillRect(0,0,W,H);
-  c.fillStyle='#5AA6EA';for(let i=0;i<22;i++){const x=(i*37+t*6)%(W+20)-10,y=(i*23)%H;c.fillRect(Math.round(x),y,6,1)}
-  const g=G(W,H);ge(g,80,56,72,38,'#F0D890');ge(g,80,53,64,32,'#6CC04A');ge(g,80,50,56,26,'#7ACF55');
-  if(!drawIsle.base)drawIsle.base=toC(g);c.drawImage(drawIsle.base,0,0);
-  c.fillStyle='#8A5A2A';c.fillRect(134,62,16,3);c.fillRect(136,65,2,4);c.fillRect(146,65,2,4);
-  c.fillStyle='#C8A070';c.fillRect(142,58+Math.round(Math.sin(t*2)),9,3);c.fillStyle='#fff';c.fillRect(146,51+Math.round(Math.sin(t*2)),1,7);c.fillRect(147,52+Math.round(Math.sin(t*2)),3,4);
-  [[22,48],[138,40],[100,70],[28,62],[120,22]].forEach(([x,y])=>{c.fillStyle='#6B4A2E';c.fillRect(x,y,2,4);c.fillStyle='#3A8A2A';c.fillRect(x-3,y-6,8,6);c.fillStyle='#4FA83A';c.fillRect(x-2,y-7,6,3)});
-  for(const id of BORDER)drawBld(c,id,t);
-  const hs=spr('h'+(S.eq.a?S.eq.a.r:0)+'0',()=>heroG(S.eq.a?S.eq.a.r:0,0));blit(c,hs,86,62+(Math.floor(t*2)%2),false,false,1.4);
-  c.fillStyle='rgba(30,26,26,.55)';c.fillRect(0,H-9,W,9);txt(c,`點點島・戰力 ${power()}`,W/2,H-4.5,'#FFD23F',6)}
-function drawBld(c,id,t){const p=BPOS[id],b=S.b[id],l=b.lv,x=p.x,y=p.y;const up=b.until>now();
+const IVW=160,IVH=120,T=8,MW=44,MH=32,ICX=22,ICY=16;
+const isl=$('isl');isl.width=IVW*SC;isl.height=IVH*SC;const ic=isl.getContext('2d');ic.imageSmoothingEnabled=false;
+const BPOS={tower:{w:16,h:30},forge:{w:28,h:22},train:{w:30,h:22},yard:{w:30,h:18}};
+const FOOT={tower:[2,2],forge:[4,2],train:[4,2],yard:[4,2]};
+const LAND=[{rx:9,ry:7},{rx:12,ry:9},{rx:15,ry:11},{rx:18,ry:13},{rx:20.5,ry:14.6}];
+const LANDC=[null,{gold:300,wood:120,stone:120},{gold:700,wood:280,stone:280},{gold:1400,wood:550,stone:550},{gold:2600,wood:950,stone:950}];
+const DECO={
+  flower:{n:'花圃',ic:'🌸',c:{gold:20},b:2,s:[1,1]},tree:{n:'大樹',ic:'🌳',c:{wood:10},b:2,s:[1,1]},pine:{n:'松樹',ic:'🌲',c:{wood:15},b:3,s:[1,1]},
+  path:{n:'石板路',ic:'⬜',c:{stone:4},b:1,s:[1,1],flat:1},fence:{n:'木柵欄',ic:'🪵',c:{wood:4},b:1,s:[1,1]},pumpkin:{n:'南瓜',ic:'🎃',c:{gold:15},b:2,s:[1,1]},
+  rock:{n:'大石頭',ic:'🪨',c:{stone:8},b:1,s:[1,1]},lamp:{n:'路燈',ic:'🏮',c:{gold:30,stone:5},b:3,s:[1,1]},bench:{n:'長椅',ic:'🪑',c:{wood:12},b:2,s:[1,1]},
+  flag:{n:'旗桿',ic:'🚩',c:{gold:40},b:4,s:[1,1]},well:{n:'水井',ic:'🪣',c:{stone:30},b:6,s:[2,2]},tent:{n:'帳篷',ic:'⛺',c:{gold:60,wood:30},b:6,s:[2,2]},
+  fountain:{n:'噴水池',ic:'⛲',c:{gold:150,stone:60},b:12,s:[2,2]},windmill:{n:'風車',ic:'🌬️',c:{gold:220,wood:80,stone:40},b:18,s:[2,2]},
+  statue:{n:'巨菇王雕像',ic:'🍄',b:15,s:[2,2],trophy:'第一次打倒巨菇王'},skull:{n:'熔岩龍骨',ic:'🦴',b:25,s:[3,2],trophy:'第一次打倒熔岩龍'}};
+const fullC=c=>Object.assign({gold:0,wood:0,stone:0},c);
+const TITLES=[[0,'荒島'],[20,'小營地'],[50,'小村莊'],[100,'漁村'],[180,'小鎮'],[300,'城鎮'],[500,'島嶼王國']];
+function islInit(){if(S.isle)return;S.isle={land:0,inv:{flower:3,tree:2,path:6,fence:4},obj:[
+  {k:'tower',x:21,y:10},{k:'forge',x:15,y:13},{k:'train',x:25,y:13},{k:'yard',x:17,y:19},
+  {k:'tree',x:14,y:11},{k:'tree',x:30,y:16},{k:'pine',x:28,y:10},{k:'flower',x:21,y:13},{k:'flower',x:22,y:13},{k:'path',x:21,y:12},{k:'path',x:22,y:12},{k:'rock',x:26,y:20}]}}
+function landAt(x,y,L){const r=LAND[L],dx=x+.5-ICX,dy=y+.5-ICY,a=Math.atan2(dy,dx),m=1+.09*Math.sin(3*a+1.3)+.06*Math.sin(5*a+.4)+.04*Math.sin(7*a+2.2);
+  const q=Math.sqrt((dx/(r.rx*m))**2+(dy/(r.ry*m))**2);return q>1?0:q>1-1.3/r.ry?1:2}
+const beauty=()=>S.isle.obj.reduce((a,o)=>a+(DECO[o.k]?DECO[o.k].b:0),0);
+const goldBonus=()=>Math.min(30,Math.floor(beauty()/10));
+const islTitle=()=>{const b=beauty();let t=TITLES[0][1];for(const [v,n] of TITLES)if(b>=v)t=n;return t};
+const fsz=k=>FOOT[k]||DECO[k].s;
+let terr=null,terrL=-1;
+function terrain(){if(terrL===S.isle.land)return terr;terrL=S.isle.land;const g=G(MW*T,MH*T);
+  for(let y=0;y<MH;y++)for(let x=0;x<MW;x++){const l=landAt(x,y,S.isle.land);if(!l)continue;const base=l===1?'#F0D890':((x+y)%2?'#74C850':'#6CC04A');gr(g,x*T,y*T,T,T,base);
+    if(l===2&&(x*7+y*13)%5===0){gs(g,x*T+2,y*T+3,'#5AA83E');gs(g,x*T+3,y*T+2,'#5AA83E')}if(l===1&&(x*3+y*5)%7===0)gs(g,x*T+4,y*T+4,'#D8C078')}
+  for(let y=0;y<MH;y++)for(let x=0;x<MW;x++){if(landAt(x,y,S.isle.land)&&!landAt(x,y+1,S.isle.land))gr(g,x*T,(y+1)*T,T,2,'#B89858')}
+  terr=toC(g);return terr}
+function occ(skip){const o=new Map();for(const ob of S.isle.obj){if(ob===skip)continue;const [w,h]=fsz(ob.k);for(let j=0;j<h;j++)for(let i=0;i<w;i++)o.set((ob.x+i)+','+(ob.y+j),ob)}return o}
+function canPlace(k,x,y,skip){const [w,h]=fsz(k),o=occ(skip);for(let j=0;j<h;j++)for(let i=0;i<w;i++){if(!landAt(x+i,y+j,S.isle.land)||o.has((x+i)+','+(y+j)))return false}return true}
+const objAt=(x,y)=>occ().get(x+','+y);
+function drawDeco(c,k,x,y,t){const R=(a,b,w,h,col)=>{c.fillStyle=col;c.fillRect(Math.round(x+a),Math.round(y+b),w,h)};
+  switch(k){
+  case'path':R(0,0,8,8,'#B8B0A0');R(1,1,3,3,'#D0C8B8');R(5,4,2,3,'#D0C8B8');R(1,5,3,2,'#A8A090');break;
+  case'flower':R(1,5,6,3,'#7A5030');[[1,3,'#FF5A7A'],[3,2,'#FFD23F'],[5,3,'#FF8FD0'],[2,5,'#FF5A7A'],[5,5,'#FFFFFF']].forEach(([a,b,col])=>{R(a,b+1,1,2,'#3A8A2A');R(a,b,2,1,col)});break;
+  case'tree':R(3,3,2,5,'#6B4A2E');R(-1,-6,10,8,'#3A8A2A');R(0,-7,8,3,'#4FA83A');R(1,-5,2,2,'#6CC84A');break;
+  case'pine':R(3,5,2,3,'#6B4A2E');for(let i=0;i<4;i++)R(i,-6+i*3,8-i*2,3,i%2?'#2A6A3A':'#2F7A44');R(3,-9,2,3,'#2F7A44');break;
+  case'fence':R(0,3,8,1,'#A07040');R(0,6,8,1,'#A07040');R(1,1,1,7,'#8A5A2A');R(6,1,1,7,'#8A5A2A');break;
+  case'pumpkin':R(1,3,6,5,'#F08020');R(2,3,1,5,'#D06010');R(5,3,1,5,'#D06010');R(3,1,2,2,'#3A8A2A');break;
+  case'rock':R(1,3,6,5,'#8A8A98');R(2,2,4,2,'#A0A0B0');R(2,3,2,1,'#C0C0CC');break;
+  case'lamp':R(3,-6,2,14,'#3A3A48');R(1,-9,6,4,'#3A3A48');R(2,-8,4,2,(Math.floor(t*2)%5)?'#FFE070':'#FFF0A0');c.fillStyle='rgba(255,230,120,.18)';c.fillRect(x-3,y-12,14,10);break;
+  case'bench':R(0,3,8,2,'#A07040');R(0,1,8,1,'#8A5A2A');R(1,5,1,3,'#5A3A1A');R(6,5,1,3,'#5A3A1A');break;
+  case'flag':{R(1,-10,1,18,'#5A4A3A');const w=Math.floor(t*4)%2;R(2,-10+w,6,4,'#3A98FF');R(2,-10+w,6,1,'#FFFFFF');R(4,-8+w,2,1,'#FFD23F');break}
+  case'well':R(1,6,14,9,'#8A8A98');R(3,8,10,5,'#3A6AB8');R(1,6,14,2,'#A0A0B0');R(2,-2,1,9,'#6B4A2E');R(13,-2,1,9,'#6B4A2E');R(0,-4,16,3,'#C04030');R(7,1,2,4,'#8A5A2A');break;
+  case'tent':for(let i=0;i<8;i++){R(8-i-1,2+i,2+i*2,1,i%2?'#E04040':'#FFFFFF')}R(6,10,4,6,'#5A2A1A');R(0,15,16,1,'#8A5A2A');break;
+  case'fountain':R(0,7,16,9,'#9A9AA8');R(1,8,14,6,'#4A9AE8');R(0,7,16,1,'#C0C0CC');R(7,0,2,9,'#C0C0CC');R(5,0,6,2,'#B0B0BC');
+    for(let i=0;i<4;i++){const k2=(t*1.2+i/4)%1;c.fillStyle='#BFE6FF';c.fillRect(Math.round(x+8+(i%2?1:-1)*k2*6),Math.round(y+1-Math.sin(k2*Math.PI)*5+k2*6),1,1)}break;
+  case'windmill':{R(4,-6,8,22,'#E8D8B8');R(4,-6,2,22,'#F8ECD0');R(3,-8,10,3,'#C04030');R(7,10,3,6,'#6B4A2E');const a=t*1.5;
+    for(let i=0;i<4;i++){const an=a+i*Math.PI/2;for(let j=1;j<10;j++){c.fillStyle=j>3?'#FFFFFF':'#8A5A2A';c.fillRect(Math.round(x+8+Math.cos(an)*j),Math.round(y-2+Math.sin(an)*j),j>3?2:1,j>3?2:1)}}break}
+  case'statue':R(1,10,14,6,'#9A9AA8');R(1,10,14,1,'#C0C0CC');{const s=spr('shroom',ES.shroom);c.globalAlpha=.95;blit(c,s,x+1,y-4,false,false,.47);c.globalAlpha=1}R(5,14,6,1,'#FFD23F');break;
+  case'skull':R(0,12,24,4,'#7A6A58');R(1,5,8,7,'#F0E8D8');R(2,7,2,2,'#1E1A1A');R(6,7,2,2,'#1E1A1A');R(0,10,4,2,'#F0E8D8');for(let i=0;i<5;i++){R(10+i*3,4,1,8,'#E8E0D0');R(10+i*3,4,3,1,'#E8E0D0')}R(2,1,2,4,'#F0DCB0');break}}
+function bldArt(o){const p=BPOS[o.k],[fw,fh]=FOOT[o.k];return{x:o.x*T+(fw*T-p.w)/2,y:(o.y+fh)*T-p.h,w:p.w,h:p.h}}
+let cam={x:ICX*T-IVW/2,y:ICY*T-IVH/2},zoom=1,ED={on:false,tool:null,sel:null};
+const HW={x:ICX*T,y:(ICY+2)*T,tx:ICX*T,ty:(ICY+2)*T,w:0};let islLast=0;
+function clampCam(){const vw=IVW*zoom,vh=IVH*zoom;cam.x=clamp(cam.x,0,Math.max(0,MW*T-vw));cam.y=clamp(cam.y,0,Math.max(0,MH*T-vh))}
+function drawIsle(t){const c=ic,dt=Math.min(.1,t-islLast||0);islLast=t;clampCam();c.setTransform(SC/zoom,0,0,SC/zoom,-cam.x*SC/zoom,-cam.y*SC/zoom);
+  c.fillStyle='#3A8AD8';c.fillRect(cam.x-2,cam.y-2,IVW*zoom+4,IVH*zoom+4);
+  c.fillStyle='#5AA6EA';for(let i=0;i<60;i++){const x=((i*53+t*6)%(MW*T+20))-10,y=(i*37)%(MH*T);c.fillRect(Math.round(x),y,6,1)}
+  c.drawImage(terrain(),0,0);
+  if(ED.on){c.fillStyle='rgba(255,255,255,.16)';for(let y=0;y<MH;y++)for(let x=0;x<MW;x++)if(landAt(x,y,S.isle.land)){c.fillRect(x*T,y*T,T,1);c.fillRect(x*T,y*T,1,T)}}
+  const L=S.isle.land,dock=[ICX+LAND[L].rx-1,ICY+2];c.fillStyle='#8A5A2A';c.fillRect(dock[0]*T,dock[1]*T,24,3);c.fillRect(dock[0]*T+20,dock[1]*T+3,2,4);
+  c.fillStyle='#C8A070';c.fillRect(dock[0]*T+22,dock[1]*T-4+Math.round(Math.sin(t*2)),10,3);c.fillStyle='#fff';c.fillRect(dock[0]*T+26,dock[1]*T-11+Math.round(Math.sin(t*2)),1,7);c.fillRect(dock[0]*T+27,dock[1]*T-10+Math.round(Math.sin(t*2)),3,4);
+  for(const o of S.isle.obj)if(DECO[o.k]&&DECO[o.k].flat)drawDeco(c,o.k,o.x*T,o.y*T,t);
+  // 英雄散步
+  if(Math.hypot(HW.tx-HW.x,HW.ty-HW.y)<1){HW.w-=dt;if(HW.w<=0){for(let k=0;k<20;k++){const x=ri(0,MW-1),y=ri(0,MH-1);if(landAt(x,y,L)&&!objAt(x,y)){HW.tx=x*T;HW.ty=y*T;break}}HW.w=rnd(1,4)}}
+  else{const d=Math.hypot(HW.tx-HW.x,HW.ty-HW.y),s=Math.min(d,14*dt);HW.x+=(HW.tx-HW.x)/d*s;HW.y+=(HW.ty-HW.y)/d*s}
+  const list=S.isle.obj.filter(o=>!(DECO[o.k]&&DECO[o.k].flat)).map(o=>({o,z:(o.y+fsz(o.k)[1])*T}));list.push({hero:1,z:HW.y+8});list.sort((a,b)=>a.z-b.z);
+  for(const it of list){if(it.hero){const ar=S.eq.a?S.eq.a.r:0,mv=Math.hypot(HW.tx-HW.x,HW.ty-HW.y)>1,fr=mv?Math.floor(t*6)%2:0,hs=spr('h'+ar+fr,()=>heroG(ar,fr));blit(c,hs,HW.x-1,HW.y-12,false,HW.tx<HW.x,.7);continue}
+    const o=it.o;if(FOOT[o.k]){const a=bldArt(o);drawBld(c,o.k,t,a.x,a.y,zoom===1)}else drawDeco(c,o.k,o.x*T,o.y*T,t);
+    if(ED.sel===o){const [w,h]=fsz(o.k);c.strokeStyle=Math.floor(t*4)%2?'#FFD23F':'#FFFFFF';c.lineWidth=1;c.strokeRect(o.x*T+.5,o.y*T+.5,w*T-1,h*T-1)}}
+  c.setTransform(SC,0,0,SC,0,0);c.fillStyle='rgba(30,26,26,.55)';c.fillRect(0,IVH-9,IVW,9);
+  txt(c,ED.on?(ED.tool==='move'?(ED.sel?'點一個空地放下':'點要移動的東西'):ED.tool==='del'?'點要收起來的裝飾':ED.tool?`點空地放 ${DECO[ED.tool].n}`:'選下面的工具或裝飾'):`${islTitle()}・美觀 ${beauty()}・戰力 ${power()}`,IVW/2,IVH-4.5,'#FFD23F',6)}
+function drawBld(c,id,t,x,y,label){const p=BPOS[id],b=S.b[id],l=b.lv;const up=b.until>now();
   if(id==='tower'&&l>0){const h=16+l*4,ty=y+p.h-h;c.fillStyle='#8A8A98';c.fillRect(x+3,ty,10,h);c.fillStyle='#A8A8B8';c.fillRect(x+3,ty,3,h);
     c.fillStyle='#6A6A78';for(let i=0;i<4;i++)c.fillRect(x+1+i*4,ty-3,3,3);c.fillStyle='#1E1A1A';c.fillRect(x+7,ty+5,2,3);c.fillRect(x+7,y+p.h-5,3,5);
     c.fillStyle='#6B4A2E';c.fillRect(x+8,ty-11,1,8);c.fillStyle='#E04040';c.fillRect(x+9,ty-11+(Math.floor(t*4)%2),5,3)}
@@ -259,9 +322,38 @@ function drawBld(c,id,t){const p=BPOS[id],b=S.b[id],l=b.lv,x=p.x,y=p.y;const up=
     c.fillStyle='#A07050';c.fillRect(x+12,y+2,6,8);c.fillStyle='#C04030';c.fillRect(x+11,y,8,3)}
   if(up){c.fillStyle='#C8A060';for(let i=0;i<p.w;i+=4)c.fillRect(x+i,y+2,1,p.h-2);c.fillRect(x,y+6,p.w,1);c.fillRect(x,y+p.h-6,p.w,1);
     txt(c,'🔨',x+p.w/2,y+p.h/2+Math.sin(t*8),'#fff',8)}
-  txt(c,`${BD[id].nm}${l?' '+l:''}`,x+p.w/2,y+p.h+4,'#fff',5)}
-isl.addEventListener('click',e=>{const r=isl.getBoundingClientRect(),mx=(e.clientX-r.left)/r.width*W,my=(e.clientY-r.top)/r.height*H;
-  for(const id of BORDER){const p=BPOS[id];if(mx>=p.x-3&&mx<=p.x+p.w+3&&my>=p.y-6&&my<=p.y+p.h+8){const el=$('bc-'+id);if(el){el.scrollIntoView({behavior:'smooth',block:'center'});el.animate([{transform:'scale(1.03)'},{transform:'none'}],{duration:400})}}}});
+  if(label)txt(c,`${BD[id].nm}${l?' '+l:''}`,x+p.w/2,y+p.h+4,'#fff',5)}
+let pd=null;
+isl.addEventListener('pointerdown',e=>{pd={x:e.clientX,y:e.clientY,cx:cam.x,cy:cam.y,drag:false};isl.setPointerCapture(e.pointerId)});
+isl.addEventListener('pointermove',e=>{if(!pd)return;const dx=e.clientX-pd.x,dy=e.clientY-pd.y;if(!pd.drag&&Math.hypot(dx,dy)>6)pd.drag=true;
+  if(pd.drag){const k=IVW*zoom/isl.getBoundingClientRect().width;cam.x=pd.cx-dx*k;cam.y=pd.cy-dy*k;clampCam()}});
+isl.addEventListener('pointerup',e=>{if(!pd)return;const was=pd.drag;pd=null;if(was)return;const r=isl.getBoundingClientRect();
+  const wx=cam.x+(e.clientX-r.left)/r.width*IVW*zoom,wy=cam.y+(e.clientY-r.top)/r.height*IVH*zoom;islTap(wx,wy)});
+isl.addEventListener('pointercancel',()=>pd=null);
+function islTap(wx,wy){const tx=Math.floor(wx/T),ty=Math.floor(wy/T);
+  if(!ED.on){for(const o of S.isle.obj){if(!FOOT[o.k])continue;const a=bldArt(o);if(wx>=a.x-2&&wx<=a.x+a.w+2&&wy>=a.y-4&&wy<=a.y+a.h+6){const el=$('bc-'+o.k);if(el){el.scrollIntoView({behavior:'smooth',block:'center'});el.animate([{transform:'scale(1.03)'},{transform:'none'}],{duration:400})}}}return}
+  const o=objAt(tx,ty);
+  if(ED.tool==='del'){if(!o)return;if(FOOT[o.k]){toast('設施不能收起來，可以用「移動」換位置');return}S.isle.obj.splice(S.isle.obj.indexOf(o),1);S.isle.inv[o.k]=(S.isle.inv[o.k]||0)+1}
+  else if(ED.tool==='move'){if(!ED.sel){if(o)ED.sel=o;return}const sel=ED.sel;if(o===sel){ED.sel=null;return}
+    if(canPlace(sel.k,tx,ty,sel)){sel.x=tx;sel.y=ty;ED.sel=null}else if(o){ED.sel=o;return}else{toast('那裡放不下');return}}
+  else if(ED.tool){const k=ED.tool;if(!(S.isle.inv[k]>0)){toast('沒有了，去商店買');return}if(!canPlace(k,tx,ty)){toast('那裡放不下');return}
+    S.isle.obj.push({k,x:tx,y:ty});S.isle.inv[k]--;if(!S.isle.inv[k]){ED.tool=null}}
+  else return;
+  save();renderIsleBar()}
+function renderIsleBar(){const b=beauty(),gb=goldBonus(),nx=TITLES.find(([v])=>v>b);
+  let h=`<div class="row"><b>🏝️ ${islTitle()}</b><span class="cost">美觀度 ${b}${nx?`（${nx[0]} 升「${nx[1]}」）`:''}・下地城金幣 +${gb}%</span></div>
+  <div class="row" style="margin-top:6px"><button data-act="zoom">${zoom===1?'🔍 看全島':'🔍 放大'}</button><button class="${ED.on?'y':'g'}" data-act="edit">${ED.on?'✅ 完成裝飾':'🎨 裝飾島嶼'}</button><span class="sp"></span><button class="p" data-act="shop">🛒 商店</button></div>`;
+  if(ED.on){const inv=Object.entries(S.isle.inv).filter(([,n])=>n>0);
+    h+=`<div class="row" style="margin-top:8px;gap:6px"><button class="${ED.tool==='move'?'y':''}" data-act="tool" data-k="move">↔️ 移動</button><button class="${ED.tool==='del'?'y':''}" data-act="tool" data-k="del">📦 收起</button>
+    ${inv.map(([k,n])=>`<button class="${ED.tool===k?'y':''}" data-act="tool" data-k="${k}">${DECO[k].ic} ${DECO[k].n} ×${n}</button>`).join('')}</div>
+    ${inv.length?'':'<p class="cost" style="margin:6px 0 0">倉庫裡沒有裝飾了，去 🛒 商店買。</p>'}<p class="cost" style="margin:6px 0 0">手指拖曳可以移動畫面。收起來的裝飾會回到倉庫。</p>`}
+  $('islbar').innerHTML=h}
+function shopHTML(){let h=`<h3>🛒 裝飾商店</h3><p class="cost" style="margin:0 0 6px">💰${S.gold} 🪵${S.wood} 🪨${S.stone}・買了會放進倉庫，到「🎨 裝飾島嶼」擺出來。</p><div class="items">`;
+  for(const [k,d] of Object.entries(DECO)){const own=(S.isle.inv[k]||0)+S.isle.obj.filter(o=>o.k===k).length;
+    h+=`<div class="it" style="--rc:${d.trophy?'#FF9020':'#B8B8B8'}"><b>${d.ic} ${d.n}</b><br><span class="cost">美觀 +${d.b}・${d.s[0]}×${d.s[1]}・有 ${own}</span><br>`;
+    h+=d.trophy?`<span class="cost">🏆 ${d.trophy}拿到</span>`:`<div class="row"><span class="cost">${[['💰','gold'],['🪵','wood'],['🪨','stone']].filter(([,k])=>d.c[k]).map(([ic,k])=>`<span class="${S[k]<d.c[k]?'no':''}">${ic}${d.c[k]}</span>`).join(' ')}</span><span class="sp"></span><button data-buy="${k}" ${afford(fullC(d.c))?'':'disabled'}>買</button></div>`;h+='</div>'}
+  return h+`</div><div class="row" style="justify-content:flex-end;margin-top:8px"><button class="y" data-close>關閉</button></div>`}
+$('mod').addEventListener('click',e=>{const b=e.target.closest('[data-buy]');if(!b||b.disabled)return;const k=b.dataset.buy,c=fullC(DECO[k].c);if(!afford(c))return;pay(c);S.isle.inv[k]=(S.isle.inv[k]||0)+1;save();toast(`${DECO[k].ic} ${DECO[k].n} 放進倉庫了`);renderTop();$('modbox').innerHTML=shopHTML()});
 
 /* ================= 介面 ================= */
 let tab='isle';
@@ -270,7 +362,8 @@ function renderTop(){$('res').innerHTML=`<span>💰${S.gold}</span><span>🪵${S
   $('herobox').innerHTML=`<span class="lv">Lv ${S.lv}</span><span>⚔️${s.atk} ❤️${s.max} 🛡️${s.def}</span><div class="bar" title="經驗"><b style="width:${S.xp/need(S.lv)*100}%;--c:#3A98FF"></b></div><span>⚡${S.stam}/${STAM_MAX}</span>${nx}`;
   const qd=S.q.some(q=>!q.c&&q.p>=QP[q.id].g)||(!S.qAll&&S.q.length&&S.q.every(q=>q.c)),yd=yardStore(),yf=yd.w>=6*S.b.yard.lv*3;
   [['isle',yf],['quest',qd]].forEach(([k,on])=>{const bt=document.querySelector(`[data-tab="${k}"]`);let i=bt.querySelector('i');if(on&&!i){i=document.createElement('i');bt.appendChild(i)}if(!on&&i)i.remove()})}
-function renderIsle(){const bz=busy();let h='';
+function renderIsle(){renderIsleBar();const bz=busy();let h='';const L=S.isle.land;
+  h+=`<div class="box"><h3>🗺️ 島嶼土地 <span class="lv">Lv ${L+1}/${LAND.length}</span></h3><div>${L+1<LAND.length?'開拓後島會變大，可以蓋更多、擺更多裝飾。':'整座島都開拓完了！'}</div>${L+1<LAND.length?`<div class="row" style="margin-top:6px"><span class="cost">${costHTML(LANDC[L+1])}</span><span class="sp"></span><button class="y" data-act="land" ${afford(LANDC[L+1])?'':'disabled'}>開拓</button></div>`:''}</div>`;
   for(const id of BORDER){const d=BD[id],b=S.b[id],l=b.lv,mx=l>=d.max,c=mx?null:upCost(id,l),up=b.until>now();
     h+=`<div class="box" id="bc-${id}"><h3>${d.ic} ${d.nm} <span class="lv">Lv ${l}</span></h3>
     <div>${l?d.eff(l):'還沒蓋，蓋好就能用'}</div>${mx?'':`<div class="cost">下一級：${d.eff(l+1)}</div>`}`;
@@ -323,6 +416,11 @@ document.querySelector('#menu').addEventListener('click',e=>{const b=e.target.cl
   if(a==='forge'){const t=S.b.forge.lv,c=forgeCost(t);if(!afford(c))return;pay(c);const it=mkItem(b.dataset.k,t,rollR(t*4),Math.random()<.03);gain(it);qAdd('forge');
     modal(`<h3>🔨 打造完成！</h3>${itemHTML(it)}<div class="row" style="justify-content:flex-end;margin-top:8px"><button class="g" data-close>好</button></div>`)}
   if(a==='sel')S.sel=+b.dataset.f;
+  if(a==='zoom'){zoom=zoom===1?2:1;cam.x+=(zoom===2?-1:1)*IVW/2;cam.y+=(zoom===2?-1:1)*IVH/2;clampCam();renderIsleBar();return}
+  if(a==='edit'){ED.on=!ED.on;ED.tool=null;ED.sel=null;if(ED.on&&zoom!==1){zoom=1;cam.x+=IVW/2;cam.y+=IVH/2}renderIsleBar();if(ED.on)isl.scrollIntoView({behavior:'smooth',block:'start'});return}
+  if(a==='tool'){const k=b.dataset.k;ED.tool=ED.tool===k?null:k;ED.sel=null;renderIsleBar();return}
+  if(a==='shop'){modal(shopHTML());return}
+  if(a==='land'){const L=S.isle.land,c=LANDC[L+1];if(!c||!afford(c))return;pay(c);S.isle.land++;toast('🗺️ 島變大了！');zoom=2;cam.x=0;cam.y=0}
   if(a==='go'){startBattle(S.sel);return}
   if(a==='refill'&&S.gem>=5){S.gem-=5;S.stam=STAM_MAX;S.stamT=now()}
   if(a==='eq'){const i=S.bag.findIndex(x=>x.id===id);if(i<0)return;const it=S.bag[i],old=S.eq[it.k];S.eq[it.k]=it;S.bag.splice(i,1);if(old)S.bag.push(old)}
@@ -445,14 +543,15 @@ $('kRun').addEventListener('click',()=>{if(B&&B.ph==='fight'||B&&B.ph==='walk')e
 function endBattle(win,ran){const b=B;B=null;const L=b.loot,f=b.f;let first=false,gem=0;
   if(win){L.gold+=20*f;L.wood+=6+3*f;L.stone+=6+3*f;const boss=f===5||f===10;
     if(boss||Math.random()<.4){L.items.push(mkItem(Math.random()<.5?'w':'a',Math.ceil(f/2)+(f===10?1:0),rollR(boss?15:f),Math.random()<.02))}
-    if(f>S.best){first=true;S.best=f;gem=boss?5:1}qAdd('floor')}
+    if(f>S.best){first=true;S.best=f;gem=boss?5:1;if(boss){const k=f===5?'statue':'skull';S.isle.inv[k]=(S.isle.inv[k]||0)+1;b.trophy=k}}qAdd('floor')}
+  const gb=Math.round(L.gold*goldBonus()/100);L.gold+=gb;
   S.gold+=L.gold;S.wood+=L.wood;S.stone+=L.stone;S.gem+=gem;S.xp+=L.xp;let lvUp=0;while(S.xp>=need(S.lv)){S.xp-=need(S.lv);S.lv++;lvUp++}
   L.items.forEach(gain);save();
   $('battle').hidden=true;$('menu').hidden=false;
   const mf=TOWER_F[S.b.tower.lv];
   modal(`<h3>${win?'🎉 第 '+f+' 層過關！':ran?'🏃 撤退回島上':'💫 倒下了，被送回島上'}</h3>
    <p>${win?'開寶箱：':'撿到的東西都還在：'}💰${L.gold} 🪵${L.wood} 🪨${L.stone}${gem?` 💎${gem}`:''}・經驗 +${L.xp}</p>
-   ${lvUp?`<p><b style="color:#2F7BEA">⬆ 升到 Lv ${S.lv}！</b></p>`:''}${first&&f<10?`<p>${f+1<=mf?`第 ${f+1} 層開放了！`:`要去第 ${f+1} 層，先把 🗼 瞭望塔升級。`}</p>`:''}${first&&f===10?'<p><b>你打倒了熔岩龍，通關試玩版！</b></p>':''}
+   ${gb?`<p class="cost">🏝️ 島嶼美觀度加成：金幣 +${gb}</p>`:''}${b.trophy?`<p><b>🏆 拿到紀念裝飾「${DECO[b.trophy].ic} ${DECO[b.trophy].n}」，回島上擺出來吧！</b></p>`:''}${lvUp?`<p><b style="color:#2F7BEA">⬆ 升到 Lv ${S.lv}！</b></p>`:''}${first&&f<10?`<p>${f+1<=mf?`第 ${f+1} 層開放了！`:`要去第 ${f+1} 層，先把 🗼 瞭望塔升級。`}</p>`:''}${first&&f===10?'<p><b>你打倒了熔岩龍，通關試玩版！</b></p>':''}
    ${L.items.length?'<div class="items">'+L.items.map(it=>itemHTML(it)).join('')+'</div>':''}
    ${!win&&!ran?'<p class="cost">提示：回島上升級訓練場、到鐵匠鋪打造更好的裝備，或多練幾次格擋時機。</p>':''}
    <div class="row" style="justify-content:flex-end;margin-top:8px"><button class="y" data-close>回島上</button></div>`);
@@ -462,7 +561,7 @@ document.addEventListener('visibilitychange',()=>{if(B)B.paused=document.hidden;
 /* ================= 試玩用 ================= */
 if(DEV){const d=$('devbox');d.hidden=false;d.innerHTML='<span>🧪 測試：</span><button data-dev="1">快轉 1 小時</button><button data-dev="24">快轉 1 天</button><button data-dev="r">重新開始</button>';
   d.addEventListener('click',e=>{const b=e.target.closest('[data-dev]');if(!b)return;if(b.dataset.dev==='r'){if(confirm('清掉存檔？')){localStorage.removeItem(KEY);location.reload()}return}S.skew+=(+b.dataset.dev)*3600000;timeTick();renderAll()})}
-window.__isle={setAtk:v=>ATK_M=v,get S(){return S},get B(){return B},startBattle,act,update,draw,renderAll,timeTick,set S(v){S=v}};
+window.__isle={setAtk:v=>ATK_M=v,place:(k,x,y)=>{if(canPlace(k,x,y)){S.isle.obj.push({k,x,y});return true}return false},get S(){return S},get B(){return B},startBattle,act,update,draw,renderAll,timeTick,set S(v){S=v}};
 
 load();renderAll();save();
 (function islLoop(){if(!B&&tab==='isle'&&!document.hidden)drawIsle(performance.now()/1000);requestAnimationFrame(islLoop)})();
