@@ -79,7 +79,7 @@ img.ri{width:1.05em;height:1.05em;vertical-align:-.15em;image-rendering:pixelate
 .pop .x{margin-left:auto;padding:2px 8px;font-size:14px;box-shadow:0 2px 0 var(--line)}
 .pop .big{width:100%;font-size:17px;padding:10px 6px;margin-top:7px;display:flex;flex-direction:column;align-items:center;gap:2px}
 .pop .big small{font-size:12px;font-weight:700}
-.pop .two{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.pop .two{display:grid;grid-template-columns:1fr 1fr;gap:6px}.pop .three{display:grid;grid-template-columns:1fr 1fr 1fr;gap:5px}.pop .three button{padding:6px 2px;font-size:14px}.pop .three small{display:block;font-size:10px}
 .army{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
 .army{flex-direction:column;gap:5px}
 .srow{display:flex;align-items:center;gap:5px}
@@ -210,7 +210,7 @@ const WT={sw:{n:'劍',d:'揮砍前方一片',rgM:1,haM:1,cd:.6,dm:1,nm:WN,sk:{n:
   bw:{n:'弓',d:'自動射箭，射得遠、射得快，一次打一隻',rgM:5.5,haM:0,cd:.5,dm:.9,sk:{n:'多重射擊',ic:'🎯',cd:5,d:'同時射出 6 支箭，射向最近的 6 隻怪'},nm:['短弓','獵弓','鐵弓','長弓','秘銀弓','龍骨弓']}};
 const WIC={sw:'⚔️',sp:'🔱',ax:'🪓',st:'🔮',bw:'🏹'};const RNG=wt=>wt==='st'||wt==='bw';
 function mkItem(k,t,r,sh,wt){t=clamp(t,1,6);const m=RM[r]*(sh?1.2:1)*rnd(.92,1.08);const it={id:Date.now().toString(36)+(uid++)+ri(0,999),k,t,r,sh:!!sh};
-  if(k==='w'){it.atk=Math.round((4+5*t)*m);it.wt=wt||['sw','sp','ax','st','bw'][ri(0,4)]}else{it.hp=Math.round((10+14*t)*m);it.def=Math.round((1+1.5*t)*m)}
+  if(k==='w'){it.atk=Math.round((4+5*t)*m);it.wt=wt||(a=>a[ri(0,a.length-1)])(S&&S.b?wUnl():['sw'])}else{it.hp=Math.round((10+14*t)*m);it.def=Math.round((1+1.5*t)*m)}
   it.nm=(sh?'閃光':'')+(k==='w'?WT[it.wt].nm:AN)[t-1];return it}
 const rollR=b=>{const x=Math.random()*100-b;return x<2?4:x<8?3:x<22?2:x<50?1:0};
 const ipow=it=>it?(it.k==='w'?it.atk*3:it.hp*.5+it.def*4):0;
@@ -219,21 +219,25 @@ function istat(it){const R=it.k==='w'&&wReach(it);return it.k==='w'?`<b>${R.T.n}
 
 /* ================= 存檔 ================= */
 function fresh(){const t=Date.now();return{gold:300,gem:5,lv:1,xp:0,stam:10,stamT:t,best:0,sel:1,
-  b:{forge:{lv:1,until:0},train:{lv:0,until:0},tower:{lv:1,until:0},yard:{lv:1,until:0,last:t}},
+  b:{forge:{lv:1,until:0},train:{lv:0,until:0},altar:{lv:0,until:0},cannon:{lv:0,until:0},tower:{lv:1,until:0},yard:{lv:1,until:0,last:t}},
   eq:{w:mkItem('w',1,0,false,'sw'),a:mkItem('a',1,0)},bag:[],day:'',q:[],streak:0,skew:0,kills:0}}
-function load(){try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){S=null}if(!S||!S.b)S=fresh();if(S.wood!=null||S.stone!=null){S.gold+=(S.wood||0)+(S.stone||0);delete S.wood;delete S.stone}if(!S.army||Array.isArray(S.army))S.army={sh:0,sw:10,bw:0};if(!S.sl)S.sl={sh:1,sw:1,bw:1};islInit()}
+function load(){try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){S=null}if(!S||!S.b)S=fresh();if(S.wood!=null||S.stone!=null){S.gold+=(S.wood||0)+(S.stone||0);delete S.wood;delete S.stone}if(!S.army||Array.isArray(S.army))S.army={sh:0,sw:10,bw:0};if(!S.sl)S.sl={sh:1,sw:1,bw:1};for(const k of ['altar','cannon'])if(!S.b[k])S.b[k]={lv:0,until:0};islInit();islFix()}
+function islFix(){S.isle.land=Math.max(S.isle.land,Math.min(LAND.length-1,S.b.tower.lv-1));for(const [k,x,y] of [['altar',30,18],['cannon',12,16]])if(!S.isle.obj.some(o=>o.k===k)){const sp=findSpot(k,x,y);if(sp)S.isle.obj.push({k,x:sp[0],y:sp[1]})}}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 
 /* ================= 島上設施 ================= */
 const TOWER_F=[0,3,5,8,10];
 const BD={
-  forge:{nm:'鐵匠鋪',ic:'🔨',max:5,eff:l=>`可以打造 ${l} 階裝備`},
+  forge:{nm:'鐵匠鋪',ic:'🔨',max:5,eff:l=>`可以打造 ${l} 階裝備・會做：${WORD.filter(w=>WUN[w]<=l).map(w=>WT[w].n).join('、')}${WORD.find(w=>WUN[w]===l)&&l>1?`（新武器：${WT[WORD.find(w=>WUN[w]===l)].n}！）`:''}`},
   train:{nm:'訓練場',ic:'🎯',max:5,eff:l=>`小兵最多帶 ${SCAP[l]} 隻，兵種最高 Lv ${l+1}`},
-  tower:{nm:'瞭望塔',ic:'🗼',max:4,eff:l=>`地城開放到第 ${TOWER_F[l]} 層`},
+  tower:{nm:'瞭望塔',ic:'🗼',max:4,eff:l=>`地城開放到第 ${TOWER_F[l]} 層：${['','幽暗森林','森林深處・巨菇王','熔岩洞窟','熔岩洞深處・熔岩龍'][l]}。島也會跟著變大`},
+  altar:{nm:'祭壇',ic:'💫',max:4,eff:l=>['技能冷卻少 1 秒','技能變大（範圍更大、箭和魔法彈更多）','技能冷卻再少 1 秒','技能放完後 3 秒攻擊速度變兩倍'].slice(0,l).join('；')},
+  cannon:{nm:'砲台',ic:'💣',max:4,eff:l=>`地城裡每 ${CAN_T(l)} 秒從島上打一發砲彈，炸怪最多的地方（威力 ${l} 級）`},
   yard:{nm:'金礦場',ic:'💰',max:5,eff:l=>`每小時挖出金幣 ${20*l}（最多存 2 天）`}};
-const BORDER=['tower','forge','train','yard'];
+const BORDER=['tower','forge','train','yard','altar','cannon'];
+const WORD=['sw','bw','sp','ax','st'],WUN={sw:1,bw:2,sp:3,ax:4,st:5};const wUnl=()=>WORD.filter(w=>WUN[w]<=S.b.forge.lv);const CAN_T=l=>[0,10,8,6.5,5][l];
 const UP_T=[60,120,15*60,3600,3*3600,8*3600];
-function upCost(id,l){const m={forge:1,train:1.1,tower:1.3,yard:.8}[id];return{gold:Math.round(60*m*Math.pow(2,l)+40*m*Math.pow(1.9,l))}}
+function upCost(id,l){const m={forge:1,train:1.1,tower:1.3,yard:.8,altar:1.2,cannon:1.15}[id];return{gold:Math.round(60*m*Math.pow(2,l)+40*m*Math.pow(1.9,l))}}
 const busy=()=>BORDER.find(k=>S.b[k].until>now());
 const yardRate=l=>({w:20*l,s:0});
 function yardStore(){const y=S.b.yard,h=Math.min(48,(now()-y.last)/3600000),r=yardRate(y.lv);return{w:Math.floor(h*r.w),s:Math.floor(h*r.s)}}
@@ -380,6 +384,7 @@ const ICONROWS={
  '🪓':['.kkk.kk...','kssskNk...','ksssSNk...','ksssSNk...','kssskNk...','.kkkkNk...','....kNk...','....kNk...','....kNk...','....kkk...'],
  '🔮':['...kkkk...','..kPPwPk..','.kPPPPwPk.','.kPPPPPPk.','.kPPPPPPk.','..kPPPPk..','...kkkk...','..knnnnk..','.knNNNNnk.','.kkkkkkkk.'],
  '🏹':['.....kk...','....kNkw..','...kNk.w..','..kNk..w..','kssssssssk','..kNk..w..','...kNk.w..','....kNkw..','.....kk...','..........'],
+ '💣':['......kk..','.....k..yk','....k..y..','..kkkk....','.kAAAAk...','kAAwAAAk..','kAwAAAAk..','kAAAAAAk..','.kAAAAk...','..kkkk....'],
  '🎉x':[]};
 delete ICONROWS['🎉x'];
 const ICON={};for(const k in ICONROWS)ICON[k]=toC(rowsG(ICONROWS[k],IP));
@@ -400,8 +405,8 @@ function fitIsle(){const w=$('islwrap').clientWidth,h=$('islwrap').clientHeight;
   ZO=Math.max(MW*T/IVW,MH*T/IVH);if(zoom>1)zoom=ZO;clampCam();if(POP)renderPop()}
 function fitBattle(){const w=innerWidth,h=innerHeight,dp=Math.min(devicePixelRatio||1,3),pw=Math.round(w*dp),ph=Math.round(h*dp);BSC=Math.max(2,Math.round(ph/(w>h?150:200)));VW=Math.min(AW,pw/BSC);VH=Math.min(AH,ph/BSC);if(cv.width!==pw||cv.height!==ph){cv.width=pw;cv.height=ph}cx.imageSmoothingEnabled=false}
 addEventListener('resize',()=>{fitIsle();if(B)fitBattle()});
-const BPOS={tower:{w:16,h:30},forge:{w:28,h:22},train:{w:30,h:22},yard:{w:30,h:18}};
-const FOOT={tower:[4,4],forge:[5,4],train:[6,4],yard:[5,3]};
+const BPOS={tower:{w:16,h:30},forge:{w:28,h:22},train:{w:30,h:22},yard:{w:30,h:18},altar:{w:24,h:20},cannon:{w:24,h:20}};
+const FOOT={tower:[4,4],forge:[5,4],train:[6,4],yard:[5,3],altar:[3,3],cannon:[3,3]};
 const LAND=[{rx:11.5,ry:8.5},{rx:14,ry:10},{rx:16.5,ry:11.8},{rx:19,ry:13.4},{rx:21,ry:15}];
 const LANDC=[null,{gold:540},{gold:1260},{gold:2500},{gold:4500}];
 const DECO={
@@ -461,7 +466,7 @@ function drawDeco(c,k,x,y,t){const R=(a,b,w,h,col)=>{c.fillStyle=col;c.fillRect(
     [[3,7,'#E04040'],[6,7,'#FFD23F'],[9,7,'#4FC34F'],[12,7,'#F08020']].forEach(([a,b2,col])=>{R(a,b2,2,2,col)});R(3,11,10,4,'#8A5A2A');break
   case'skull':R(0,12,24,4,'#7A6A58');R(1,5,8,7,'#F0E8D8');R(2,7,2,2,'#1E1A1A');R(6,7,2,2,'#1E1A1A');R(0,10,4,2,'#F0E8D8');for(let i=0;i<5;i++){R(10+i*3,4,1,8,'#E8E0D0');R(10+i*3,4,3,1,'#E8E0D0')}R(2,1,2,4,'#F0DCB0');break}}
 const tierOf=k=>{const l=S.b[k].lv;return l<=1?0:l<=3?1:2};
-const BH={tower:[30,44,56],forge:[26,34,48],train:[24,28,34],yard:[20,24,30]};
+const BH={tower:[30,44,56],forge:[26,34,48],train:[24,28,34],yard:[20,24,30],altar:[22,30,38],cannon:[20,24,30]};
 function bldArt(o){const [fw,fh]=FOOT[o.k],h=BH[o.k][tierOf(o.k)];return{x:o.x*T,y:(o.y+fh)*T-h,w:fw*T,h}}
 function ellRows(c,cx,cy,rx,ry,col){c.fillStyle=col;for(let y=-ry;y<=ry;y++){const w=Math.round(rx*Math.sqrt(Math.max(0,1-(y/ry)**2)));c.fillRect(Math.round(cx-w),Math.round(cy+y),w*2,1)}}
 function smoke(c,x,y,t,n=3,big=1){c.fillStyle='rgba(210,210,220,.7)';for(let i=0;i<n;i++){const k=(t*.5+i/n)%1;const s=Math.round((2+k*3)*big);c.fillRect(Math.round(x+Math.sin(k*6+i)*3*big),Math.round(y-k*18*big),s,s)}}
@@ -469,7 +474,8 @@ function drawBld(c,id,t,x0,y0,label){const [fw,fh]=FOOT[id],pw=fw*T,ph=fh*T,yb=y
   const R=(x,y,w,h,col)=>{c.fillStyle=col;c.fillRect(Math.round(x0+x),Math.round(yb-y-h),w,h)};// y = 離地高度
   const glow=Math.floor(t*3)%2?'#FF8A20':'#FFB040',flag=(x,y,col)=>{R(x,y,1,10,'#5A4A3A');const w=Math.floor(t*4+x)%2;R(x+1,y+6+w,6,4,col);R(x+1,y+9+w,6,1,'#FFFFFF')};
   c.fillStyle='rgba(120,90,50,.25)';c.fillRect(x0+1,yb-ph+2,pw-2,ph-3);
-  if(tr===0){const p=BPOS[id];drawBld0(c,id,t,x0+(pw-p.w)/2,yb-p.h-2)}
+  if(id==='altar'||id==='cannon')drawNB(c,id,t,R,l,tr);
+  else if(tr===0){const p=BPOS[id];drawBld0(c,id,t,x0+(pw-p.w)/2,yb-p.h-2)}
   else if(id==='tower'&&tr===1){R(4,2,9,14,'#9A9AA8');R(3,16,11,3,'#5A6A9A');R(5,19,7,2,'#4A5A8A');R(7,4,3,6,'#1E1A1A');
     R(11,2,14,40,'#8A8A98');R(11,2,4,40,'#A8A8B8');for(let i=0;i<4;i++)R(10+i*4,42,3,3,'#6A6A78');R(16,2,4,8,'#4A3020');R(17,24,3,4,'#FFE070');R(17,32,3,4,'#FFE070');flag(17,45,'#E04040');R(25,10,1,1,'#000')}
   else if(id==='tower'){// 城堡
@@ -551,6 +557,21 @@ function drawIsle(t){const c=ic,dt=Math.min(.1,t-islLast||0);islLast=t;clampCam(
     c.fillStyle='#1E2433';c.fillRect(Math.round(cx2-3),Math.round(by+bh/2+1),6,2);c.fillRect(Math.round(cx2-1),Math.round(by+bh/2+3),2,2);txt(c,act.t,cx2,by+.5,'#FFFFFF',7)}}
   drawGulls(c,t);c.setTransform(SC,0,0,SC,0,0);c.fillStyle='rgba(30,26,26,.55)';c.fillRect(0,IVH-9,IVW,9);
   txt(c,ED.on?(ED.tool==='move'?(ED.sel?'點一個空地放下':'點要移動的東西'):ED.tool==='del'?'點要收起來的裝飾':ED.tool?`點空地放 ${DECO[ED.tool].n}`:'選下面的工具或裝飾'):`🏝️ ${islTitle()}・美觀 ${beauty()}（金幣 +${goldBonus()}%）`,IVW/2,IVH-4.5,'#FFD23F',6)}
+function drawNB(c,id,t,R,l,tr){
+  if(!l){R(2,2,20,14,'#C8B080');for(let i=2;i<=22;i+=5)R(i,2,1,9,'#A07040');R(2,8,20,1,'#A07040');R(9,4,6,3,'#6B4A2E');return}
+  if(id==='altar'){const P='#B060F0',L2='#E0B8FF',bob=Math.round(Math.sin(t*3)*1.5);
+    if(tr>=1){R(0,0,24,3,'#6A6A78');R(2,3,20,3,'#7A7A88')}
+    R(6,tr?6:0,12,4,'#8A8A98');R(8,tr?10:4,8,7,'#9A9AA8');R(8,tr?10:4,2,7,'#B0B0BC');R(7,tr?17:11,10,2,'#7A7A88');
+    const oy=(tr?21:15)+bob;R(10,oy,4,4,P);R(11,oy+1,2,2,L2);R(9,oy+1,1,2,P);R(14,oy+1,1,2,P);
+    if(tr>=1){for(const px of [1,19]){R(px,3,4,tr>1?26:18,'#A8A8B8');R(px,3,1,tr>1?26:18,'#C8C8D4');R(px-1,tr>1?29:21,6,2,'#8A8A98');R(px+1,tr>1?31:23,2,2,Math.floor(t*4+px)%2?P:L2)}}
+    if(tr>1){R(1,33,22,2,'#8A8A98');R(5,35,14,2,'#8A8A98');R(10,37,4,1,P)}
+    c.fillStyle='rgba(208,160,255,.85)';for(let i=0;i<(tr+1)*2;i++){const k=(t*.7+i/((tr+1)*2))%1;R(4+((i*7)%16),6+k*(18+tr*8),1,1,'rgba(208,160,255,'+(1-k)+')')}}
+  else{const sh=Math.floor(t*1.5)%4===0;
+    if(tr===0){R(1,0,22,4,'#8A5A3A');R(1,4,22,1,'#A07050')}else{R(0,0,24,8,'#8A8A98');R(0,8,24,1,'#A8A8B8');for(let i=0;i<6;i++)R(i*4,9,3,3,'#7A7A88')}
+    const by=tr?9:5,can=(cx,flip)=>{R(cx-4,by,3,3,'#5A3A1A');R(cx+2,by,3,3,'#5A3A1A');R(cx-5,by+2,10,5,'#3A3A48');R(cx-5,by+6,10,1,'#5A5A6A');R(flip?cx-9:cx+3,by+4,6,3,'#2A2A38');R(flip?cx-10:cx+8,by+4,1,3,'#1E1A1A');if(sh){R(flip?cx-13:cx+9,by+4,3,3,'#FFB040');R(flip?cx-12:cx+12,by+5,2,1,'#FFE070')}};
+    if(tr<2)can(12,0);else{can(7,1);can(17,0)}
+    if(tr>=1){for(let i=0;i<3;i++)R(1+i*3,by,3,3,'#2A2A38');R(2,by+3,3,3,'#2A2A38');R(2,by+1,1,1,'#6A6A78')}
+    if(tr>1){R(11,by+8,1,14,'#5A4A3A');const w=Math.floor(t*4)%2;R(12,by+17+w,7,4,'#E04040');R(12,by+20+w,7,1,'#FFFFFF')}}}
 function drawBld0(c,id,t,x,y){const p=BPOS[id],b=S.b[id],l=b.lv;const up=false,label=false;
   if(id==='tower'&&l>0){const h=16+l*4,ty=y+p.h-h;c.fillStyle='#8A8A98';c.fillRect(x+3,ty,10,h);c.fillStyle='#A8A8B8';c.fillRect(x+3,ty,3,h);
     c.fillStyle='#6A6A78';for(let i=0;i<4;i++)c.fillRect(x+1+i*4,ty-3,3,3);c.fillStyle='#1E1A1A';c.fillRect(x+7,ty+5,2,3);c.fillRect(x+7,y+p.h-5,3,5);
@@ -591,7 +612,7 @@ function renderIsleBar(){const bar=$('islbar');bar.hidden=!ED.on;if(!ED.on)retur
     ${inv.map(([k,n])=>`<button class="${ED.tool===k?'y':''}" data-act="tool" data-k="${k}">${DECO[k].ic} ${DECO[k].n} ×${n}</button>`).join('')}</div>
     ${inv.length?'':'<p class="cost" style="margin:6px 0 0">倉庫裡沒有裝飾了，去 🛒 商店買。</p>'}<p class="cost" style="margin:6px 0 0">選一個裝飾再點島上的空地就會放上去。手指拖曳可以移動畫面。</p>`}
 function renderFab(){$('fab').innerHTML=ED.on?`<button class="y" data-act="edit">✅<small>完成</small></button><button class="p" data-act="shop">🛒<small>商店</small></button>`:
-  `<button data-act="zoom">🔍<small>${zoom===1?'全島':'放大'}</small></button><button class="g" data-act="edit">🎨<small>裝飾</small></button><button class="p" data-act="shop">🛒<small>商店</small></button>${S.isle.land+1<LAND.length?`<button class="y" data-act="landpop">🗺️<small>開拓</small></button>`:''}`}
+  `<button data-act="zoom">🔍<small>${zoom===1?'全島':'放大'}</small></button><button class="g" data-act="edit">🎨<small>裝飾</small></button><button class="p" data-act="shop">🛒<small>商店</small></button>`}
 function setZoom(z){const cx=cam.x+IVW*zoom/2,cy=cam.y+IVH*zoom/2;zoom=z;cam.x=cx-IVW*zoom/2;cam.y=cy-IVH*zoom/2;clampCam()}
 let POP=null;
 function openPop(k){POP=k;if(k!=='land'){if(zoom!==1)setZoom(1);const o=S.isle.obj.find(o=>o.k===k),a=bldArt(o);cam.x=a.x+a.w/2-IVW/2;cam.y=a.y-IVH*.12;clampCam()}renderPop()}
@@ -601,7 +622,7 @@ function popBody(k){const bz=busy();
     <button class="y big" data-act="land" ${afford(c)?'':'disabled'}>開拓<small>${costHTML(c)}</small></button>`}
   const d=BD[k],b=S.b[k],l=b.lv,mx=l>=d.max,up=b.until>now();let h=`<h3>${d.ic} ${d.nm} <span class="lv">Lv ${l}</span><button class="x" data-act="pclose">✕</button></h3><div>${l?d.eff(l):'還沒蓋好'}</div>`;
   if(k==='yard'){const st=yardStore();h+=`<button class="g big" data-act="harvest" ${st.w<1?'disabled':''}>💰 收成<small>💰${st.w}</small></button>`}
-  if(k==='forge'&&!up&&l){const fc=forgeCost(l);h+=`<div class="two">${['sw','sp','ax','st','bw'].map(w=>`<button class="b big" data-act="forge" data-k="w" data-wt="${w}" ${afford(fc)?'':'disabled'}>${WIC[w]} ${WT[w].n}</button>`).join('')}<button class="b big" data-act="forge" data-k="a" ${afford(fc)?'':'disabled'}>🛡️ 防具</button></div><div class="cost" style="text-align:center">每件 ${costHTML(fc)}</div>`}
+  if(k==='forge'&&!up&&l){const fc=forgeCost(l);h+=`<div class="three">${WORD.map(w=>WUN[w]<=l?`<button class="b" data-act="forge" data-k="w" data-wt="${w}" ${afford(fc)?'':'disabled'}>${WIC[w]} ${WT[w].n}</button>`:`<button class="b" disabled>🔒 ${WT[w].n}<small>Lv ${WUN[w]} 解鎖</small></button>`).join('')}<button class="b" data-act="forge" data-k="a" ${afford(fc)?'':'disabled'}>🛡️ 防具</button></div><div class="cost" style="text-align:center">每件 ${costHTML(fc)}</div>`}
   if(k==='tower')h+=`<button class="r big" data-act="gotoDun">⚔️ 出發去地城</button>`;
   if(k==='train'){const n=armyN(),cap=armyCap(),mx=solMax();h+=`<div class="cost" style="margin-top:6px">帶進地城的小兵：<b>${n}/${cap}</b> 隻（按 − ＋ 分配）</div><div class="army">`;
     for(const [t,o] of Object.entries(SOL)){const L=S.sl[t],c=solUpC(L);h+=`<div class="srow"><span class="si">${o.ic}</span><span class="sn"><b>${o.n} Lv ${L}</b><small>${o.d}</small></span>
@@ -640,7 +661,7 @@ function renderDun(){const mf=TOWER_F[S.b.tower.lv];S.sel=clamp(S.sel,1,Math.min
   <div class="row"><span>建議戰力 ${90+12*f+4*f*f}（你 ${power()}）</span><span class="sp"></span><button class="y" data-act="go" ${S.stam<STAM_COST?'disabled':''} style="font-size:17px">出發 ⚡${STAM_COST}</button></div>
   ${S.stam<STAM_COST?`<p class="cost">體力不夠了，每 15 分鐘回 1 點，或用 💎5 補滿 <button class="p" data-act="refill" ${S.gem<5?'disabled':''}>補滿</button></p>`:''}
   ${mf<10&&S.best>=mf?`<p class="cost">要往下走，先回島上把 🗼 瞭望塔升級。</p>`:''}</div>
-  <div class="box"><h3>🎮 怎麼玩</h3>英雄會自己攻擊靠近的怪物。<br><b>技能按鈕</b>：每種武器的技能不一樣。🌀 劍「旋風斬」打飛身邊的怪；🔱 長槍「突刺衝鋒」往前衝刺穿一排；🪓 斧頭「震地」讓身邊的怪暈 2 秒；🔮 法杖「魔法新星」往四周射 8 發會爆炸的魔法彈；🎯 弓「多重射擊」同時射 6 支箭。到打造台可以選要打造哪一種武器。<br>🌬 <b>衝刺</b>：往搖桿方向衝一段，衝刺中不會受傷，用來躲紅圈。<br>💖 <b>藥水</b>：不能帶進地城，怪物偶爾會掉，走過去撿到就馬上回血。<br>怪物會掉金幣、建材，偶爾掉裝備，走過去撿起來帶回島上。<br>每 30 秒左右會發生事件：👑 菁英怪（打倒有寶物）、🎁 寶箱（站在圈圈裡 5 秒打開）、怪潮（從畫面一邊湧進來）。<br>小心橘色史萊姆會爆炸、野豬喊「!」後會直線衝撞、拿盾的骷髏從正面打不太痛。<br>想變強？回島上打造更好的裝備、升級訓練場！</div>`;
+  <div class="box"><h3>🎮 怎麼玩</h3>英雄會自己攻擊靠近的怪物。<br><b>技能按鈕</b>：每種武器的技能不一樣。🌀 劍「旋風斬」打飛身邊的怪；🔱 長槍「突刺衝鋒」往前衝刺穿一排；🪓 斧頭「震地」讓身邊的怪暈 2 秒；🔮 法杖「魔法新星」往四周射 8 發會爆炸的魔法彈；🎯 弓「多重射擊」同時射 6 支箭。到打造台可以選要打造哪一種武器。<br>🌬 <b>衝刺</b>：往搖桿方向衝一段，衝刺中不會受傷，用來躲紅圈。<br>💖 <b>藥水</b>：不能帶進地城，怪物偶爾會掉，走過去撿到就馬上回血。<br>怪物會掉金幣、建材，偶爾掉裝備，走過去撿起來帶回島上。<br>每 30 秒左右會發生事件：👑 菁英怪（打倒有寶物）、🎁 寶箱（站在圈圈裡 5 秒打開）、怪潮（從畫面一邊湧進來）。<br>小心橘色史萊姆會爆炸、野豬喊「!」後會直線衝撞、拿盾的骷髏從正面打不太痛。<br>想變強？回島上蓋房子，每棟都會讓地城不一樣：🔨 鐵匠鋪解鎖新武器、🎯 訓練場帶更多小兵、💫 祭壇讓技能變強、💣 砲台在地城裡幫你開砲、🗼 瞭望塔開放新地圖。</div>`;
   $('t-dun').innerHTML=h}
 function itemHTML(it,btns){return `<div class="it ${it.sh?'sh':''}" style="--rc:${RAR[it.r].c}"><b style="color:${shade(RAR[it.r].c,.7)}">${it.k==='w'?'⚔️':'🛡️'} ${esc(it.nm)}</b><br><span class="cost">${RAR[it.r].n}・${it.t} 階</span><br>${istat(it)}${btns?`<div class="row">${btns}</div>`:''}</div>`}
 function renderGear(){const s=stats();let h=`<div class="box"><h3>😀 我的英雄 <span class="lv">戰力 ${power()}</span></h3><div class="row" style="gap:14px"><span>⚔️ 攻擊 ${s.atk}</span><span>❤️ 生命 ${s.max}</span><span>🛡️ 防禦 ${s.def}</span></div>
@@ -701,7 +722,7 @@ function gain(it){if(S.bag.length>=24){salv(it);toast('背包滿了，自動分�
 /* ================= 時間 ================= */
 function timeTick(){let ch=false;
   if(S.stam<STAM_MAX){const n=Math.floor((now()-S.stamT)/STAM_MS);if(n>0){S.stam=Math.min(STAM_MAX,S.stam+n);S.stamT+=n*STAM_MS;ch=true}}else S.stamT=now();
-  for(const id of BORDER){const b=S.b[id];if(b.until&&b.until<=now()){b.lv++;b.until=0;if(id==='yard')b.last=now();ch=true;toast(`🎉 ${BD[id].nm}升到 Lv ${b.lv}！`)}}
+  for(const id of BORDER){const b=S.b[id];if(b.until&&b.until<=now()){b.lv++;b.until=0;if(id==='yard')b.last=now();if(id==='tower'){islFix();terrL=-1}ch=true;toast(`🎉 ${BD[id].nm}升到 Lv ${b.lv}！`)}}
   if(S.day!==dkey(now()))ch=true;
   if(ch){save();if(!B)renderAll()}else{tickTimers();if(!B)renderTop()}}
 setInterval(timeTick,1000);
@@ -796,7 +817,7 @@ function inputVec(){let x=JOY.x,y=JOY.y;if(KEYS.ArrowLeft||KEYS.a)x-=1;if(KEYS.A
 function update(dt){const h=B.h;
   for(const f of B.fx){f.t+=dt;if(f.k==='p'){f.x+=f.vx*dt;f.y+=f.vy*dt;f.vy+=120*dt}}B.fx=B.fx.filter(f=>f.t<f.life);
   if(B.ph!=='fight'){B.pt-=dt;if(B.ph==='win')for(const d of B.drops){if(!d.got){const dx=h.x-d.x,dy=h.y-4-d.y,dd=Math.hypot(dx,dy)||1,s2=Math.min(dd,200*dt);d.x+=dx/dd*s2;d.y+=dy/dd*s2;if(dd<5)pickUp(d)}}if(B.pt<=0)endBattle(B.ph==='win');return}
-  B.t+=dt;h.at-=dt;h.dcd-=dt;h.scd-=dt;h.inv-=dt;h.sw-=dt;h.hurt-=dt;h.spin-=dt;h.dash-=dt;h.slam-=dt;h.nova-=dt;if(B.shake>0)B.shake-=dt;
+  B.t+=dt;h.at-=dt;h.dcd-=dt;h.scd-=dt;h.inv-=dt;h.sw-=dt;h.hurt-=dt;h.spin-=dt;h.dash-=dt;h.slam-=dt;h.nova-=dt;h.fz-=dt;if(h.fz>0)h.at-=dt;cannonStep(dt);if(B.shake>0)B.shake-=dt;
   // 移動
   const v=inputVec();let sp=hSpd();if(h.lg>0){h.lg-=dt;h.x+=h.ldx*sp*5.5*dt;h.y+=h.ldy*sp*5.5*dt;fx({k:'g',x:h.x,y:h.y,life:.25,f:h.face});for(const e of B.en)if(e.hp>0&&!h.lhit.includes(e)&&Math.hypot(e.x-h.x,e.y-h.y)<e.d.r+12){h.lhit.push(e);hitE(e,hAtk()*2,8,h.x-h.ldx*10,h.y-h.ldy*10)}}
   if(h.dash>0){h.x+=h.dx*sp*4*dt;h.y+=h.dy*sp*4*dt;if(Math.random()<.6)fx({k:'g',x:h.x,y:h.y,life:.25,f:h.face})}
@@ -894,9 +915,11 @@ function drawHero(c,t){const h=B.h,ar=S.eq.a?S.eq.a.r:0,fr=h.mv?Math.floor(t*8)%
   else if(h.sw>0){const k=1-h.sw/.18,a0=h.swa-RG.ha+k*2*RG.ha;c.strokeStyle='rgba(255,255,255,.75)';c.lineWidth=2;c.beginPath();c.arc(h.x,h.y-6,RG.rg-2,h.swa-RG.ha,a0);c.stroke();c.fillStyle=wc;for(let i=3;i<RG.rg-2;i+=2)c.fillRect(Math.round(h.x+Math.cos(a0)*i),Math.round(h.y-6+Math.sin(a0)*i),2,2)}
   if(RG.wt==='bw'){const f=h.face,bx=Math.round(h.x+f*5),by=Math.round(h.y-9);c.fillStyle=wc;for(let i=-4;i<=4;i++)c.fillRect(bx+f*Math.round(2-Math.abs(i)*.5),by+i,1,1);c.fillStyle='rgba(255,255,255,.8)';c.fillRect(bx,by-4,1,9)}
   else if(!(h.sw>0)||RG.wt==='st'){c.fillStyle=RG.wt==='st'?'#8A5A2A':wc;const n=RG.wt==='sp'?10:RG.wt==='ax'?5:6;for(let i=0;i<n;i++)c.fillRect(Math.round(h.x+h.face*(4+i*.6)),Math.round(h.y-8-i),1,1);const tx=Math.round(h.x+h.face*(4+(n-1)*.6)),ty=Math.round(h.y-8-(n-1));if(RG.wt==='ax'){c.fillStyle=wc;c.fillRect(tx-(h.face>0?0:2),ty,3,3)}if(RG.wt==='st'){c.fillStyle='#B060F0';c.fillRect(tx-1,ty-2,3,3)}if(RG.wt==='sp'){c.fillStyle=wc;c.fillRect(tx,ty-1,1,2)}}
+  if(h.fz>0){c.fillStyle='rgba(176,96,240,.5)';for(let i=0;i<4;i++){const a=t*7+i*1.57;c.fillRect(Math.round(h.x+Math.cos(a)*7),Math.round(h.y-6+Math.sin(a)*4),1,2)}}
+  for(const q of B.shl||[]){const k=q.t/q.T;c.strokeStyle=`rgba(255,64,64,${.5+.4*Math.sin(t*20)})`;c.lineWidth=1;c.beginPath();c.ellipse(q.x,q.y,q.r,q.r*.6,0,0,7);c.stroke();c.beginPath();c.ellipse(q.x,q.y,q.r*k,q.r*k*.6,0,0,7);c.stroke();c.fillStyle='#2A2A38';c.fillRect(Math.round(q.x)-2,Math.round(q.y-k*90)-2,5,5);c.fillStyle='#6A6A78';c.fillRect(Math.round(q.x)-1,Math.round(q.y-k*90)-1,1,1)}
   if(h.slam>0){const k=1-h.slam/.45;c.strokeStyle=`rgba(192,128,64,${h.slam/.45})`;c.lineWidth=2;for(let i=0;i<8;i++){const a=i/8*Math.PI*2+.3;c.beginPath();c.moveTo(h.x+Math.cos(a)*6,h.y+Math.sin(a)*4);c.lineTo(h.x+Math.cos(a)*(10+k*36),h.y+Math.sin(a)*(10+k*36)*.6);c.stroke()}}
   if(h.nova>0){c.strokeStyle=`rgba(176,96,240,${h.nova/.3})`;c.lineWidth=2;c.beginPath();c.ellipse(h.x,h.y-6,6+(1-h.nova/.3)*30,(6+(1-h.nova/.3)*30)*.7,0,0,7);c.stroke()}
-  if(h.spin>0){c.strokeStyle=`rgba(255,210,63,${h.spin/.35})`;c.lineWidth=3;c.beginPath();c.ellipse(h.x,h.y-4,10+(1-h.spin/.35)*44,(10+(1-h.spin/.35)*44)*.6,0,0,7);c.stroke()}}
+  if(h.spin>0){c.strokeStyle=`rgba(255,210,63,${h.spin/.35})`;c.lineWidth=3;c.beginPath();c.ellipse(h.x,h.y-4,10+(1-h.spin/.35)*((h.spr||50)-6),(10+(1-h.spin/.35)*((h.spr||50)-6))*.6,0,0,7);c.stroke()}}
 function solG(col,fr){const legs=fr?['.kl....lk.','.kk....kk.']:['..kl..lk..','..kk..kk..'];
   return rowsG(['...kkkk...','..khhhhk..','..khsssk..','..ksksks..','...kkkk...','..kbbbbk..','.kbbbbbbk.','.ksbbbbsk.','..kbbbbk..','..kBBBBk..',...legs],{k:K,h:shade(col,.8),s:'#F2C79A',b:col,B:shade(col,.6),l:'#6B4A2E'})}
 function drawSol(c,a,t){const fr=a.mv?Math.floor(t*8+a.i)%2:0,sp=spr('sol'+a.o.n+fr,()=>solG(a.o.col,fr));
@@ -912,14 +935,19 @@ function drawDrop(c,d,t){const x=Math.round(d.x),y=Math.round(d.y-d.z-(d.z?0:Mat
   else txt(c,{gold:'💰',pot:'💖'}[d.k],x,y-3,'#fff',d.k==='gold'&&d.v<8?5:6)}
 let last=0;
 function loop(ts){if(!B)return;const dt=Math.min(.05,(ts-last)/1000);last=ts;if(!B.paused)update(dt);if(B)draw();if(B)requestAnimationFrame(loop)}
+function cannonStep(dt){const L=S.b.cannon.lv;if(!L||B.ph!=='fight')return;const h=B.h;B.shl=B.shl||[];if(B.cnt==null){B.cnt=3;B.cnFirst=1}B.cnt-=dt;
+  if(B.cnt<=0){B.cnt=CAN_T(L);let best=null,bn=0;for(const e of B.en){if(e.hp<=0||Math.hypot(e.x-h.x,e.y-h.y)>110)continue;let n=0;for(const o of B.en)if(o.hp>0&&Math.hypot(o.x-e.x,o.y-e.y)<24)n++;if(n>bn){bn=n;best=e}}
+    if(best){B.shl.push({x:best.x,y:best.y,t:.9,T:.9,r:20+3*L,dmg:(7+7*L)*(1+.25*(B.f-1))});if(B.cnFirst){B.cnFirst=0;banner('💣 島上的砲台開砲了！','#FFB040')}}}
+  for(const q of B.shl){q.t-=dt;if(q.t<=0){B.shake=.2;fx({k:'r',x:q.x,y:q.y,r:q.r,col:'#FF8A30',life:.35});burst(q.x,q.y-3,'#FF8A30',14);burst(q.x,q.y-3,'#5A5A6A',6);for(const e of B.en)if(e.hp>0&&Math.hypot(e.x-q.x,e.y-q.y)<q.r+e.d.r)hitE(e,q.dmg,6,q.x,q.y)}}B.shl=B.shl.filter(q=>q.t>0)}
+
 function heroShot(RG,a,dmg){const h=B.h,st=RG.wt==='st',v=st?130:190;return{x:h.x+h.face*4,y:h.y-8,vx:Math.cos(a)*v,vy:Math.sin(a)*v,dmg,t:RG.rg*1.15/v,mag:st?1:0,hb:st?0:1,bl:st?RG.bl:0,pc:0,hit:[]}}
 function act(k){if(!B||B.ph!=='fight')return;const h=B.h;
-  if(k==='skill'&&h.scd<=0){const RG=wReach(S.eq.w),SK=RG.T.sk,A=hAtk();h.scd=SK.cd;h.scm=SK.cd;
-    if(RG.wt==='sp'){const v=inputVec();let dx=v.x,dy=v.y;if(Math.hypot(dx,dy)<.2){const tg=near(h.x,h.y,90);if(tg){dx=tg.x-h.x;dy=tg.y-h.y}else{dx=h.face;dy=0}}const l=Math.hypot(dx,dy)||1;h.lg=.3;h.ldx=dx/l;h.ldy=dy/l;h.lhit=[];h.inv=Math.max(h.inv,.4);h.face=h.ldx>=0?1:-1;h.sw=.18;h.swa=Math.atan2(h.ldy,h.ldx)}
-    else if(RG.wt==='ax'){h.slam=.45;B.shake=.25;fx({k:'r',x:h.x,y:h.y,r:46,col:'#C08040',life:.4});burst(h.x,h.y,'#A0663A',16);for(const e of B.en)if(e.hp>0&&Math.hypot(e.x-h.x,e.y-h.y)<46+e.d.r){hitE(e,A*1.5,3,h.x,h.y);e.stn=e.d.boss?1:2}}
-    else if(RG.wt==='st'){h.nova=.3;for(let i=0;i<8;i++){const a=i/8*Math.PI*2,p=heroShot(RG,a,A*.6);p.x=h.x;p.y=h.y-6;p.t=.7;B.ap.push(p)}}
-    else if(RG.wt==='bw'){h.nova=.2;const ts=B.en.filter(e=>e.hp>0&&Math.hypot(e.x-h.x,e.y-h.y)<RG.rg*1.3).sort((a,b)=>Math.hypot(a.x-h.x,a.y-h.y)-Math.hypot(b.x-h.x,b.y-h.y)).slice(0,6);for(let i=0;i<6;i++){const e=ts[i%Math.max(1,ts.length)];const a=e?Math.atan2(e.y-4-(h.y-6),e.x-h.x):i/6*Math.PI*2;const p=heroShot(RG,a,A*1.6);p.t*=1.3;B.ap.push(p)}}
-    else{h.spin=.35;B.shake=.15;for(const e of B.en)if(e.hp>0&&Math.hypot(e.x-h.x,e.y-h.y)<50+e.d.r)hitE(e,A*1,14,h.x,h.y)}}
+  if(k==='skill'&&h.scd<=0){const RG=wReach(S.eq.w),SK=RG.T.sk,A=hAtk(),AL=S.b.altar.lv,BG=AL>=2?1.3:1,CD=SK.cd-(AL>=1)-(AL>=3);h.scd=CD;h.scm=CD;if(AL>=4)h.fz=3;
+    if(RG.wt==='sp'){const v=inputVec();let dx=v.x,dy=v.y;if(Math.hypot(dx,dy)<.2){const tg=near(h.x,h.y,90);if(tg){dx=tg.x-h.x;dy=tg.y-h.y}else{dx=h.face;dy=0}}const l=Math.hypot(dx,dy)||1;h.lg=.3*BG;h.ldx=dx/l;h.ldy=dy/l;h.lhit=[];h.inv=Math.max(h.inv,.4);h.face=h.ldx>=0?1:-1;h.sw=.18;h.swa=Math.atan2(h.ldy,h.ldx)}
+    else if(RG.wt==='ax'){h.slam=.45;B.shake=.25;fx({k:'r',x:h.x,y:h.y,r:46*BG,col:'#C08040',life:.4});burst(h.x,h.y,'#A0663A',16);for(const e of B.en)if(e.hp>0&&Math.hypot(e.x-h.x,e.y-h.y)<46*BG+e.d.r){hitE(e,A*1.5,3,h.x,h.y);e.stn=e.d.boss?1:2}}
+    else if(RG.wt==='st'){h.nova=.3;const NB=BG>1?12:8;for(let i=0;i<NB;i++){const a=i/NB*Math.PI*2,p=heroShot(RG,a,A*.6);p.x=h.x;p.y=h.y-6;p.t=.7;B.ap.push(p)}}
+    else if(RG.wt==='bw'){h.nova=.2;const ts=B.en.filter(e=>e.hp>0&&Math.hypot(e.x-h.x,e.y-h.y)<RG.rg*1.3).sort((a,b)=>Math.hypot(a.x-h.x,a.y-h.y)-Math.hypot(b.x-h.x,b.y-h.y)).slice(0,BG>1?9:6);const NA=BG>1?9:6;for(let i=0;i<NA;i++){const e=ts[i%Math.max(1,ts.length)];const a=e?Math.atan2(e.y-4-(h.y-6),e.x-h.x):i/NA*Math.PI*2;const p=heroShot(RG,a,A*1.6);p.t*=1.3;B.ap.push(p)}}
+    else{h.spin=.35;h.spr=50*BG;B.shake=.15;for(const e of B.en)if(e.hp>0&&Math.hypot(e.x-h.x,e.y-h.y)<50*BG+e.d.r)hitE(e,A*1,14,h.x,h.y)}}
   if(k==='dash'&&h.dcd<=0){h.dcd=1.6;h.dash=.18;h.inv=.4;qAdd('perfect');const v=inputVec();if(Math.hypot(v.x,v.y)>.2){h.dx=v.x;h.dy=v.y}else if(!h.dx&&!h.dy){h.dx=h.face;h.dy=0}}}
 const bindBtn=(id,k)=>$(id).addEventListener('pointerdown',e=>{e.preventDefault();act(k)});
 bindBtn('kSkill','skill');bindBtn('kBlock','dash');
