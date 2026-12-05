@@ -779,6 +779,8 @@ function drawField(g,mp,t){
     g.fillStyle='#a08552';for(let yy=r.y+12;yy<r.y+r.h;yy+=34)for(let xx=r.x+10+(yy%68?17:0);xx<r.x+r.w-6;xx+=34){g.fillRect(xx,yy,6,2);g.fillRect(xx+3,yy-2,2,2)}}
   for(const c of mp.cen){g.fillStyle='#ffd23f22';g.beginPath();g.arc(c.x,c.y,CEN_R,0,6.283);g.fill();g.strokeStyle='#ffd23f88';g.lineWidth=3;g.beginPath();g.arc(c.x,c.y,CEN_R,0,6.283);g.stroke();g.fillStyle='#4cd46a99';g.fillRect(c.x-3,c.y-9,6,18);g.fillRect(c.x-9,c.y-3,18,6)}
   for(const h of mp.hd){g.fillStyle=h.s?'#b83a3a66':'#2a6fb866';g.fillRect(h.x-10,h.y-10,20,20)}
+  drawWalls(g,mp)}
+function drawWalls(g,mp){
   for(const r of mp.ob){g.fillStyle='#0e1320';g.fillRect(r.x+4,r.y+6,r.w,r.h);g.fillStyle='#5a6680';g.fillRect(r.x,r.y,r.w,r.h);g.fillStyle='#727f9c';g.fillRect(r.x+4,r.y+4,r.w-8,r.h-8);
     g.fillStyle='#4a5570';for(let yy=r.y+18;yy<r.y+r.h-6;yy+=22)g.fillRect(r.x+4,yy,r.w-8,3);g.fillStyle='#9aa6b8';for(const[a,b]of[[6,6],[r.w-10,6],[6,r.h-10],[r.w-10,r.h-10]])g.fillRect(r.x+a,r.y+b,4,4)}}
 function mapThumb(c,i){const g=c.getContext('2d');g.save();g.scale(c.width/AW,c.height/AH);drawField(g,MAPS[i],0);g.restore()}
@@ -803,14 +805,14 @@ function drawPets(g,t){if(!M.pets)return;M.pets.forEach((p,i)=>{if(!p||(M.vf&&i!
   if(sc){g.fillStyle='#ffd23f';g.font='bold 20px sans-serif';g.textAlign='center';g.fillText('!',p.x+(p.flip?-14:14),p.y-hop-46)}
   if(p.lose){g.fillStyle='#7cc4ff';g.fillRect(p.x+(p.flip?-9:7),p.y-20+((t*30)%12),3,5)}})}
 /* 戰爭迷霧：玩家只看得到自己戰車看得到的地方（跟「看得到敵人」用同一套牆的計算） */
-function rayRect(ox,oy,dx,dy,r){const p=3,x0=r.x-p,x1=r.x+r.w+p,y0=r.y-p,y1=r.y+r.h+p;let tn=-1e9,tf=1e9;
-  if(Math.abs(dx)<1e-9){if(ox<x0||ox>x1)return 1e9}else{let a=(x0-ox)/dx,b=(x1-ox)/dx;if(a>b)[a,b]=[b,a];tn=Math.max(tn,a);tf=Math.min(tf,b)}
-  if(Math.abs(dy)<1e-9){if(oy<y0||oy>y1)return 1e9}else{let a=(y0-oy)/dy,b=(y1-oy)/dy;if(a>b)[a,b]=[b,a];tn=Math.max(tn,a);tf=Math.min(tf,b)}
-  return tn<=tf&&tn>0?tn:1e9}
-function visPoly(ox,oy){const A=[];for(let k=0;k<72;k++)A.push(k/72*Math.PI*2);
-  for(const r of OB)for(const[x,y]of[[r.x-3,r.y-3],[r.x+r.w+3,r.y-3],[r.x-3,r.y+r.h+3],[r.x+r.w+3,r.y+r.h+3]]){const a=Math.atan2(y-oy,x-ox);A.push(a-.002,a+.002)}
-  for(const[x,y]of[[0,0],[AW,0],[0,AH],[AW,AH]])A.push(Math.atan2(y-oy,x-ox));
-  A.sort((a,b)=>a-b);return A.map(a=>{const dx=Math.cos(a),dy=Math.sin(a);let t=Math.min(dx>0?(AW-ox)/dx:dx<0?-ox/dx:1e9,dy>0?(AH-oy)/dy:dy<0?-oy/dy:1e9);for(const r of OB)t=Math.min(t,rayRect(ox,oy,dx,dy,r));return[ox+dx*t,oy+dy*t]})}
+const FGX=AW/20+1,FGY=AH/20+1,fogCv=document.createElement('canvas');fogCv.width=FGX;fogCv.height=FGY;const fogG=fogCv.getContext('2d'),fogImg=fogG.createImageData(FGX,FGY),FA=new Int16Array(FGX*FGY);
+/* 每個格點用跟「看得到敵人」一樣的計算；看得到=亮，看過=淡暗，沒看過=暗。用小圖放大，邊緣自然變柔和 */
+function drawFog(g,V){if(!M.seen||M.seenMap!==M.map){M.seen=new Uint8Array(FGX*FGY);M.seenMap=M.map}const D=fogImg.data;
+  for(let j=0;j<FGY;j++)for(let i=0;i<FGX;i++){const k=i+j*FGX,x=Math.min(AW-1,Math.max(1,i*20)),y=Math.min(AH-1,Math.max(1,j*20));let a;
+    if(inR(OB,x,y,0))a=-1;else if(los(V.x,V.y,x,y)){a=0;M.seen[k]=1}else a=M.seen[k]?120:185;
+    D[k*4]=4;D[k*4+1]=7;D[k*4+2]=14;D[k*4+3]=a<0?255:a;FA[k]=a}
+  for(let j=0;j<FGY;j++)for(let i=0;i<FGX;i++){const k=i+j*FGX;if(FA[k]>=0)continue;let m=185;for(const[di,dj]of[[1,0],[-1,0],[0,1],[0,-1]]){const ii=i+di,jj=j+dj;if(ii<0||jj<0||ii>=FGX||jj>=FGY)continue;const v=FA[ii+jj*FGX];if(v>=0&&v<m)m=v}D[k*4+3]=m}
+  fogG.putImageData(fogImg,0,0);g.save();g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';g.drawImage(fogCv,-10,-10,FGX*20,FGY*20);g.restore();g.imageSmoothingEnabled=false}
 function fogOn(){return M&&!M.fogOff&&M.me!==undefined&&M.me>=0}
 function draw(t){const G=M.G;const FOG=fogOn(),V=G.bots[M.me]||G.bots[0],vis=(x,y)=>!FOG||los(V.x,V.y,x,y);g.save();g.imageSmoothingEnabled=false;g.fillStyle="#1a2236";g.fillRect(0,0,960,600);
   if(M.shake>0)g.translate((Math.random()-.5)*8,(Math.random()-.5)*8);
@@ -843,7 +845,7 @@ function draw(t){const G=M.G;const FOG=fogOn(),V=G.bots[M.me]||G.bots[0],vis=(x,
     else if(u.k==='shot'){g.fillStyle='#ffd23f';g.fillRect(u.x-3,u.y-3,6,6)}
     else if(u.k==='rocket'){g.fillStyle='#ff9a3c88';g.fillRect(u.x-nx*16-4,u.y-ny*16-4,8,8);g.save();g.translate(u.x,u.y);g.rotate(Math.atan2(ny,nx));g.fillStyle='#ddd';g.fillRect(-10,-4,16,8);g.fillStyle=c.m;g.fillRect(4,-4,6,8);g.restore()}
     else if(u.k==='super'){g.fillStyle='#ffd23f';g.beginPath();g.arc(u.x,u.y,11+Math.sin(t*30)*2,0,7);g.fill();g.fillStyle='#fff';g.beginPath();g.arc(u.x,u.y,6,0,7);g.fill();g.fillStyle='#ffd23f55';g.beginPath();g.arc(u.x-nx*16,u.y-ny*16,8,0,7);g.fill()}}
-  if(FOG){const P=visPoly(V.x,V.y);g.fillStyle='#04070eb0';g.beginPath();g.rect(0,0,AW,AH);g.moveTo(P[0][0],P[0][1]);for(const q of P)g.lineTo(q[0],q[1]);g.closePath();g.fill('evenodd')}
+  if(FOG){drawFog(g,V);drawWalls(g,MP)}
   // 特效
   for(const p of M.parts){if(!vis(p.x,p.y))continue;g.globalAlpha=Math.min(1,p.t*4);if(p.hrt){drawHeart(g,p.x,p.y,2.2)}else if(p.txt){g.fillStyle=p.c;g.font='bold 22px sans-serif';g.textAlign='center';g.fillText(p.txt,p.x,p.y)}
     else if(p.ring){g.strokeStyle=p.c;g.lineWidth=4;g.beginPath();g.arc(p.x,p.y,p.ring*(1.2-p.t*2),0,7);g.stroke()}else{g.fillStyle=p.c;g.fillRect(p.x-p.s/2,p.y-p.s/2,p.s,p.s)}}
