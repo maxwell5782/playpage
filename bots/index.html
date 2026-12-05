@@ -231,6 +231,8 @@ footer{padding:8px 10px 12px;gap:8px;flex-wrap:wrap}
 #pop .grid button{background:linear-gradient(180deg,#1a2a4d,#121d38);border:1px solid #3a5fa8;box-shadow:inset 0 1px 0 #5a8aff33,0 0 6px #2a6fff22;padding:8px 10px;gap:8px;color:#fff;font-size:15px;font-weight:800}
 #pop .grid button small{color:#aab8d8;font-weight:400;font-size:12px}
 #pop .grid button .ic{width:40px;height:40px;flex:none}
+#pop .grid .gh{grid-column:1/-1;margin:6px 2px 0;font-size:13px;font-weight:900;color:#ffd23f;letter-spacing:1px;border-bottom:1px solid #3a5fa866;padding-bottom:3px}
+#pop .grid .gh:first-child{margin-top:0}
 #pop .grid button.on{outline:none;border:2px solid #ffd23f;box-shadow:0 0 14px #ffd23f99,inset 0 0 12px #ffd23f33}
 #distC{border:1px solid #3d7dff;box-shadow:0 0 12px #2a6fff55}
 .opt{background:linear-gradient(180deg,#1a2a4d,#121d38);border:1px solid #3a5fa8;box-shadow:inset 0 1px 0 #5a8aff33,0 0 6px #2a6fff22;color:#fff;font-weight:800}
@@ -402,6 +404,9 @@ const ACT={
  super:{n:'超級砲',i:'a_super',h:'用 60 能量，每種武器不一樣'},
  center:{n:'搶佔補血圈',i:'a_center',h:'站在綠色光圈裡會慢慢補血'},
  head:{n:'守在橋頭',i:'head',h:'沒有橋就跳過'}};
+/* 選單分類（只影響顯示順序，不影響機器人代碼） */
+const COND_G=[['距離',['near','mid','far']],['看不看得到',['see','nosee','detour']],['危險',['bullet','hit','eshield']],['血量',['hp30','hp60','ehp30']],['能量',['en40','en60','enfull']],['場上和時間',['always','pack','late']]];
+const ACT_G=[['進攻',['chase','circle','fire','dashin']],['閃躲',['back','dodge','cover','dashout']],['用能量',['shield','super']],['跑地圖',['roam','pack','center']]];
 const MAXR=8;
 const SKINS=['藍色方塊','紅條紋','綠色星星','黃蜂','紫水晶','白銀','黑紅夜行','沙漠','青色光環','綠色獠牙','皇冠金','粉紅貓','紫能量','冰晶','綠尖刺','青色翅膀','火焰','藍白翅膀','紫雷達','警示加特林'];
 /* 場地美術（Yishan 給的科幻金屬風）：外框、地板磚、箱子/柱子 */
@@ -708,7 +713,7 @@ $('garage').addEventListener('click',ev=>{const t=ev.target.closest('button');if
   if(t.id==='bOnline'){openOnline();return}
   if(t.id==='bReady'){netReady();return}});
 function openPick(btn,i,k){const r=S.spec.prog[i],isA=k==='a',L=isA?ACT:COND,cur=isA?r.a:r.c[+k[1]];
-  const pop=$('pop');pop.innerHTML=`<p class="pt">${isA?'<span class="pti">▶</span>機器人要做什麼？':'<span class="pti">◷</span>什麼時候？'}<i class="stripes"></i></p>${isA?'':'<canvas id="distC" width="560" height="150" style="width:100%;max-width:420px;height:auto;display:block;margin:0 auto 8px;border-radius:10px"></canvas>'}<div class="grid">${k==='c1'?`<button data-v=""><span>${ic('del')}</span><span>不用第二個條件</span></button>`:''}${Object.keys(L).filter(x=>!RETIRED.has(x)&&!(k==='c1'&&x==='always')).map(x=>`<button data-v="${x}" class="${x===cur?'on':''}">${ic(L[x].i)}<span>${L[x].n}<small>${L[x].h}</small></span></button>`).join('')}</div>`;
+  const pop=$('pop');pop.innerHTML=`<p class="pt">${isA?'<span class="pti">▶</span>機器人要做什麼？':'<span class="pti">◷</span>什麼時候？'}<i class="stripes"></i></p>${isA?'':'<canvas id="distC" width="560" height="150" style="width:100%;max-width:420px;height:auto;display:block;margin:0 auto 8px;border-radius:10px"></canvas>'}<div class="grid">${k==='c1'?`<button data-v=""><span>${ic('del')}</span><span>不用第二個條件</span></button>`:''}${(isA?ACT_G:COND_G).map(([g,ks])=>{const b=ks.filter(x=>L[x]&&!RETIRED.has(x)&&!(k==='c1'&&x==='always'));return b.length?`<p class="gh">${g}</p>`+b.map(x=>`<button data-v="${x}" class="${x===cur?'on':''}">${ic(L[x].i)}<span>${L[x].n}<small>${L[x].h}</small></span></button>`).join(''):''}).join('')}</div>`;
   if(!isA)distDiag($('distC'));
   pop.hidden=false;$('shade').hidden=false;const br=btn.getBoundingClientRect(),pw=pop.offsetWidth,ph=pop.offsetHeight;
   let x=Math.min(innerWidth-pw-8,Math.max(8,br.left-20)),y=br.bottom+6;if(y+ph>innerHeight-8)y=Math.max(8,br.top-ph-6);pop.style.left=x+'px';pop.style.top=y+'px';
