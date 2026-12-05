@@ -366,8 +366,8 @@ const ic=(n,s)=>GI.has(n)?`<img class="ic gi" src="ui/${n}.png" alt=""${s?` styl
 function paintIcons(root){root.querySelectorAll('canvas.ic[data-i]').forEach(c=>{const n=iconCanvas(c.dataset.i);c.width=c.height=12;c.getContext('2d').drawImage(n,0,0)})}
 
 /* ================= 規則（條件 + 動作） ================= */
-const BODY={light:{n:'輕型',hp:300,sp:165,r:14,d:'跑很快、目標小，在地毯上也跑得動'},mid:{n:'中型',hp:330,sp:118,r:18,d:'什麼都平均'},heavy:{n:'重型',hp:360,sp:82,r:21,d:'很耐打，走很慢，會陷進厚地毯'}};
-const WEP={laser:{n:'雷射槍',dmg:7.2,cd:.3,sp:460,rg:400,d:'連射快、打得遠'},shot:{n:'散彈砲',dmg:6.7,cd:.85,sp:400,rg:210,d:'一次 3 發，近距離很痛'},rocket:{n:'火箭',dmg:27,cd:1.25,sp:270,rg:520,spl:60,d:'飛得慢但會爆炸'},fist:{n:'鐵拳',dmg:16.5,cd:.5,rg:48,mel:1,d:'要貼身，一拳很重'},mg:{n:'機槍',dmg:2.6,cd:.1,sp:950,rg:330,lead:1,mv:.04,d:'子彈超快、敵人在跑也打得到，但一發很不痛'}};
+const BODY={light:{n:'輕型',hp:300,sp:165,r:14,m:1,d:'跑很快、目標小，在地毯上也跑得動'},mid:{n:'中型',hp:330,sp:118,r:18,m:1.8,d:'什麼都平均'},heavy:{n:'重型',hp:360,sp:82,r:21,m:3.2,d:'很耐打，走很慢，會陷進厚地毯'}};
+const WEP={laser:{n:'雷射槍',dmg:7.2,cd:.3,sp:460,rg:400,d:'連射快、打得遠'},shot:{n:'散彈砲',dmg:6.7,cd:.85,sp:400,rg:210,d:'一次 3 發，近距離很痛'},rocket:{n:'火箭',dmg:27,cd:1.25,sp:270,rg:520,spl:60,d:'飛得慢但會爆炸'},fist:{n:'鐵拳',dmg:15,cd:.5,rg:48,mel:1,d:'要貼身，一拳很重'},mg:{n:'機槍',dmg:2.6,cd:.1,sp:950,rg:330,lead:1,mv:.04,d:'子彈超快、敵人在跑也打得到，但一發很不痛'}};
 const COND={
  always:{n:'永遠',i:'c_always',h:'一定成立'},
  bullet:{n:'子彈飛過來',i:'c_bullet',h:'有子彈快打到我'},
@@ -593,7 +593,7 @@ function step(G){if(G.over)return;G.tick++;G.t=G.tick*DT;const[A,Bb]=G.bots;
     const BS=BODY[b.spec.body],E=ghost(b,e),d=dist(b,E)||1,tx=(E.x-b.x)/d,ty=(E.y-b.y)/d;let mx=0,my=0,sm=slowMul(b),sp=BS.sp*sm,fire=true;
     if(b.dash>0){b.dash-=DT;moveBot(b,b.dx,b.dy,BS.sp*3.2*sm)}
     else{switch(b.act){
-      case'chase':if(!b.lost&&d>BS.r+BODY[e.spec.body].r+4){const v=navDir(b,E.x,E.y);if(v){mx=v[0];my=v[1]}}break;
+      case'chase':if(!b.lost){/* 貼住了也繼續往前推（對推看重量） */const v=navDir(b,E.x,E.y);if(v){mx=v[0];my=v[1]}}break;
       case'back':if(!b.lost){mx=-tx;my=-ty}break;
       case'circle':if(!b.lost){const k=(d-200)/200;mx=-ty*b.sd+tx*k*.7;my=tx*b.sd+ty*k*.7;}break;
       case'dodge':{const u=incoming(G,b);let px,py;if(u){const l=Math.sqrt(u.vx*u.vx+u.vy*u.vy)||1;px=-u.vy/l;py=u.vx/l;if((b.x-u.x)*px+(b.y-u.y)*py<0){px=-px;py=-py}}else{px=-ty*b.sd;py=tx*b.sd}mx=px;my=py;sp*=1.25;break}
@@ -607,7 +607,7 @@ function step(G){if(G.over)return;G.tick++;G.t=G.tick*DT;const[A,Bb]=G.bots;
     if(b.burst>0){b.burst-=DT;if(G.tick%2===0&&b.see){const T=dist(b,e)/950,px=e.x+e.mvx*T,py=e.y+e.mvy*T,d=Math.hypot(px-b.x,py-b.y)||1,j=(G.rng()*2-1)*.05,tx=(px-b.x)/d,ty=(py-b.y)/d,vx=tx-ty*j,vy=ty+tx*j;b.ax=tx;b.ay=ty;G.bul.push({id:++G.bid,x:b.x+vx*(RR+4),y:b.y+vy*(RR+4),vx:vx*950,vy:vy*950,dmg:3,o:b.side,life:.5,k:'mgs'});if(G.tick%4===0)G.fx.push({k:'muzzle',x:b.x+tx*(RR+6),y:b.y+ty*(RR+6),s:b.side,w:'mg'})}fire=false}
     if(fire&&b.act!=='super'&&b.cd<=0&&los(b.x,b.y,e.x,e.y))shoot(G,b,e,!!(b.mvx||b.mvy));}
   // 機器人互推
-  {const ra=BODY[A.spec.body].r,rb=BODY[Bb.spec.body].r,d=dist(A,Bb);if(d<ra+rb){const o=(ra+rb-d)/2,nx=d?(A.x-Bb.x)/d:1,ny=d?(A.y-Bb.y)/d:0;A.x+=nx*o;A.y+=ny*o;Bb.x-=nx*o;Bb.y-=ny*o;collide(A);collide(Bb)}}
+  {const ra=BODY[A.spec.body].r,rb=BODY[Bb.spec.body].r,d=dist(A,Bb);if(d<ra+rb){/* 對推：越重的被推得越少（看 重量×速度 誰大） */const ma=BODY[A.spec.body].m,mb=BODY[Bb.spec.body].m,o=ra+rb-d,nx=d?(A.x-Bb.x)/d:1,ny=d?(A.y-Bb.y)/d:0,ka=o*mb/(ma+mb),kb=o-ka;A.x+=nx*ka;A.y+=ny*ka;Bb.x-=nx*kb;Bb.y-=ny*kb;collide(A);collide(Bb)}}
   // 子彈
   for(let i=G.bul.length-1;i>=0;i--){const u=G.bul[i];const ox=u.x,oy=u.y;u.x+=u.vx*DT;u.y+=u.vy*DT;u.life-=DT;let boom=false;
     const t=G.bots[1-u.o],tr=BODY[t.spec.body].r+(u.k==='super'||u.k==='brocket'?6:2);
