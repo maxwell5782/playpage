@@ -667,7 +667,7 @@ function renderGarage(){const sp=S.spec;$('bname').textContent=sp.name;$('skinNa
   const P=sp.prog;
   $('rules').innerHTML=P.map((r,i)=>`<div class="rule" data-r="${i}"><span class="no">${i+1}</span><span class="kw">如果</span>${chipC(i,0,r.c[0])}${r.c[1]?`<span class="kw">而且</span>${chipC(i,1,r.c[1])}`:`<button class="chip e" data-r="${i}" data-k="c1">＋而且…</button>`}<span class="kw">就</span><button class="chip a" data-r="${i}" data-k="a">${ic(ACT[r.a].i)}${ACT[r.a].n}</button>
     <span class="tools"><span class="ggrip" aria-label="拖拉換順序"></span><button data-r="${i}" data-m="del" ${P.length>1?'':'disabled'} aria-label="刪掉">${ic('del')}</button></span></div>`).join('')
-    +`<div class="br idle" style="opacity:1;background:transparent;font-size:14px">都不成立的話：停在原地（看得到敵人還是會自動開火；最後放一條「永遠」比較保險）<br>不管做什麼動作，只要看得到敵人、又在射程內，都會自動開火</div>`;
+    +`<div class="br idle" style="opacity:1;background:transparent;font-size:14px">都不成立的話：停在原地（最後放一條「永遠」比較保險）。不管做什麼，看得到又打得到就會自動開火。</div>`;
   $('addRule').disabled=P.length>=MAXR;$('addRule').style.opacity=P.length>=MAXR?.4:1;
   $('rec').innerHTML=`${ic('trophy')} 關卡 ${Math.min(S.lv|0,LV.length)}/${LV.length}　練習 ${FOES.filter(f=>S.beat[f.id]).length}/${FOES.length}　連線 ${S.onW} 勝 ${S.onL} 敗`;
   renderNetbar();save();specChanged()}
