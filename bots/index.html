@@ -805,14 +805,14 @@ function drawPets(g,t){if(!M.pets)return;M.pets.forEach((p,i)=>{if(!p||(M.vf&&i!
   if(sc){g.fillStyle='#ffd23f';g.font='bold 20px sans-serif';g.textAlign='center';g.fillText('!',p.x+(p.flip?-14:14),p.y-hop-46)}
   if(p.lose){g.fillStyle='#7cc4ff';g.fillRect(p.x+(p.flip?-9:7),p.y-20+((t*30)%12),3,5)}})}
 /* 戰爭迷霧：玩家只看得到自己戰車看得到的地方（跟「看得到敵人」用同一套牆的計算） */
-const FGX=AW/20+1,FGY=AH/20+1,fogCv=document.createElement('canvas');fogCv.width=FGX;fogCv.height=FGY;const fogG=fogCv.getContext('2d'),fogImg=fogG.createImageData(FGX,FGY),FA=new Int16Array(FGX*FGY);
+const FC=8,FGX=AW/FC+1,FGY=AH/FC+1,fogCv=document.createElement('canvas');fogCv.width=FGX;fogCv.height=FGY;const fogG=fogCv.getContext('2d'),fogImg=fogG.createImageData(FGX,FGY),FA=new Int16Array(FGX*FGY);
 /* 每個格點用跟「看得到敵人」一樣的計算；看得到=亮，看過=淡暗，沒看過=暗。用小圖放大，邊緣自然變柔和 */
 function drawFog(g,V){if(!M.seen||M.seenMap!==M.map){M.seen=new Uint8Array(FGX*FGY);M.seenMap=M.map}const D=fogImg.data;
-  for(let j=0;j<FGY;j++)for(let i=0;i<FGX;i++){const k=i+j*FGX,x=Math.min(AW-1,Math.max(1,i*20)),y=Math.min(AH-1,Math.max(1,j*20));let a;
+  for(let j=0;j<FGY;j++)for(let i=0;i<FGX;i++){const k=i+j*FGX,x=Math.min(AW-1,Math.max(1,i*FC)),y=Math.min(AH-1,Math.max(1,j*FC));let a;
     if(inR(OB,x,y,0))a=-1;else if(los(V.x,V.y,x,y)){a=0;M.seen[k]=1}else a=M.seen[k]?120:185;
     D[k*4]=4;D[k*4+1]=7;D[k*4+2]=14;D[k*4+3]=a<0?255:a;FA[k]=a}
   for(let j=0;j<FGY;j++)for(let i=0;i<FGX;i++){const k=i+j*FGX;if(FA[k]>=0)continue;let m=185;for(const[di,dj]of[[1,0],[-1,0],[0,1],[0,-1]]){const ii=i+di,jj=j+dj;if(ii<0||jj<0||ii>=FGX||jj>=FGY)continue;const v=FA[ii+jj*FGX];if(v>=0&&v<m)m=v}D[k*4+3]=m}
-  fogG.putImageData(fogImg,0,0);g.save();g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';g.drawImage(fogCv,-10,-10,FGX*20,FGY*20);g.restore();g.imageSmoothingEnabled=false}
+  fogG.putImageData(fogImg,0,0);g.save();g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';g.drawImage(fogCv,-FC/2,-FC/2,FGX*FC,FGY*FC);g.restore();g.imageSmoothingEnabled=false}
 function fogOn(){return M&&!M.fogOff&&M.me!==undefined&&M.me>=0}
 function draw(t){const G=M.G;const FOG=fogOn(),V=G.bots[M.me]||G.bots[0],vis=(x,y)=>!FOG||los(V.x,V.y,x,y);g.save();g.imageSmoothingEnabled=false;g.fillStyle="#1a2236";g.fillRect(0,0,960,600);
   if(M.shake>0)g.translate((Math.random()-.5)*8,(Math.random()-.5)*8);
