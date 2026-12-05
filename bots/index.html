@@ -385,7 +385,7 @@ function paintIcons(root){root.querySelectorAll('canvas.ic[data-i]').forEach(c=>
 
 /* ================= 規則（條件 + 動作） ================= */
 const BODY={light:{n:'輕型',hp:300,sp:165,r:14,m:1,d:'跑很快、目標小，在地毯上也跑得動'},mid:{n:'中型',hp:330,sp:118,r:18,m:1.8,d:'什麼都平均'},heavy:{n:'重型',hp:360,sp:82,r:21,m:3.2,d:'很耐打，走很慢，會陷進厚地毯'}};
-const WEP={laser:{n:'雷射槍',dmg:7.2,cd:.3,sp:460,rg:400,d:'連射快、打得遠'},shot:{n:'散彈砲',dmg:6.7,cd:.85,sp:400,rg:210,d:'一次 3 發，近距離很痛'},rocket:{n:'火箭',dmg:27,cd:1.25,sp:270,rg:520,spl:60,d:'飛得慢但會爆炸'},fist:{n:'鐵拳',dmg:15,cd:.5,rg:48,mel:1,d:'要貼身，一拳很重'},mg:{n:'機槍',dmg:2.6,cd:.1,sp:950,rg:330,lead:1,mv:.04,d:'子彈超快、敵人在跑也打得到，但一發很不痛'}};
+const WEP={laser:{n:'雷射槍',dmg:6.8,cd:.3,sp:460,rg:400,d:'連射快、打得遠'},shot:{n:'散彈砲',dmg:6.9,cd:.85,sp:400,rg:210,d:'一次 3 發，近距離很痛'},rocket:{n:'火箭',dmg:29,cd:1.25,sp:270,rg:520,spl:60,d:'飛得慢但會爆炸'},fist:{n:'鐵拳',dmg:14.5,cd:.5,rg:48,mel:1,d:'要貼身，一拳很重'},mg:{n:'機槍',dmg:3.1,cd:.1,sp:950,rg:330,lead:1,mv:.04,d:'子彈超快、敵人在跑也打得到，但一發很不痛'}};
 const COND={
  always:{n:'永遠',i:'c_always',h:'一定成立'},
  bullet:{n:'子彈飛過來',i:'c_bullet',h:'有子彈快打到我'},
@@ -401,7 +401,7 @@ const COND={
  en40:{n:'能量有 40',i:'c_en40',h:'夠開護盾'},
  en60:{n:'能量有 60',i:'c_en60',h:'夠放必殺技'},
  enfull:{n:'能量滿了',i:'c_enfull',h:'100'},
- pack:{n:'場上有補給包',i:'c_pack',h:'撿到補 80 血'},
+ pack:{n:'場上有補給包',i:'c_pack',h:'撿到補 60 血'},
  eshield:{n:'敵人開著護盾',i:'c_eshield',h:'打他很難痛'},
  late:{n:'最後 20 秒',i:'c_late',h:'時間快到了'},
  detour:{n:'敵人要繞路',i:'c_detour',h:'走過去比直線遠很多'},
@@ -418,7 +418,7 @@ const ACT={
  pack:{n:'去撿補給包',i:'a_pack',h:'沒有就跳過'},
  dashin:{n:'衝刺貼近',i:'a_dashin',h:'用 30 能量'},
  dashout:{n:'衝刺逃開',i:'a_dashout',h:'用 30 能量'},
- shield:{n:'開護盾',i:'a_shield',h:'用 40 能量，2 秒'},
+ shield:{n:'開護盾',i:'a_shield',h:'用 40 能量，擋 2 秒，用完要等 3 秒才能再開'},
  super:{n:'必殺技',i:'a_super',h:'用 60 能量，每種武器不一樣'},
  center:{n:'搶佔補血圈',i:'a_center',h:'站在綠色光圈裡會慢慢補血'},
  head:{n:'守在橋頭',i:'head',h:'沒有橋就跳過'}};
@@ -491,7 +491,7 @@ const FOES=[
    每一關都用模擬挑過：上一關打贏的程式，大多打不贏下一關，要改程式。 */
 const LV=[
  {n:'沙丘散彈兵',map:4,d:'重型散彈砲，走很慢，看到你就停下來打',b:'heavy',w:'shot',p:[[['hit','bullet'],'center'],[['see'],'fire'],[['always'],'cover']]},
- {n:'衝衝小子',map:0,d:'一直衝過來，離很遠還會衝刺貼近，貼近了就繞著你轉',b:'light',w:'shot',p:[[['far'],'dashin'],[['near'],'circle'],[['always'],'chase']]},
+ {n:'衝衝小子',map:0,d:'一直衝過來，離很遠還會衝刺貼近，貼近了就繞著你轉',b:'light',w:'laser',p:[[['far'],'dashin'],[['near'],'circle'],[['always'],'chase']]},
  {n:'黃蜂拳手',map:2,d:'輕型鐵拳，能量夠就衝刺貼臉，還會閃子彈',b:'light',w:'fist',p:[[['see','en40'],'dashin'],[['bullet'],'dodge'],[['always'],'chase']]},
  {n:'水晶砲台',map:3,d:'一看到你就衝刺逃開再打，平常守在補血圈',b:'heavy',w:'laser',p:[[['see'],'dashout'],[['see'],'fire'],[['pack'],'back'],[['always'],'center']]},
  {n:'銀盾守橋兵',map:1,d:'被打就開護盾，你離很遠時他躲起來，靠近就衝過來',b:'heavy',w:'shot',p:[[['hit'],'shield'],[['far'],'cover'],[['always'],'chase']]},
@@ -556,7 +556,7 @@ const CF={always:()=>true,bullet:(G,b)=>!!incoming(G,b),hit:(G,b)=>b.hitT<.6,nea
  en40:(G,b)=>b.en>=40,en60:(G,b)=>b.en>=60,enfull:(G,b)=>b.en>=100,pack:G=>!!G.pack,eshield:(G,b,e)=>e.sh>0,late:G=>G.t>=DUR-20,
  detour:(G,b,e)=>pathLen(b.x,b.y,e.x,e.y)>dist(b,e)*1.5+40,onbridge:(G,b)=>inR(MP.br,b.x,b.y,0),ebridge:(G,b,e)=>inR(MP.br,e.x,e.y,0)};
 /* 平衡數字：護盾用完要等 shcd 秒才能再開、補給包補多少血 */
-const BAL={shcd:0,pack:80};
+const BAL={shcd:3,pack:60};
 /* 最順手距離：一般子彈打中時，看開火的人和目標的距離，比 n 近傷害 ×nf、比 f 遠傷害 ×ff（必殺技不算） */
 function fallK(u,sh,t){const W=WEP[u.k];if(!W||!sh)return 1;const d=Math.sqrt((sh.x-t.x)*(sh.x-t.x)+(sh.y-t.y)*(sh.y-t.y));return W.n&&d<W.n?W.nf:W.f&&d>W.f?W.ff:1}
 const AOK={pack:G=>!!G.pack,dashin:(G,b)=>b.en>=30,dashout:(G,b)=>b.en>=30,shield:(G,b)=>b.en>=40&&b.sh<=0&&!(b.shc>0),super:(G,b)=>b.en>=60&&b.see,head:()=>MP.hd.length>0};
