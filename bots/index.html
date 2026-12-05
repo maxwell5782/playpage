@@ -29,7 +29,7 @@ header .sndb{width:44px;height:40px;border-radius:10px;background:var(--pn);disp
 header .rec{margin-left:auto;display:flex;gap:10px;align-items:center;color:var(--mu);font-size:15px}
 .gmain{flex:1;display:flex;gap:14px;padding:14px 18px;min-height:0}
 .bot{width:330px;flex:none;background:var(--pn);border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:8px;overflow:auto}
-.bot canvas#prev{width:130px;height:130px;align-self:center;image-rendering:pixelated;background:#11182a;border-radius:16px}
+.bot canvas#prev{width:130px;height:130px;align-self:center;background:#11182a;border-radius:16px}
 .nm{display:flex;align-items:center;justify-content:center;gap:8px;font-size:20px;font-weight:900}
 .nm button{font-size:13px;font-weight:400;background:var(--pn2);padding:5px 10px;border-radius:10px}
 .looks{display:flex;gap:6px}.looks .opt{flex:1;white-space:nowrap}
@@ -253,7 +253,7 @@ footer{padding:8px 10px 12px;gap:8px;flex-wrap:wrap}
   <header><a class="home" href="../">← 遊戲屋</a><h1><canvas class="ic" data-i="gear"></canvas>齒輪擂台</h1><div class="rec" id="rec"></div><button class="sndb" id="sndG" aria-label="聲音"></button></header>
   <div class="gmain">
     <section class="bot">
-      <canvas id="prev" width="96" height="96"></canvas><div class="looks"><button id="skinBtn" class="opt" style="flex-direction:row;justify-content:center;gap:6px;padding:8px">換外觀<span id="skinName" style="color:var(--mu)"></span></button><button id="petBtn" class="opt" style="flex-direction:row;justify-content:center;gap:6px;padding:8px">寵物<span id="petName" style="color:var(--mu)"></span></button></div>
+      <canvas id="prev" width="192" height="192"></canvas><div class="looks"><button id="skinBtn" class="opt" style="flex-direction:row;justify-content:center;gap:6px;padding:8px">換外觀<span id="skinName" style="color:var(--mu)"></span></button><button id="petBtn" class="opt" style="flex-direction:row;justify-content:center;gap:6px;padding:8px">寵物<span id="petName" style="color:var(--mu)"></span></button></div>
       <div class="nm"><span id="bname"></span><button id="rename">換名字</button></div>
       <h3>車身</h3><div class="opts b3" id="bodies"></div>
       <h3>武器</h3><div class="opts" id="weps"></div>
@@ -410,17 +410,23 @@ const ACT={
 const COND_G=[['距離',['near','mid','far']],['看不看得到',['see','nosee','detour']],['危險',['bullet','hit','eshield']],['血量',['hp30','hp60','ehp30']],['能量',['en40','en60','enfull']],['場上和時間',['always','pack','late']]];
 const ACT_G=[['進攻',['chase','circle','fire','dashin']],['閃躲',['back','dodge','cover','dashout']],['用能量',['shield','super']],['跑地圖',['roam','pack','center']]];
 const MAXR=8;
-const SKINS=['藍色方塊','紅條紋','綠色星星','黃蜂','紫水晶','白銀','黑紅夜行','沙漠','青色光環','綠色獠牙','皇冠金','粉紅貓','紫能量','冰晶','綠尖刺','青色翅膀','火焰','藍白翅膀','紫雷達','警示加特林'];
+const SKINS=['粉紅貓','藍色光環','火焰','綠色星星','紫水晶','金色皇冠','冰晶','熊貓','黃蜂','紅色惡魔',
+ '藍色翅膀','粉紅兔','黃色方塊','青色尖刺','櫻花','黑色齒輪','天使','鯊魚','粉紅肉球','藍色寶珠',
+ '金色牛角','冰藍飛鏢','粉紅花朵','警示方塊','綠色四葉','紅十字','紫色雪花','金色翅膀','黃色小雞','黑色叉叉',
+ '藍色漩渦','紅色暴龍','青色星芒','柴犬','紫色晶刺','綠色烏龜','藍白機器人','烈焰紅','紫色月亮','金色星星',
+ '銅色齒輪','綠色輻射','大黃蜂','藍色鯨魚','粉紅章魚','銀色盔甲','愛心翅膀','飛碟','南瓜','冰雪戰機'];
+/* 外觀怎麼拿：0 一開始就有；1~19 打贏第 k 關；20 打贏冠軍（第 20 關）；21~29 打贏自由練習第 k-20 個對手；30~49 連線每贏 1 場開 1 個 */
+const SKR=20;/* 機器人代碼裡外觀欄位固定 20 進位（舊代碼才讀得懂），超過 20 的放在延伸欄位 */
 /* 場地美術（Yishan 給的科幻金屬風）：外框、地板磚、箱子/柱子 */
 const AIMG=k=>{const im=new Image();im.src=k;return im},ARENA_F=AIMG('arena_frame.png'),ARENA_FL=AIMG('arena_floor.png'),ARENA_OB=AIMG('arena_ob.png');
 const FRK=800/1451,FRX=-50*FRK,FRY=-52*FRK,FRW=1551*FRK,FRH=1018*FRK,FLT=200*FRK;/* 外框圖：內框 1451x909 對到場地 800x500 */
 const LIGHT_X=[287,655,955,1262].map(v=>(v-50)*FRK),LIGHT_Y=[265,721].map(v=>(v-52)*FRK);
-const TANKS=new Image();TANKS.src='tanks_td.png';TANKS.onload=()=>{renderGarage();if(!$('modal').hidden)paintThumbs($('mbox'))};
-/* 俯視戰車：tanks_td.png 每格 128，左 5 欄是砲管、右 5 欄是底盤（同一列第 c 個砲管配第 c+5 個底盤），圖裡車頭朝下 */
-const TCELL=128;
-function drawTank(g,x,y,sz,skin,bodyAng,turAng,kick,tur){const k=TANKS.complete&&TANKS.naturalWidth?skin:-1;if(k<0)return false;const c=k%5,r=Math.floor(k/5),t=tur===undefined?k:tur,tc=t%5,tr=Math.floor(t/5);
-  g.save();g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';g.translate(x,y);g.save();g.rotate(bodyAng-Math.PI/2);g.drawImage(TANKS,(c+5)*TCELL,r*TCELL,TCELL,TCELL,-sz/2,-sz/2,sz,sz);g.restore();
-  g.rotate(turAng-Math.PI/2);g.drawImage(TANKS,tc*TCELL,tr*TCELL,TCELL,TCELL,-sz/2,-sz/2-(kick||0),sz,sz);g.restore();return true}
+const TANKS=new Image();TANKS.src='tanks50.png';TANKS.onload=()=>{renderGarage();if(!$('modal').hidden)paintThumbs($('mbox'))};
+/* 俯視戰車：tanks50.png 每格 192（中心是轉軸），左 10 欄是砲管、右 10 欄是底盤（第 k 號在第 k/10 列、第 k%10 欄），圖裡車頭朝上 */
+const TCELL=192,TK=1.5;
+function drawTank(g,x,y,sz,skin,bodyAng,turAng,kick,tur){const k=TANKS.complete&&TANKS.naturalWidth?skin:-1;if(k<0)return false;const c=k%10,r=Math.floor(k/10),t=tur===undefined?k:tur,tc=t%10,tr=Math.floor(t/10),Z=sz*TK;
+  g.save();g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';g.translate(x,y);g.save();g.rotate(bodyAng+Math.PI/2);g.drawImage(TANKS,(c+10)*TCELL,r*TCELL,TCELL,TCELL,-Z/2,-Z/2,Z,Z);g.restore();
+  g.rotate(turAng+Math.PI/2);g.drawImage(TANKS,tc*TCELL,tr*TCELL,TCELL,TCELL,-Z/2,-Z/2+(kick||0),Z,Z);g.restore();return true}
 const NAME_A=['閃電','鋼鐵','火焰','冰霜','暴風','黃金','影子','雷霆','星光','重裝','螺絲','齒輪'],NAME_B=['號','戰士','小子','金剛','騎士','螃蟹','鯊魚','獵豹','巨熊','忍者','甲蟲','飛龍'];
 /* 地圖專用的積木已經拿掉（使用者 12-05）。名字還留在 COND/ACT 裡，因為機器人代碼靠它們的順序；舊程式裡用到的規則會被拿掉 */
 const RETIRED=new Set(['onbridge','ebridge','head']);
@@ -482,9 +488,11 @@ const LV=[
  {n:'雪翼狙擊手',map:4,d:'站著不動遠遠打，被打就回你一招必殺技',b:'mid',w:'laser',p:[[['hit'],'super'],[['see'],'fire']]},
  {n:'雷達閃避王',map:0,d:'一被打就往旁邊閃，能量夠就放必殺技',b:'mid',w:'shot',p:[[['hit'],'dodge'],[['en60'],'super'],[['always'],'roam']]},
  {n:'警示重砲',map:4,d:'重型火箭加必殺技，大廳裡打很遠',b:'heavy',w:'rocket',p:[[['en60'],'super'],[['see'],'fire'],[['always'],'roam']]},
- {n:'冠軍・夜皇冠',map:2,d:'最後一關！離很遠會閃子彈、放必殺技，在雙橋等你',b:'mid',w:'laser',skin:10,tur:6,pet:8,p:[[['bullet','far'],'dodge'],[['en60'],'super'],[['always'],'roam']]}
+ {n:'冠軍・夜皇冠',map:2,d:'最後一關！離很遠會閃子彈、放必殺技，在雙橋等你',b:'mid',w:'laser',skin:20,tur:20,pet:8,p:[[['bullet','far'],'dodge'],[['en60'],'super'],[['always'],'roam']]}
 ].map((l,i)=>({...l,st:Math.ceil((i+1)/4),sp:{name:l.n,body:l.b,wep:l.w,skin:l.skin!==undefined?l.skin:i+1,tur:l.tur!==undefined?l.tur:i+1,pet:l.pet||0,prog:l.p.map(r=>({c:r[0],a:r[1]}))}}));
-const skinOpen=k=>k===0||k<=(S.lv|0)||(S.xs||[]).includes(k);
+const skinOpen=k=>k===0||k<=(S.lv|0)||(S.xs||[]).includes(k)||(k>20&&k<=20+FOES.length&&!!S.beat[FOES[k-21].id])||(k>=30&&k-30<(S.onW|0));
+const skinHow=k=>k<=20?`第 ${k} 關`:k<30?`練習 ${k-20}`:`連線贏 ${k-29} 場`;
+FOES.forEach((f,i)=>{f.sp.skin=f.sp.tur=21+i});/* 自由練習的對手就用打贏後會拿到的外觀 */
 const DEF_PROG=[{c:['see'],a:'fire'},{c:['always'],a:'roam'}];
 
 /* ================= 對戰模擬（固定步長、種子亂數，兩台電腦算出一樣的結果） ================= */
@@ -577,7 +585,7 @@ const SUP={laser:{n:'貫穿光束',d:'一道光束瞬間打到底'},shot:{n:'散
 function superFire(G,b,e,tx,ty){const w=b.spec.wep,sx=b.x+tx*(RR+6),sy=b.y+ty*(RR+6),er=BODY[e.spec.body].r;
   if(w==='laser'){let L=600;for(const r of OB)L=Math.min(L,segHitLen(sx,sy,tx,ty,r));L=Math.min(L,tx>0?(AW-sx)/tx:tx<0?-sx/tx:1e9,ty>0?(AH-sy)/ty:ty<0?-sy/ty:1e9);
     const px=e.x-sx,py=e.y-sy,al=px*tx+py*ty,pp=Math.abs(px*ty-py*tx);if(al>-er&&al<L+er&&pp<er+10)hurt(G,e,44,b);G.fx.push({k:'beam',x:sx,y:sy,x2:sx+tx*L,y2:sy+ty*L,s:b.side})}
-  else if(w==='shot'){for(let k=0;k<9;k++){const j=-.5+k/8,vx=tx-ty*j,vy=ty+tx*j,l=Math.hypot(vx,vy);G.bul.push({id:++G.bid,x:sx,y:sy,vx:vx/l*430,vy:vy/l*430,dmg:8,o:b.side,life:.6,k:'sshot'})}}
+  else if(w==='shot'){for(let k=0;k<9;k++){const j=(-.5+k/8)*.5,vx=tx-ty*j,vy=ty+tx*j,l=Math.hypot(vx,vy);G.bul.push({id:++G.bid,x:sx,y:sy,vx:vx/l*430,vy:vy/l*430,dmg:8,o:b.side,life:.6,k:'sshot'})}}
   else if(w==='rocket')G.bul.push({id:++G.bid,x:sx,y:sy,vx:tx*240,vy:ty*240,dmg:46,o:b.side,life:2.4,k:'brocket',spl:120});
   else if(w==='fist'){{const d0=dist(b,e),j=Math.min(140,Math.max(0,d0-er-BODY[b.spec.body].r-6));for(let k=0;k<4;k++)moveBot(b,tx,ty,j/4/DT);b.mvx=b.mvy=0}const d=dist(b,e);if(d<115+er){hurt(G,e,48,b);const n=d||1;moveBot(e,(e.x-b.x)/n,(e.y-b.y)/n,70/DT);e.mvx=e.mvy=0}G.fx.push({k:'quake',x:b.x,y:b.y,s:b.side})}
   else if(w==='mg')b.burst=1.2;
@@ -683,7 +691,7 @@ function drawBot(g,x,y,sc,spec,col,ang,hd,t,mv){const B=BODY[spec.body],R=B.r*sc
   g.fillStyle=col.d;g.beginPath();g.arc(0,0,R*.48,0,7);g.fill();g.fillStyle=col.l;g.beginPath();g.arc(0,0,R*.3,0,7);g.fill();
   g.fillStyle='#141a2b';g.fillRect(R*.08,-R*.08,R*.16,R*.16);g.restore();g.restore()}
 function botThumb(cv,spec,col){const g=cv.getContext('2d');g.imageSmoothingEnabled=false;g.clearRect(0,0,cv.width,cv.height);g.fillStyle='#11182a';g.fillRect(0,0,cv.width,cv.height);
-  if(!drawTank(g,cv.width/2,cv.height/2,cv.width*1.12,spec.skin||0,-Math.PI/2,-Math.PI/2-.55,0,spec.tur)){const s=cv.width/48;drawBot(g,cv.width/2,cv.height/2,s,spec,col,-.6,0,0,false)}
+  if(!drawTank(g,cv.width/2,cv.height*.58,cv.width*.78,spec.skin||0,-Math.PI/2,-Math.PI/2-.55,0,spec.tur)){const s=cv.width/48;drawBot(g,cv.width/2,cv.height/2,s,spec,col,-.6,0,0,false)}
   if(spec.pet)drawPet(g,spec.pet,cv.width*.8,cv.height*.97,cv.width*.42,true,false);
   g.fillStyle=col.m;g.fillRect(0,cv.height-Math.max(2,cv.height/24),cv.width,Math.max(2,cv.height/24))}
 
@@ -704,7 +712,7 @@ function wdLoop(now){requestAnimationFrame(wdLoop);const cv=$('wdemo');if(!cv||!
   /* 必殺技：剛進入的那一格放 */
   if(sup&&t0<WD_N){WD.bn=1.1;WD.bul=[];WD.pop=[];
     if(k==='laser'){WD.fx.push({k:'beam',t:.8});WD.pop.push({v:44,n:1,t:1.1,x:TX,y:GY-32,su:1});WD.hit=.3}
-    else if(k==='shot'){for(let i=0;i<9;i++)pellet(Math.atan(-.5+i/8),430,{max:430*.6,dmg:8,w:'shot',su:1})}
+    else if(k==='shot'){for(let i=0;i<9;i++)pellet(Math.atan((-.5+i/8)*.5),430,{max:430*.6,dmg:8,w:'shot',su:1})}
     else if(k==='rocket')pellet(0,240,{max:240*2.4,dmg:46,spl:120,w:'rocket',big:1,su:1});
     else if(k==='fist'){WD.jump=.35}
     else if(k==='mg'){WD.burst=1.2;WD.bt=0}}
@@ -776,11 +784,11 @@ function distDiag(c){const x=c.getContext('2d'),W=c.width,H=c.height,ox=30,oy=H-
   x.font='900 22px sans-serif';x.textAlign='center';x.fillStyle='#fff';x.shadowColor='#000';x.shadowBlur=6;x.fillText('很近',ox+D_NEAR*k*.6,oy-8);x.fillText('不近不遠',ox+(D_NEAR+D_FAR)/2*k,oy-8);x.fillText('很遠',ox+(D_FAR+560)/2*k,oy-8);x.shadowBlur=0;
   const rg=WP.mel?WP.rg+BODY[sp.body].r:WP.rg;x.strokeStyle='#fff';x.lineWidth=3;x.setLineDash([8,6]);x.beginPath();x.arc(ox,oy,rg*k,-Math.PI/2,0);x.stroke();x.setLineDash([]);
   x.font='bold 16px sans-serif';x.textAlign='center';x.fillStyle='#fff';{const tw=x.measureText(WP.n+'射程').width+10;x.fillStyle='#11182aee';x.fillRect(ox+rg*k-tw/2,2,tw,20);x.fillStyle='#fff';x.fillText(WP.n+'射程',ox+rg*k,17)}
-  drawTank(x,ox,oy-6,52,sp.skin||0,0,0,0,sp.tur)}
+  drawTank(x,ox,oy-6,40,sp.skin||0,0,0,0,sp.tur)}
 function openSkins(btn,tab){tab=tab||'base';const sp=S.spec,pop=$('pop'),isB=tab==='base',cur=isB?sp.skin:sp.tur;
   pop.innerHTML=`<p class="pt">砲塔和底盤可以自由組合（只是外觀，不影響能力）</p><div class="row" style="justify-content:flex-start;margin:0 0 8px;gap:6px"><button class="big ${isB?'y':'s'}" data-tab="base" style="padding:7px 16px;font-size:15px">挑底盤</button><button class="big ${isB?'s':'y'}" data-tab="tur" style="padding:7px 16px;font-size:15px">挑砲塔</button><button class="big s" data-tab="same" style="padding:7px 16px;font-size:15px">配成一套</button></div>
-  <div class="grid" style="grid-template-columns:repeat(5,minmax(0,1fr))">${SKINS.map((n,k)=>{const op=skinOpen(k);return `<button data-sk="${k}" class="${cur===k?'on':''}${op?'':' lk'}" ${op?'':'disabled'} style="flex-direction:column;align-items:center;text-align:center;font-size:12px;padding:5px;position:relative"><canvas width="64" height="64" style="width:100%;max-width:60px;height:auto;aspect-ratio:1"></canvas>${op?n:`${ic('lock',14)}第 ${k} 關`}</button>`}).join('')}</div><p style="margin:8px 0 0;font-size:13px;color:var(--mu)">${ic('lock',14)} 鎖住的外觀：打贏那一關的對手就能用（按「單人關卡」）</p>`;
-  pop.querySelectorAll('canvas').forEach((c,k)=>{const g=c.getContext('2d');drawTank(g,32,32,74,isB?k:sp.skin,-Math.PI/2,-Math.PI/2-.55,0,isB?sp.tur:k)});
+  <div class="grid" style="grid-template-columns:repeat(5,minmax(0,1fr));max-height:min(62vh,520px);overflow:auto">${SKINS.map((n,k)=>{const op=skinOpen(k);return `<button data-sk="${k}" class="${cur===k?'on':''}${op?'':' lk'}" ${op?'':'disabled'} style="flex-direction:column;align-items:center;text-align:center;font-size:12px;padding:5px;position:relative"><canvas width="64" height="64" style="width:100%;max-width:60px;height:auto;aspect-ratio:1"></canvas>${op?n:`${ic('lock',14)}${skinHow(k)}`}</button>`}).join('')}</div><p style="margin:8px 0 0;font-size:13px;color:var(--mu)">${ic('lock',14)} 鎖住的外觀：打贏那一關或那個練習對手就能用，連線每贏 1 場也會開 1 個</p>`;
+  pop.querySelectorAll('canvas').forEach((c,k)=>{const g=c.getContext('2d');drawTank(g,32,37,52,isB?k:sp.skin,-Math.PI/2,-Math.PI/2-.55,0,isB?sp.tur:k)});
   pop.hidden=false;$('shade').hidden=false;const br=btn.getBoundingClientRect(),pw=pop.offsetWidth,ph=pop.offsetHeight;let sx=br.right+10,sy=br.top-40;if(sx+pw>innerWidth-8){sx=Math.max(8,(innerWidth-pw)/2);sy=br.bottom+6}pop.style.left=sx+'px';pop.style.top=Math.max(8,Math.min(innerHeight-ph-8,sy))+'px';
   pop.onclick=ev=>{const t=ev.target.closest('button[data-tab]');if(t){if(t.dataset.tab==='same'){sp.tur=sp.skin;renderGarage();openSkins(btn,tab)}else openSkins(btn,t.dataset.tab);return}
     const b=ev.target.closest('button[data-sk]');if(!b||!skinOpen(+b.dataset.sk))return;if(isB)sp.skin=+b.dataset.sk;else sp.tur=+b.dataset.sk;renderGarage();openSkins(btn,tab)}}
@@ -1022,10 +1030,10 @@ function leaveBattle(){cancelAnimationFrame(raf);engineOff();musicMode('garage')
 function finish(){engineOff();jingle(M.G.over.w===M.me?1:M.G.over.w===-1?0:-1);const G=M.G,w=G.over.w,me=M.me,A=G.bots[0],B=G.bots[1],mine=G.bots[me],their=G.bots[1-me];
   if(M.mode==='online'){if(NET.host)sigPub({ty:'res',h:gHash(G),w});M.myHash=gHash(G);if(M.hostRes)checkRes()}
   if(M.ord[me].some((k,j)=>k!==j)){S.spec.prog=M.ord[me].map(k=>({c:M.P0[me][k].c.slice(),a:M.P0[me][k].a}));M.saved=1}
-  if(M.mode==='practice'&&w===me&&!S.beat[FOES[M.foe].id]){S.beat[FOES[M.foe].id]=1;M.newTrophy=1}
+  if(M.mode==='practice'&&w===me&&!S.beat[FOES[M.foe].id]){S.beat[FOES[M.foe].id]=1;M.newTrophy=1;M.unl=21+M.foe}
   if(M.mode==='level'&&w===me&&M.lv>=(S.lv|0)){S.lv=M.lv+1;M.unl=M.lv+1<SKINS.length?M.lv+1:-1}
   if(M.mode==='friend'&&w===me&&S.fr[M.fr]&&!S.fr[M.fr].beat){S.fr[M.fr].beat=1;M.newTrophy=1}
-  if(M.mode==='online'){if(w===me)S.onW++;else if(w===1-me)S.onL++;
+  if(M.mode==='online'){if(w===me){S.onW++;if(S.onW<=20)M.unl=29+S.onW}else if(w===1-me)S.onL++;
     /* 幻影：記下對手最後的程式（含對戰中換的順序），最近 10 場 */const o=1-me,os=M[o?'b':'a'];S.gh.unshift({spec:cleanSpec({...os,prog:M.ord[o].map(k=>({c:M.P0[o][k].c.slice(),a:M.P0[o][k].a}))}),w:w===me?1:w===-1?.5:0,map:M.map|0,t:Date.now(),beat:0});if(S.gh.length>10)S.gh.length=10}
   if(M.mode==='ghost'&&w===me&&S.gh[M.gh]&&!S.gh[M.gh].beat){S.gh[M.gh].beat=1;M.newTrophy=1}
   save();
@@ -1038,7 +1046,7 @@ function showRes(){const r=M.res,me=M.me,w=r.w;$('res').hidden=false;$('quit').h
   const nx=M.mode==='level'&&r.w===me&&M.lv+1<LV.length?`<button class="big g" data-b="next">${ic('play')}下一關</button>`:'';
   const again=M.mode==='online'?`<button class="big g" data-b="ready">${ic('play')}再打一場</button>`:`<button class="big y" data-b="again">${ic('play')}再打一次</button>`;
   $('resB').innerHTML=`<button class="big s" data-b="edit">改程式</button><button class="big s" data-b="replay">${ic('replay')}看重播</button>`+(nx?`<button class="big s" data-b="again">再一次</button>`+nx:again);
-  const uc=$('unlC');if(uc){const g2=uc.getContext('2d');if(M.unl>0)drawTank(g2,36,36,84,M.unl,-Math.PI/2,-Math.PI/2-.55,0,M.unl);else{g2.imageSmoothingEnabled=false;g2.drawImage(iconImg('trophy'),6,6,60,60)}}}
+  const uc=$('unlC');if(uc){const g2=uc.getContext('2d');if(M.unl>0)drawTank(g2,36,42,58,M.unl,-Math.PI/2,-Math.PI/2-.55,0,M.unl);else{g2.imageSmoothingEnabled=false;g2.drawImage(iconImg('trophy'),6,6,60,60)}}}
 /* 重播：用同樣的種子和換順序紀錄重算一次，標出每一刻用的規則 */
 function startReplay(){const T=mkG(),tr=[[],[]];while(!T.over){applyInp(T);step(T);if(T.tick%THINK===1)T.bots.forEach((b,s)=>tr[s].push(b.ri<0?-1:M.P0[s].indexOf(b.spec.prog[b.ri])))}
   M.rp={tr,n:T.tick,pause:false,end:0};$('res').hidden=true;$('rpw').hidden=false;$('rpPause').hidden=false;$('fogB').hidden=false;M.fogOff=false;$('fogB').textContent='看全部';$('rpPause').textContent='暫停';$('spd').hidden=false;seekReplay(0);fitCanvas()}
@@ -1075,17 +1083,19 @@ const B32='0123456789ABCDEFGHJKMNPQRSTVWXYZ',CK=Object.keys(COND),AK=Object.keys
 const PET_RADIX=32;/* 寵物放在最前面（最後解出來），舊代碼沒有寵物也能讀 */
 function botCode(sp){sp=cleanSpec(sp);let V=0n;const push=(v,r)=>{V=V*BigInt(r)+BigInt(v)};const wi=WK.indexOf(sp.wep);
   /* 第 5 種以後的武器（機槍）放在最前面，舊代碼的武器欄固定 4 種 */
-  if(wi>=WR){push(wi,32);push(sp.tur+1,32);push(sp.pet,PET_RADIX)}else if(sp.tur!==sp.skin){push(sp.tur+1,32);push(sp.pet,PET_RADIX)}else if(sp.pet)push(sp.pet,PET_RADIX);
+  /* 外觀 20 號以後、砲塔 31 號以後：多一個延伸欄位放在最前面（ext = 底盤/20 + 3×(砲塔/31)） */const ext=Math.floor(sp.skin/SKR)+3*Math.floor(sp.tur/31);
+  if(ext){push(ext,8);push(wi>=WR?wi:0,32);push(sp.tur%31+1,32);push(sp.pet,PET_RADIX)}else if(wi>=WR){push(wi,32);push(sp.tur+1,32);push(sp.pet,PET_RADIX)}else if(sp.tur!==sp.skin){push(sp.tur+1,32);push(sp.pet,PET_RADIX)}else if(sp.pet)push(sp.pet,PET_RADIX);
   for(let i=sp.prog.length-1;i>=0;i--){const r=sp.prog[i];push(AK.indexOf(r.a),AK.length);push(r.c[1]?CK.indexOf(r.c[1])+1:0,CK.length+1);push(CK.indexOf(r.c[0]),CK.length)}
   let na=12,nb=12;NAME_A.forEach((a,i)=>{if(sp.name.startsWith(a)){const j=NAME_B.indexOf(sp.name.slice(a.length));if(j>=0){na=i;nb=j}}});
-  push(sp.prog.length-1,MAXR);push(nb,13);push(na,13);push(sp.skin,SKINS.length);push(wi>=WR?0:wi,WR);push(BK.indexOf(sp.body),BK.length);
+  push(sp.prog.length-1,MAXR);push(nb,13);push(na,13);push(sp.skin%SKR,SKR);push(wi>=WR?0:wi,WR);push(BK.indexOf(sp.body),BK.length);
   let d='';do{d=B32[Number(V%32n)]+d;V/=32n}while(V>0n);d='1'+d;let c=0;for(let i=0;i<d.length;i++)c+=B32.indexOf(d[i])*(i+1);d+=B32[c%32];return d.replace(/(.{4})(?=.)/g,'$1-')}
 function readCode(str){let d=String(str||'').toUpperCase().replace(/[IL]/g,'1').replace(/O/g,'0').replace(/[^0-9A-Z]/g,'');if(d.length<4||d[0]!=='1')return null;
   let c=0;for(let i=0;i<d.length-1;i++){const k=B32.indexOf(d[i]);if(k<0)return null;c+=k*(i+1)}if(B32[c%32]!==d[d.length-1])return null;
   let V=0n;for(const ch of d.slice(1,-1))V=V*32n+BigInt(B32.indexOf(ch));const pop=r=>{const v=Number(V%BigInt(r));V/=BigInt(r);return v};
-  const body=BK[pop(BK.length)];let wep=WK[pop(WR)];const skin=pop(SKINS.length),na=pop(13),nb=pop(13),n=pop(MAXR)+1,prog=[];
+  const body=BK[pop(BK.length)];let wep=WK[pop(WR)];let skin=pop(SKR);const na=pop(13),nb=pop(13),n=pop(MAXR)+1,prog=[];
   for(let i=0;i<n;i++){const c0=CK[pop(CK.length)],c1=pop(CK.length+1),a=AK[pop(AK.length)];if(!c0||!a)return null;prog.push({c:c1?[c0,CK[c1-1]]:[c0],a})}
-  let pet=0,tur=skin;if(V>0n){pet=pop(PET_RADIX);if(pet>=PETS.length)pet=0}if(V>0n){const t=pop(32)-1;if(t>=0&&t<SKINS.length)tur=t}if(V>0n){const w=pop(32);if(w>=WR&&w<WK.length)wep=WK[w]}
+  let pet=0,t=-1,ext=0;if(V>0n){pet=pop(PET_RADIX);if(pet>=PETS.length)pet=0}if(V>0n)t=pop(32)-1;if(V>0n){const w=pop(32);if(w>=WR&&w<WK.length)wep=WK[w]}if(V>0n)ext=pop(8);
+  skin+=SKR*(ext%3);if(t>=0)t+=31*Math.floor(ext/3);const tur=t>=0&&t<SKINS.length?t:skin;
   if(V!==0n)return null;return cleanSpec({name:na<12&&nb<12?NAME_A[na]+NAME_B[nb]:'機器人',body,wep,skin,tur,pet,prog})}
 function addFriend(code){const sp=readCode(code);if(!sp)return null;const k=botCode(sp);let i=S.fr.findIndex(f=>f.code===k);
   if(i<0){S.fr.unshift({code:k,spec:sp,beat:0});if(S.fr.length>12)S.fr.length=12;i=0}else S.fr[i].spec=sp;save();return i}
