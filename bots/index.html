@@ -302,7 +302,7 @@ footer #netbar{flex:none;max-width:40%}
 <div id="garage" class="scr">
   <header><a class="home" href="../">← 遊戲屋</a><button class="home" id="toHome">← 大廳</button><h1><canvas class="ic" data-i="gear"></canvas>齒輪擂台</h1><div class="rec" id="rec"></div><button class="sndb" id="sndG" aria-label="聲音"></button></header>
   <div id="home" class="hmain">
-    <section class="mcard mc1"><h2><img src="ui/b_mid.png" alt="">我的戰車<small>最多 3 台，點一台選它出戰</small></h2><div class="slots" id="slots"></div>
+    <section class="mcard mc1"><h2><img src="ui/b_mid.png" alt="">我的戰車<small>最多 3 台，點一台就換它出戰</small></h2><div class="slots" id="slots"></div>
       <button class="big y" id="hEdit"><canvas class="ic" data-i="gear"></canvas>改裝・寫程式</button></section>
     <section class="mcard mc2"><h2><img src="ui/btn_trophy.png" alt="">單人遊戲</h2><div id="hLv"></div>
       <div class="hbtns"><div id="nbub" class="nbub" hidden>新來的？從這裡開始！<small>第 1 關會教你怎麼寫程式</small></div><button class="big y" id="hLevel"></button><button class="big s" id="hFree"><img class="ic gi" src="ui/a_fire.png" alt="">自由練習</button></div></section>
@@ -903,7 +903,7 @@ function openSlot(btn,i){const x=S.slots[i],pop=$('pop');
     if(o==='use'){useSlot(i);return}
     if(o==='edit'){useSlot(i);showView('build')}}}
 $('home').addEventListener('click',ev=>{const t=ev.target.closest('button');if(!t)return;
-  if(t.dataset.hs!==undefined){openSlot(t,+t.dataset.hs);return}
+  if(t.dataset.hs!==undefined){const i=+t.dataset.hs;if(S.slots[i])useSlot(i);else openSlot(t,i);return}
   if(t.id==='hEdit'){showView('build');return}
   if(t.dataset.hl!==undefined){openPractice(+t.dataset.hl,'lv');return}
   if(t.id==='hLevel'){openPractice(undefined,'lv');return}
