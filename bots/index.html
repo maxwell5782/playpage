@@ -34,7 +34,7 @@ header .rec{margin-left:auto;display:flex;gap:10px;align-items:center;color:var(
 .nm button{font-size:13px;font-weight:400;background:var(--pn2);padding:5px 10px;border-radius:10px}
 .looks{display:flex;gap:6px}.looks .opt{flex:1;white-space:nowrap}
 .bot h3{margin:4px 0 0;font-size:14px;color:var(--mu);font-weight:400}
-.opts{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.opts{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}#weps{grid-template-columns:repeat(5,1fr)}
 .opts.b3{grid-template-columns:repeat(3,1fr)}
 .opt{background:var(--pn2);border-radius:12px;padding:7px 4px;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:14px;border:2px solid transparent}
 .opt.on{border-color:var(--y);background:#3a3a2a}
@@ -319,6 +319,7 @@ idle:['............','.......www..','.........w..','........w...','.......www..'
 b_light:['............','............','...ss..ss...','..kbbbbbbk..','..kbbccbbk..','..kbbccbbk..','..kbbbbbbk..','...ss..ss...','............','............','............','............'],
 b_mid:['............','............','..kkkkkkkk..','..kbbbbbbk..','..kbbccbbk..','..kbbccbbk..','..kbbbbbbk..','..kkkkkkkk..','............','............','............','............'],
 b_heavy:['............','.kkkkkkkkkk.','.kbbbbbbbbk.','.kbsssssbbk.','.kbsccccsbk.','.kbsccccsbk.','.kbsssssbbk.','.kbbbbbbbbk.','.kkkkkkkkkk.','............','............','............'],
+mg:['............','............','............','....yy......','.ssssssssss.','.sddsssssss.','.ssssssssss.','..ssd.......','..yoyo......','..oyoy......','............','............'],
 laser:['............','............','............','............','..ss........','.sssccccccc.','..ss........','............','............','............','............','............'],
 shot:['............','............','............','.ss.ccc.....','sssscccc....','sssscccc....','.ss.ccc.....','............','............','............','............','............'],
 rocket:['............','............','...ww.......','..swwoooo...','.sswwoooor..','.sswwoooor..','..swwoooo...','...ww.......','............','............','............','............'],
@@ -341,7 +342,7 @@ function paintIcons(root){root.querySelectorAll('canvas.ic[data-i]').forEach(c=>
 
 /* ================= 規則（條件 + 動作） ================= */
 const BODY={light:{n:'輕型',hp:300,sp:165,r:14,d:'跑很快、目標小，在沙地也跑得動'},mid:{n:'中型',hp:330,sp:118,r:18,d:'什麼都平均'},heavy:{n:'重型',hp:360,sp:82,r:21,d:'很耐打，走很慢，會陷進沙裡'}};
-const WEP={laser:{n:'雷射槍',dmg:7,cd:.3,sp:460,rg:400,d:'連射快、打得遠'},shot:{n:'散彈砲',dmg:7.5,cd:.85,sp:400,rg:210,d:'一次 3 發，近距離很痛'},rocket:{n:'火箭',dmg:24,cd:1.25,sp:270,rg:520,spl:60,d:'飛得慢但會爆炸'},fist:{n:'鐵拳',dmg:17,cd:.5,rg:48,mel:1,d:'要貼身，一拳很重'}};
+const WEP={laser:{n:'雷射槍',dmg:7,cd:.3,sp:460,rg:400,d:'連射快、打得遠'},shot:{n:'散彈砲',dmg:7.5,cd:.85,sp:400,rg:210,d:'一次 3 發，近距離很痛'},rocket:{n:'火箭',dmg:24,cd:1.25,sp:270,rg:520,spl:60,d:'飛得慢但會爆炸'},fist:{n:'鐵拳',dmg:17,cd:.5,rg:48,mel:1,d:'要貼身，一拳很重'},mg:{n:'機槍',dmg:2.6,cd:.1,sp:950,rg:330,lead:1,mv:.04,d:'子彈超快、敵人在跑也打得到，但一發很不痛'}};
 const COND={
  always:{n:'永遠',i:'always',h:'一定成立'},
  bullet:{n:'子彈飛過來',i:'bullet',h:'有子彈快打到我'},
@@ -481,7 +482,8 @@ function incoming(G,b){let best=null,bd=1e9;for(const u of G.bul){if(u.o===b.sid
 function sense(b,e){b.see=los(b.x,b.y,e.x,e.y);if(b.see){b.lx=e.x;b.ly=e.y;b.lost=0}else if(!b.lost&&Math.abs(b.lx-b.x)+Math.abs(b.ly-b.y)<30)b.lost=1}
 function ghost(b,e){return b.see?e:{x:b.lx,y:b.ly,spec:e.spec,hp:e.hp,max:e.max,sh:0,ghost:1}}
 const dist=(a,b)=>Math.sqrt((a.x-b.x)*(a.x-b.x)+(a.y-b.y)*(a.y-b.y));
-const CF={always:()=>true,bullet:(G,b)=>!!incoming(G,b),hit:(G,b)=>b.hitT<.6,near:(G,b,e)=>dist(b,e)<140,mid:(G,b,e)=>{const d=dist(b,e);return d>=140&&d<=310},far:(G,b,e)=>dist(b,e)>310,
+const D_NEAR=140,D_FAR=310;/* 距離條件的邊界：很近 <140，不近不遠 140~310，很遠 >310 */
+const CF={always:()=>true,bullet:(G,b)=>!!incoming(G,b),hit:(G,b)=>b.hitT<.6,near:(G,b,e)=>dist(b,e)<D_NEAR,mid:(G,b,e)=>{const d=dist(b,e);return d>=D_NEAR&&d<=D_FAR},far:(G,b,e)=>dist(b,e)>D_FAR,
  see:(G,b)=>b.see,nosee:(G,b)=>!b.see,hp30:(G,b)=>b.hp<b.max*.3,hp60:(G,b)=>b.hp<b.max*.6,ehp30:(G,b,e)=>e.hp<e.max*.3,
  en40:(G,b)=>b.en>=40,en60:(G,b)=>b.en>=60,enfull:(G,b)=>b.en>=100,pack:G=>!!G.pack,eshield:(G,b,e)=>e.sh>0,late:G=>G.t>=DUR-20,
  detour:(G,b,e)=>pathLen(b.x,b.y,e.x,e.y)>dist(b,e)*1.5+40,onbridge:(G,b)=>inR(MP.br,b.x,b.y,0),ebridge:(G,b,e)=>inR(MP.br,e.x,e.y,0)};
@@ -524,9 +526,10 @@ function navDir(b,tx,ty){const vx=tx-b.x,vy=ty-b.y,l=Math.sqrt(vx*vx+vy*vy);if(l
   if(D[me]<0)return[vx/l,vy/l];const mi=me%GW,mj=(me-mi)/GW;let bn=-1,bd=1e9;
   for(let dj=-1;dj<=1;dj++)for(let di=-1;di<=1;di++){const ni=mi+di,nj=mj+dj;if(ni<0||nj<0||ni>=GW||nj>=GH)continue;const n=ni+nj*GW;if(D[n]<0)continue;const v=D[n]+(di&&dj?.4:0);if(v<bd){bd=v;bn=n}}
   if(bn<0)return[vx/l,vy/l];const wx=(bn%GW)*GC+GC/2,wy=Math.floor(bn/GW)*GC+GC/2,ux=wx-b.x,uy=wy-b.y,ul=Math.sqrt(ux*ux+uy*uy)||1;return[ux/ul,uy/ul]}
-function shoot(G,b,e,moving){const W=WEP[b.spec.wep],d=dist(b,e)||1;let tx=(e.x-b.x)/d,ty=(e.y-b.y)/d;b.ax=tx;b.ay=ty;
+function shoot(G,b,e,moving){const W=WEP[b.spec.wep],d0=dist(b,e)||1;let px=e.x,py=e.y;if(W.lead){const T=d0/W.sp;px+=e.mvx*T;py+=e.mvy*T}/* 機槍會預判：瞄敵人等一下會走到的地方 */
+  const d=Math.hypot(px-b.x,py-b.y)||1;let tx=(px-b.x)/d,ty=(py-b.y)/d;b.ax=tx;b.ay=ty;
   if(W.mel){if(d<=W.rg+BODY[e.spec.body].r){b.cd=W.cd;b.shots++;hurt(G,e,W.dmg,b);G.fx.push({k:'punch',x:e.x-tx*BODY[e.spec.body].r,y:e.y-ty*BODY[e.spec.body].r,s:b.side})}return}
-  if(d>W.rg+RR)return;b.cd=W.cd;b.shots++;const spr=moving?.13:.03,n=b.spec.wep==='shot'?[-.17,0,.17]:[0];
+  if(d>W.rg+RR)return;b.cd=W.cd;b.shots++;const spr=moving?(W.mv!==undefined?W.mv:.13):.03,n=b.spec.wep==='shot'?[-.17,0,.17]:[0];
   for(const o of n){const j=(G.rng()*2-1)*spr+o;let vx=tx-ty*j,vy=ty+tx*j;const l=Math.sqrt(vx*vx+vy*vy);vx/=l;vy/=l;
     G.bul.push({id:++G.bid,x:b.x+vx*(RR+4),y:b.y+vy*(RR+4),vx:vx*W.sp,vy:vy*W.sp,dmg:W.dmg,o:b.side,life:W.rg/W.sp*1.15,k:b.spec.wep,spl:W.spl||0})}
   G.fx.push({k:'muzzle',x:b.x+tx*(RR+6),y:b.y+ty*(RR+6),s:b.side,w:b.spec.wep})}
@@ -591,7 +594,7 @@ function diagnose(G,me,prog){const b=G.bots[me],e=G.bots[1-me],T=b.st,E=e.st,t=M
   if(T.hRng+T.hMel>b.max*.5&&!has('shield')&&!out.length)add(`被打的時候可以開護盾，擋掉大部分傷害。`,{c:['hit','en40'],a:'shield'},'top');
   if(!out.length){let best=null,bc=0;for(const r of e.spec.prog){const k=r.c.join('+')+'>'+r.a,n=e.ru[k]||0;if(n>bc&&!P.some(q=>q.a===r.a&&q.c.join()===r.c.join())&&r.c[0]!=='always'){bc=n;best=r}}
     if(best)out.push({why:`對手最常用的規則是 ${ruleTxt(best)}，你也可以學起來。`,r:{c:best.c.slice(),a:best.a},pos:'top'})}
-  const CT={laser:'shot',shot:'rocket',rocket:'shot',fist:'laser'};
+  const CT={laser:'shot',shot:'rocket',rocket:'shot',fist:'laser',mg:'shot'};
   if(P.length>=MAXR){for(let i=out.length-1;i>=0;i--)if(out[i].r)out.splice(i,1)}
   if((!out.length&&P.length>=5||P.length>=MAXR)&&b.spec.wep!==CT[e.spec.wep])out.push({why:`規則已經很多了，可能是武器不對。對付${EW.n}，可以換成「${WEP[CT[e.spec.wep]].n}」試試看。`,wep:CT[e.spec.wep]});
   return out}
@@ -621,6 +624,7 @@ function drawBot(g,x,y,sc,spec,col,ang,hd,t,mv){const B=BODY[spec.body],R=B.r*sc
   g.fillStyle='#1b2233';
   if(spec.wep==='laser'){g.fillRect(0,-R*.12,R*1.25,R*.24);g.fillStyle='#5ee0ff';g.fillRect(R*1.05,-R*.1,R*.2,R*.2)}
   else if(spec.wep==='shot'){g.fillRect(0,-R*.32,R*.95,R*.24);g.fillRect(0,R*.08,R*.95,R*.24)}
+  else if(spec.wep==='mg'){g.fillRect(0,-R*.2,R*1.15,R*.14);g.fillRect(0,R*.06,R*1.15,R*.14);g.fillStyle='#ffd23f';g.fillRect(R*.1,-R*.38,R*.3,R*.14)}
   else if(spec.wep==='rocket'){g.fillRect(-R*.1,-R*.38,R*.9,R*.76);g.fillStyle='#ff9a3c';g.fillRect(R*.62,-R*.28,R*.18,R*.2);g.fillRect(R*.62,R*.08,R*.18,R*.2)}
   else{const p=Math.max(0,Math.sin(t*14))*0;g.fillStyle='#9aa6b8';g.fillRect(R*.5+p,-R*.3,R*.55,R*.6);g.fillStyle='#ffffff';g.fillRect(R*.6+p,-R*.2,R*.35,R*.4)}
   g.fillStyle=col.d;g.beginPath();g.arc(0,0,R*.48,0,7);g.fill();g.fillStyle=col.l;g.beginPath();g.arc(0,0,R*.3,0,7);g.fill();
@@ -658,12 +662,20 @@ $('garage').addEventListener('click',ev=>{const t=ev.target.closest('button');if
   if(t.id==='bOnline'){openOnline();return}
   if(t.id==='bReady'){netReady();return}});
 function openPick(btn,i,k){const r=S.spec.prog[i],isA=k==='a',L=isA?ACT:COND,cur=isA?r.a:r.c[+k[1]];
-  const pop=$('pop');pop.innerHTML=`<p class="pt">${isA?'機器人要做什麼？':'什麼時候？'}</p><div class="grid">${k==='c1'?`<button data-v=""><span>${ic('del')}</span><span>不用第二個條件</span></button>`:''}${Object.keys(L).filter(x=>!(k==='c1'&&x==='always')).map(x=>`<button data-v="${x}" class="${x===cur?'on':''}">${ic(L[x].i)}<span>${L[x].n}<small>${L[x].h}</small></span></button>`).join('')}</div>`;
+  const pop=$('pop');pop.innerHTML=`<p class="pt">${isA?'機器人要做什麼？':'什麼時候？'}</p>${isA?'':'<canvas id="distC" width="560" height="150" style="width:100%;max-width:420px;height:auto;display:block;margin:0 auto 8px;border-radius:10px"></canvas>'}<div class="grid">${k==='c1'?`<button data-v=""><span>${ic('del')}</span><span>不用第二個條件</span></button>`:''}${Object.keys(L).filter(x=>!(k==='c1'&&x==='always')).map(x=>`<button data-v="${x}" class="${x===cur?'on':''}">${ic(L[x].i)}<span>${L[x].n}<small>${L[x].h}</small></span></button>`).join('')}</div>`;
+  if(!isA)distDiag($('distC'));
   pop.hidden=false;$('shade').hidden=false;const br=btn.getBoundingClientRect(),pw=pop.offsetWidth,ph=pop.offsetHeight;
   let x=Math.min(innerWidth-pw-8,Math.max(8,br.left-20)),y=br.bottom+6;if(y+ph>innerHeight-8)y=Math.max(8,br.top-ph-6);pop.style.left=x+'px';pop.style.top=y+'px';
   pop.onclick=ev=>{const b=ev.target.closest('button[data-v]');if(!b)return;const v=b.dataset.v;
     if(isA)r.a=v;else if(k==='c0')r.c[0]=v;else{if(v)r.c[1]=v;else r.c.length=1}
     if(r.c[0]==='always'&&r.c[1])r.c=[r.c[1]];closePick();renderGarage()}}
+function distDiag(c){const x=c.getContext('2d'),W=c.width,H=c.height,ox=30,oy=H-18,k=(W-50)/560,sp=S.spec,WP=WEP[sp.wep];x.fillStyle='#11182a';x.fillRect(0,0,W,H);
+  const zone=(r0,r1,col)=>{x.fillStyle=col;x.beginPath();x.arc(ox,oy,r1*k,-Math.PI/2,0);x.lineTo(ox+r0*k,oy);x.arc(ox,oy,r0*k,0,-Math.PI/2,true);x.closePath();x.fill()};
+  zone(0,D_NEAR,'#ff5a5a55');zone(D_NEAR,D_FAR,'#ffd23f40');zone(D_FAR,560,'#4aa3ff30');
+  x.font='bold 20px sans-serif';x.textAlign='center';x.fillStyle='#fff';x.fillText('很近',ox+D_NEAR*k*.6,oy-8);x.fillText('不近不遠',ox+(D_NEAR+D_FAR)/2*k,oy-8);x.fillText('很遠',ox+(D_FAR+560)/2*k,oy-8);
+  const rg=WP.mel?WP.rg+BODY[sp.body].r:WP.rg;x.strokeStyle='#fff';x.lineWidth=3;x.setLineDash([8,6]);x.beginPath();x.arc(ox,oy,rg*k,-Math.PI/2,0);x.stroke();x.setLineDash([]);
+  x.font='bold 16px sans-serif';x.textAlign='center';x.fillStyle='#fff';{const tw=x.measureText(WP.n+'射程').width+10;x.fillStyle='#11182aee';x.fillRect(ox+rg*k-tw/2,2,tw,20);x.fillStyle='#fff';x.fillText(WP.n+'射程',ox+rg*k,17)}
+  drawTank(x,ox,oy-6,52,sp.skin||0,0,0,0,sp.tur)}
 function openSkins(btn,tab){tab=tab||'base';const sp=S.spec,pop=$('pop'),isB=tab==='base',cur=isB?sp.skin:sp.tur;
   pop.innerHTML=`<p class="pt">砲塔和底盤可以自由組合（只是外觀，不影響能力）</p><div class="row" style="justify-content:flex-start;margin:0 0 8px;gap:6px"><button class="big ${isB?'y':'s'}" data-tab="base" style="padding:7px 16px;font-size:15px">挑底盤</button><button class="big ${isB?'s':'y'}" data-tab="tur" style="padding:7px 16px;font-size:15px">挑砲塔</button><button class="big s" data-tab="same" style="padding:7px 16px;font-size:15px">配成一套</button></div>
   <div class="grid" style="grid-template-columns:repeat(5,minmax(0,1fr))">${SKINS.map((n,k)=>{const op=skinOpen(k);return `<button data-sk="${k}" class="${cur===k?'on':''}${op?'':' lk'}" ${op?'':'disabled'} style="flex-direction:column;align-items:center;text-align:center;font-size:12px;padding:5px;position:relative"><canvas width="64" height="64" style="width:100%;max-width:60px;height:auto;aspect-ratio:1"></canvas>${op?n:`${ic('lock',14)}第 ${k} 關`}</button>`}).join('')}</div><p style="margin:8px 0 0;font-size:13px;color:var(--mu)">${ic('lock',14)} 鎖住的外觀：打贏那一關的對手就能用（按「單人關卡」）</p>`;
@@ -705,7 +717,7 @@ let M=null,raf=0,speed=1;
 const cv=$('cv'),g=cv.getContext('2d'),SC=960/AW;
 function startMatch(o){closePick();const a=cleanSpec(o.a),b=cleanSpec(o.b);
   M={...o,map:MAPS[o.map]?o.map:0,a,b,acc:0,last:performance.now(),parts:[],hd:[0,Math.PI],tu:[],rk:[0,0],fl:[false,true],ri:[-2,-2],done:false,shake:0,P0:[a.prog.slice(),b.prog.slice()],ord:[a.prog.map((_,i)=>i),b.prog.map((_,i)=>i)],inp:[],oppT:0,lastOpp:Date.now(),tkAt:0,fin:false};M.G=mkG();M.pets=[a,b].map((sp,i)=>sp.pet?{k:sp.pet,x:M.G.bots[i].x+(i?30:-30),y:M.G.bots[i].y+28,ph:0,vx:0,flip:!!i,bl:0,blT:1+Math.random()*3,ht:1.5+Math.random()*2,sc:0,jmp:0}:null);M.pets=[a,b].map((sp,i)=>sp.pet?{k:sp.pet,x:M.G.bots[i].x+(i?30:-30),y:M.G.bots[i].y+28,ph:0,vx:0,flip:!!i,bl:0,blT:1+Math.random()*3,ht:1.5+Math.random()*2,sc:0,jmp:0}:null);
-  $('garage').hidden=true;$('battle').hidden=false;$('res').hidden=true;$('rpw').hidden=true;$('rpPause').hidden=true;$('fogB').hidden=true;$('tip').hidden=true;
+  $('garage').hidden=true;$('battle').hidden=false;$('res').hidden=true;$('rpw').hidden=true;$('rpPause').hidden=true;$('fogB').hidden=true;$('quit').hidden=o.mode==='online';$('tip').hidden=true;
   sidePanel('sideA',a,0);sidePanel('sideB',b,1);
   for(const[k,s,i]of[['hpA',a,0],['hpB',b,1]]){const el=$(k);el.querySelector('.n').textContent=s.name+(o.me===i?'（你）':'');el.querySelector('.bg i').style.background=o.me===i?'var(--b)':'var(--r)'}
   if(o.mode==='online')speed=[1,2,4].includes(o.spd)?o.spd:1;$('spd').hidden=o.mode==='online';$('spd').textContent='速度 '+speed+'x';
@@ -785,10 +797,10 @@ function drawWalls(g,mp){
     g.fillStyle='#4a5570';for(let yy=r.y+18;yy<r.y+r.h-6;yy+=22)g.fillRect(r.x+4,yy,r.w-8,3);g.fillStyle='#9aa6b8';for(const[a,b]of[[6,6],[r.w-10,6],[6,r.h-10],[r.w-10,r.h-10]])g.fillRect(r.x+a,r.y+b,4,4)}}
 function mapThumb(c,i){const g=c.getContext('2d');g.save();g.scale(c.width/AW,c.height/AH);drawField(g,MAPS[i],0);g.restore()}
 /* 寵物跟著戰車走：只是畫面效果，不影響對戰 */
-function petHeart(p,n){for(let i=0;i<n;i++)M.parts.push({x:p.x+(Math.random()-.5)*16,y:p.y-46-i*10,vx:(Math.random()-.5)*20,vy:-34,t:1.1+i*.15,hrt:1})}
+function petHeart(p,n){for(let i=0;i<n;i++)M.parts.push({x:p.x+(Math.random()-.5)*16,y:p.y-18-i*8,vx:(Math.random()-.5)*20,vy:-34,t:1.1+i*.15,hrt:1})}
 function updPets(dt){if(!M.pets)return;const G=M.G,ov=G.over;M.pets.forEach((p,i)=>{if(!p)return;const b=G.bots[i],R=BODY[b.spec.body].r;
   let ax=b.ax||1,ay=b.ay||0;const mv=Math.sqrt(b.mvx*b.mvx+b.mvy*b.mvy);if(mv>5){ax=b.mvx/mv;ay=b.mvy/mv}
-  const tx=b.x-ax*(R+28)+(i?-1:1)*ay*14,ty=b.y-ay*(R+28)+R*.7,ox=p.x;const k=Math.min(1,dt*(p.sc>0?9:4.5));p.x+=(tx-p.x)*k;p.y+=(ty-p.y)*k;
+  const tx=b.x-ax*(R+12)+(i?-1:1)*ay*10,ty=b.y-ay*(R+12)+R*.7,ox=p.x;const k=Math.min(1,dt*(p.sc>0?9:4.5));p.x+=(tx-p.x)*k;p.y+=(ty-p.y)*k;
   p.x=Math.max(14,Math.min(AW-14,p.x));p.y=Math.max(30,Math.min(AH-4,p.y));const v=(p.x-ox)/Math.max(dt,1e-3);p.vx=v;
   const sp=Math.sqrt((tx-p.x)*(tx-p.x)+(ty-p.y)*(ty-p.y));
   if(Math.abs(v)>8)p.flip=v<0;else p.flip=G.bots[1-i].x<p.x;
@@ -797,13 +809,14 @@ function updPets(dt){if(!M.pets)return;const G=M.G,ov=G.over;M.pets.forEach((p,i
   if(p.sc>0)p.sc-=dt;p.blT-=dt;if(p.blT<=0){p.bl=.14;p.blT=2+Math.random()*3}if(p.bl>0)p.bl-=dt;
   p.ht-=dt;if(p.ht<=0){if(win)petHeart(p,1);else if(!lose&&sp<6&&!ov)petHeart(p,1);p.ht=win?.5:3+Math.random()*3}
   p.lose=lose;p.win=win})}
+const PZ=.3;/* 戰場上寵物的大小（使用者 12-05：調成原本的 30%） */
 function drawPets(g,t){if(!M.pets)return;M.pets.forEach((p,i)=>{if(!p||(M.vf&&i!==M.me&&!M.vf(p.x,p.y)))return;const sc=p.sc>0,PD=PETS[p.k];let hop=Math.abs(Math.sin(p.ph))*(p.win?16:PD.roll?0:PD.k==='robot'?4:7);if(sc)hop=Math.sin((.7-p.sc)/.7*Math.PI)*(PD.roll?10:22);
   let fr=0;if(PD.fly){hop+=26+Math.sin(t*3+i)*4;fr=Math.floor(t*14)%2}else if(PD.swim){hop=(sc?hop:0)+12+Math.sin(t*2.2+i)*5}else if(PD.roll)fr=Math.floor(p.ph*1.2)%2;else if(PD.k==='robot')fr=Math.floor(t*2)%2;
-  const idle=!hop&&!p.lose,sq=p.lose?.12:idle?Math.sin(t*4+i)*.05:(PETS[p.k].k==='slime'||PETS[p.k].k==='blob'?Math.cos(p.ph*2)*.12:0);
-  g.fillStyle='#0e132077';g.beginPath();g.ellipse(p.x,p.y,Math.max(6,13-hop*.2),4,0,0,7);g.fill();
-  drawPet(g,p.k,p.x,p.y-hop,PD.img?60:46,p.flip,p.bl>0||p.lose,PD.k==='bat'?Math.sin(t*16)*.1:PD.fly||PD.roll?0:PD.swim?Math.sin(t*5+i)*.06:sq,fr);
-  if(sc){g.fillStyle='#ffd23f';g.font='bold 20px sans-serif';g.textAlign='center';g.fillText('!',p.x+(p.flip?-14:14),p.y-hop-46)}
-  if(p.lose){g.fillStyle='#7cc4ff';g.fillRect(p.x+(p.flip?-9:7),p.y-20+((t*30)%12),3,5)}})}
+  hop*=PZ;const idle=!hop&&!p.lose,sq=p.lose?.12:idle?Math.sin(t*4+i)*.05:(PETS[p.k].k==='slime'||PETS[p.k].k==='blob'?Math.cos(p.ph*2)*.12:0);
+  g.fillStyle='#0e132077';g.beginPath();g.ellipse(p.x,p.y,Math.max(3,(13-hop*.6)*PZ*1.4),2,0,0,7);g.fill();
+  drawPet(g,p.k,p.x,p.y-hop,(PD.img?60:46)*PZ,p.flip,p.bl>0||p.lose,PD.k==='bat'?Math.sin(t*16)*.1:PD.fly||PD.roll?0:PD.swim?Math.sin(t*5+i)*.06:sq,fr);
+  if(sc){g.fillStyle='#ffd23f';g.font='bold 20px sans-serif';g.textAlign='center';g.fillText('!',p.x+(p.flip?-8:8),p.y-hop-46*PZ-4)}
+  if(p.lose){g.fillStyle='#7cc4ff';g.fillRect(p.x+(p.flip?-4:3),p.y-8+((t*30)%6),2,3)}})}
 /* 戰爭迷霧：玩家只看得到自己戰車看得到的地方（跟「看得到敵人」用同一套牆的計算） */
 const FC=8,FGX=AW/FC+1,FGY=AH/FC+1,fogCv=document.createElement('canvas');fogCv.width=FGX;fogCv.height=FGY;const fogG=fogCv.getContext('2d'),fogImg=fogG.createImageData(FGX,FGY),FA=new Int16Array(FGX*FGY);
 /* 每個格點用跟「看得到敵人」一樣的計算；看得到=亮，看過=淡暗，沒看過=暗。用小圖放大，邊緣自然變柔和 */
@@ -813,6 +826,12 @@ function drawFog(g,V){if(!M.seen||M.seenMap!==M.map){M.seen=new Uint8Array(FGX*F
     D[k*4]=4;D[k*4+1]=7;D[k*4+2]=14;D[k*4+3]=a<0?255:a;FA[k]=a}
   for(let j=0;j<FGY;j++)for(let i=0;i<FGX;i++){const k=i+j*FGX;if(FA[k]>=0)continue;let m=185;for(const[di,dj]of[[1,0],[-1,0],[0,1],[0,-1]]){const ii=i+di,jj=j+dj;if(ii<0||jj<0||ii>=FGX||jj>=FGY)continue;const v=FA[ii+jj*FGX];if(v>=0&&v<m)m=v}D[k*4+3]=m}
   fogG.putImageData(fogImg,0,0);g.save();g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';g.drawImage(fogCv,-FC/2,-FC/2,FGX*FC,FGY*FC);g.restore();g.imageSmoothingEnabled=false}
+/* 距離圈：讓玩家看得出「很近 / 不近不遠 / 很遠」和自己武器的射程 */
+function drawRings(g,G){const b=G.bots[M.me>=0?M.me:0];if(!b||G.over)return;const W=WEP[b.spec.wep],R=BODY[b.spec.body].r;g.save();g.lineWidth=2;g.setLineDash([6,8]);
+  g.strokeStyle='#ffffff38';for(const r of[D_NEAR,D_FAR]){g.beginPath();g.arc(b.x,b.y,r,0,7);g.stroke()}
+  g.setLineDash([2,6]);g.strokeStyle=colOf(M.me>=0?M.me:0).m+'aa';g.beginPath();g.arc(b.x,b.y,W.mel?W.rg+R:W.rg,0,7);g.stroke();g.setLineDash([]);
+  g.font='bold 13px sans-serif';g.textAlign='center';g.fillStyle='#ffffff70';const lab=(t,r)=>{const y=b.y-r;if(y>10)g.fillText(t,b.x,y);else g.fillText(t,b.x,b.y+r+4)};
+  lab('很近',D_NEAR-8);lab('不近不遠',(D_NEAR+D_FAR)/2);lab('很遠',D_FAR+14);g.restore()}
 function fogOn(){return M&&!M.fogOff&&M.me!==undefined&&M.me>=0}
 function draw(t){const G=M.G;const FOG=fogOn(),V=G.bots[M.me]||G.bots[0],vis=(x,y)=>!FOG||los(V.x,V.y,x,y);g.save();g.imageSmoothingEnabled=false;g.fillStyle="#1a2236";g.fillRect(0,0,960,600);
   if(M.shake>0)g.translate((Math.random()-.5)*8,(Math.random()-.5)*8);
@@ -843,11 +862,13 @@ function draw(t){const G=M.G;const FOG=fogOn(),V=G.bots[M.me]||G.bots[0],vis=(x,
   for(const u of G.bul){if(!vis(u.x,u.y))continue;const l=Math.sqrt(u.vx*u.vx+u.vy*u.vy)||1,nx=u.vx/l,ny=u.vy/l;const c=colOf(u.o);
     if(u.k==='laser'){g.strokeStyle=c.l;g.lineWidth=4;g.beginPath();g.moveTo(u.x-nx*14,u.y-ny*14);g.lineTo(u.x,u.y);g.stroke()}
     else if(u.k==='shot'){g.fillStyle='#ffd23f';g.fillRect(u.x-3,u.y-3,6,6)}
+    else if(u.k==='mg'){g.strokeStyle='#fff6c0';g.lineWidth=2.5;g.beginPath();g.moveTo(u.x-nx*10,u.y-ny*10);g.lineTo(u.x,u.y);g.stroke()}
     else if(u.k==='rocket'){g.fillStyle='#ff9a3c88';g.fillRect(u.x-nx*16-4,u.y-ny*16-4,8,8);g.save();g.translate(u.x,u.y);g.rotate(Math.atan2(ny,nx));g.fillStyle='#ddd';g.fillRect(-10,-4,16,8);g.fillStyle=c.m;g.fillRect(4,-4,6,8);g.restore()}
     else if(u.k==='super'){g.fillStyle='#ffd23f';g.beginPath();g.arc(u.x,u.y,11+Math.sin(t*30)*2,0,7);g.fill();g.fillStyle='#fff';g.beginPath();g.arc(u.x,u.y,6,0,7);g.fill();g.fillStyle='#ffd23f55';g.beginPath();g.arc(u.x-nx*16,u.y-ny*16,8,0,7);g.fill()}}
   if(FOG){drawFog(g,V);drawWalls(g,MP)}
+  drawRings(g,G);
   // 特效
-  for(const p of M.parts){if(!vis(p.x,p.y))continue;g.globalAlpha=Math.min(1,p.t*4);if(p.hrt){drawHeart(g,p.x,p.y,2.2)}else if(p.txt){g.fillStyle=p.c;g.font='bold 22px sans-serif';g.textAlign='center';g.fillText(p.txt,p.x,p.y)}
+  for(const p of M.parts){if(!vis(p.x,p.y))continue;g.globalAlpha=Math.min(1,p.t*4);if(p.hrt){drawHeart(g,p.x,p.y,1.3)}else if(p.txt){g.fillStyle=p.c;g.font='bold 22px sans-serif';g.textAlign='center';g.fillText(p.txt,p.x,p.y)}
     else if(p.ring){g.strokeStyle=p.c;g.lineWidth=4;g.beginPath();g.arc(p.x,p.y,p.ring*(1.2-p.t*2),0,7);g.stroke()}else{g.fillStyle=p.c;g.fillRect(p.x-p.s/2,p.y-p.s/2,p.s,p.s)}}
   g.globalAlpha=1;g.restore()}
 const imgCache={};function iconImg(n){return imgCache[n]||(imgCache[n]=iconCanvas(n))}
@@ -855,7 +876,7 @@ function hud(){const G=M.G;G.bots.forEach((b,i)=>{const el=$(i?'hpB':'hpA');el.q
     const k=b.ri<0?-1:M.P0[i].indexOf(b.spec.prog[b.ri]);if(M.ri[i]!==k){M.ri[i]=k;const sd=$(i?'sideB':'sideA');sd.querySelectorAll('.br').forEach(x=>x.classList.toggle('on',+x.dataset.o===k))}});
   $('clock').textContent=Math.max(0,Math.ceil(DUR-G.t))}
 $('spd').onclick=()=>{speed=speed===1?2:speed===2?4:1;$('spd').textContent='速度 '+speed+'x'};
-$('quit').onclick=()=>{if(M&&M.mode==='online'&&!M.G.over){if(!confirmQuit())return}leaveBattle()};
+$('quit').onclick=()=>{if(M&&M.mode==='online'&&!M.G.over)return;/* 連線對戰打到結束前不能自己離開 */leaveBattle()};
 function confirmQuit(){return true}
 function leaveBattle(){cancelAnimationFrame(raf);engineOff();musicMode('garage');const on=M&&M.mode==='online';M=null;$('battle').hidden=true;$('garage').hidden=false;if(on&&NET.on&&(!NET.st||NET.st==='game'))NET.st='room';renderGarage()}
 function finish(){engineOff();jingle(M.G.over.w===M.me?1:M.G.over.w===-1?0:-1);const G=M.G,w=G.over.w,me=M.me,A=G.bots[0],B=G.bots[1],mine=G.bots[me],their=G.bots[1-me];
@@ -869,7 +890,7 @@ function finish(){engineOff();jingle(M.G.over.w===M.me?1:M.G.over.w===-1?0:-1);c
   M.res={w,ko:G.over.ko,dealt:Math.round(mine.dealt),hits:mine.hits,tdealt:Math.round(their.dealt)};
   M.hints=w!==me?diagnose(G,me,S.spec.prog):[];M.hi=0;M.hdone=0;
   setTimeout(()=>{if(M)showRes()},700)}
-function showRes(){const r=M.res,me=M.me,w=r.w;$('res').hidden=false;$('resT').textContent=w===-1?'平手！':w===me?'你贏了！':'輸了…';$('resT').style.color=w===me?'var(--y)':w===-1?'var(--tx)':'var(--r)';
+function showRes(){const r=M.res,me=M.me,w=r.w;$('res').hidden=false;$('quit').hidden=false;$('resT').textContent=w===-1?'平手！':w===me?'你贏了！':'輸了…';$('resT').style.color=w===me?'var(--y)':w===-1?'var(--tx)':'var(--r)';
   $('resP').innerHTML=`${r.ko?(w===me?'把對手打倒了':w===-1?'同時倒下':'被打倒了'):'時間到，比剩下的血'}<br>你造成 <b>${r.dealt}</b> 傷害，打中 ${r.hits} 次　對手造成 <b>${r.tdealt}</b>`+(M.saved?'<br><span style="font-size:13px">你在對戰中換的順序已經存回車庫了。</span>':'')+(M.newTrophy?`<br>${ic('trophy',20)} 拿到 ${esc(M.mode==='friend'?M.b.name:FOES[M.foe].sp.name)} 的獎盃！`:'')+(M.unl?`<div class="unl"><canvas id="unlC" width="72" height="72"></canvas><div>${M.unl>0?`解鎖新外觀：<b>${SKINS[M.unl]}</b><br><span style="font-size:13px">到車庫按「換外觀」就能用</span>`:'<b>你打贏全部關卡，拿到冠軍！</b>'}</div></div>`:'')+hintHTML();
   const nx=M.mode==='level'&&r.w===me&&M.lv+1<LV.length?`<button class="big g" data-b="next">${ic('play')}下一關</button>`:'';
   const again=M.mode==='online'?`<button class="big g" data-b="ready">${ic('play')}再打一場</button>`:`<button class="big y" data-b="again">${ic('play')}再打一次</button>`;
@@ -904,19 +925,21 @@ $('res').onclick=ev=>{const b=ev.target.closest('button');if(!b||!M)return;const
 
 /* ================= 機器人代碼：把整台機器人變成一串字，朋友隨時可以打，不用同時在線 =================
    注意：COND / ACT / BODY / WEP 的順序就是代碼的一部分，以後只能「加在最後面」，不能刪或換順序。 */
-const B32='0123456789ABCDEFGHJKMNPQRSTVWXYZ',CK=Object.keys(COND),AK=Object.keys(ACT),BK=Object.keys(BODY),WK=Object.keys(WEP);
+const B32='0123456789ABCDEFGHJKMNPQRSTVWXYZ',CK=Object.keys(COND),AK=Object.keys(ACT),BK=Object.keys(BODY),WK=Object.keys(WEP),WR=4;
 const PET_RADIX=32;/* 寵物放在最前面（最後解出來），舊代碼沒有寵物也能讀 */
-function botCode(sp){sp=cleanSpec(sp);let V=0n;const push=(v,r)=>{V=V*BigInt(r)+BigInt(v)};if(sp.tur!==sp.skin){push(sp.tur+1,32);push(sp.pet,PET_RADIX)}else if(sp.pet)push(sp.pet,PET_RADIX);
+function botCode(sp){sp=cleanSpec(sp);let V=0n;const push=(v,r)=>{V=V*BigInt(r)+BigInt(v)};const wi=WK.indexOf(sp.wep);
+  /* 第 5 種以後的武器（機槍）放在最前面，舊代碼的武器欄固定 4 種 */
+  if(wi>=WR){push(wi,32);push(sp.tur+1,32);push(sp.pet,PET_RADIX)}else if(sp.tur!==sp.skin){push(sp.tur+1,32);push(sp.pet,PET_RADIX)}else if(sp.pet)push(sp.pet,PET_RADIX);
   for(let i=sp.prog.length-1;i>=0;i--){const r=sp.prog[i];push(AK.indexOf(r.a),AK.length);push(r.c[1]?CK.indexOf(r.c[1])+1:0,CK.length+1);push(CK.indexOf(r.c[0]),CK.length)}
   let na=12,nb=12;NAME_A.forEach((a,i)=>{if(sp.name.startsWith(a)){const j=NAME_B.indexOf(sp.name.slice(a.length));if(j>=0){na=i;nb=j}}});
-  push(sp.prog.length-1,MAXR);push(nb,13);push(na,13);push(sp.skin,SKINS.length);push(WK.indexOf(sp.wep),WK.length);push(BK.indexOf(sp.body),BK.length);
+  push(sp.prog.length-1,MAXR);push(nb,13);push(na,13);push(sp.skin,SKINS.length);push(wi>=WR?0:wi,WR);push(BK.indexOf(sp.body),BK.length);
   let d='';do{d=B32[Number(V%32n)]+d;V/=32n}while(V>0n);d='1'+d;let c=0;for(let i=0;i<d.length;i++)c+=B32.indexOf(d[i])*(i+1);d+=B32[c%32];return d.replace(/(.{4})(?=.)/g,'$1-')}
 function readCode(str){let d=String(str||'').toUpperCase().replace(/[IL]/g,'1').replace(/O/g,'0').replace(/[^0-9A-Z]/g,'');if(d.length<4||d[0]!=='1')return null;
   let c=0;for(let i=0;i<d.length-1;i++){const k=B32.indexOf(d[i]);if(k<0)return null;c+=k*(i+1)}if(B32[c%32]!==d[d.length-1])return null;
   let V=0n;for(const ch of d.slice(1,-1))V=V*32n+BigInt(B32.indexOf(ch));const pop=r=>{const v=Number(V%BigInt(r));V/=BigInt(r);return v};
-  const body=BK[pop(BK.length)],wep=WK[pop(WK.length)],skin=pop(SKINS.length),na=pop(13),nb=pop(13),n=pop(MAXR)+1,prog=[];
+  const body=BK[pop(BK.length)];let wep=WK[pop(WR)];const skin=pop(SKINS.length),na=pop(13),nb=pop(13),n=pop(MAXR)+1,prog=[];
   for(let i=0;i<n;i++){const c0=CK[pop(CK.length)],c1=pop(CK.length+1),a=AK[pop(AK.length)];if(!c0||!a)return null;prog.push({c:c1?[c0,CK[c1-1]]:[c0],a})}
-  let pet=0,tur=skin;if(V>0n){pet=pop(PET_RADIX);if(pet>=PETS.length)pet=0}if(V>0n){const t=pop(32)-1;if(t>=0&&t<SKINS.length)tur=t}
+  let pet=0,tur=skin;if(V>0n){pet=pop(PET_RADIX);if(pet>=PETS.length)pet=0}if(V>0n){const t=pop(32)-1;if(t>=0&&t<SKINS.length)tur=t}if(V>0n){const w=pop(32);if(w>=WR&&w<WK.length)wep=WK[w]}
   if(V!==0n)return null;return cleanSpec({name:na<12&&nb<12?NAME_A[na]+NAME_B[nb]:'機器人',body,wep,skin,tur,pet,prog})}
 function addFriend(code){const sp=readCode(code);if(!sp)return null;const k=botCode(sp);let i=S.fr.findIndex(f=>f.code===k);
   if(i<0){S.fr.unshift({code:k,spec:sp,beat:0});if(S.fr.length>12)S.fr.length=12;i=0}else S.fr[i].spec=sp;save();return i}
@@ -1045,6 +1068,7 @@ function sfx(f){if(!AU.ctx||S.mute||AU.ctx.state!=='running')return;const t=AU.c
   if(t-(AU.last[k]||0)<gap)return;AU.last[k]=t;
   switch(k){
     case'mlaser':tone(t,1400,.09,'square',.07,0,320);break;
+    case'mmg':noise(t,.05,.22,'highpass',1800);break;
     case'mshot':noise(t,.16,.5,'lowpass',2200,500);tone(t,140,.12,'sine',.4,0,60);break;
     case'mrocket':noise(t,.35,.35,'bandpass',300,1600,2);tone(t,90,.2,'sawtooth',.12,0,200);break;
     case'boom':noise(t,.6,.9,'lowpass',900,120);tone(t,110,.45,'sine',.7,0,35);break;
