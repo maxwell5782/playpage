@@ -479,6 +479,8 @@ const inRect=(x,y,pad)=>inR(OB,x,y,pad),blocked=(x,y,pad)=>inR(OB,x,y,pad)||inR(
 function setMap(i){MP=MAPS[i]||MAPS[0];OB=MP.ob;WA=MP.wa;for(let j=0;j<GH;j++)for(let k=0;k<GW;k++){const x=k*GC+GC/2,y=j*GC+GC/2;GBL[k+j*GW]=blocked(x,y,RR-2)||x<RR||y<RR||x>AW-RR||y>AH-RR?1:0}}
 function newBot(spec,side){const B=BODY[spec.body];return{side,spec,x:side?AW-80:80,y:AH/2,hp:B.hp,max:B.hp,st:{idle:0,far:0,near:0,nosee:0,enF:0,pkMiss:0,sand:0,cen:0,hRng:0,hMel:0,hStill:0,hBr:0,blk:0,heal:0},ru:{},en:30,cd:.5,sh:0,hitT:9,act:null,ri:-1,dash:0,dx:0,dy:0,sd:side?-1:1,wx:AW/2,wy:AH/2,ax:side?-1:1,ay:0,mvx:0,mvy:0,dealt:0,hits:0,shots:0,burst:0,see:true,lx:side?80:AW-80,ly:AH/2,lost:0}}
 function newGame(specA,specB,seed,map){map=MAPS[map]?map:0;setMap(map);return{map,t:0,tick:0,rng:mkRng(seed),bots:[newBot(specA,0),newBot(specB,1)],bul:[],pack:null,packT:15,fx:[],over:null,bid:0}}
+/* 子彈一格會飛很遠（機槍一格 30 多像素），所以要檢查整段路線有沒有碰到車子，不然貼身時會穿過去 */
+function segD2(ax,ay,bx,by,px,py){const dx=bx-ax,dy=by-ay,l=dx*dx+dy*dy;let k=l?((px-ax)*dx+(py-ay)*dy)/l:0;k=k<0?0:k>1?1:k;const qx=ax+dx*k-px,qy=ay+dy*k-py;return qx*qx+qy*qy}
 function incoming(G,b){let best=null,bd=1e9;for(const u of G.bul){if(u.o===b.side)continue;const sp=Math.sqrt(u.vx*u.vx+u.vy*u.vy)||1,vx=u.vx/sp,vy=u.vy/sp,rx=b.x-u.x,ry=b.y-u.y,al=rx*vx+ry*vy;
   if(al<=0||al>170)continue;const pp=Math.abs(rx*vy-ry*vx);if(pp<RR+12&&al<bd){bd=al;best=u}}return best}
 /* 看不到敵人時，機器人只知道「最後看到敵人的地方」(lx,ly)，跟敵人有關的動作和距離都用那裡 */
@@ -557,7 +559,7 @@ function step(G){if(G.over)return;G.tick++;G.t=G.tick*DT;const[A,Bb]=G.bots;
   if(G.tick%THINK===1){think(G,A,ghost(A,Bb));think(G,Bb,ghost(Bb,A))}
   for(const b of G.bots){const e=b===A?Bb:A;b.en=Math.min(100,b.en+9*DT);{const T=b.st;if(onCen(b)){const h=Math.min(b.max-b.hp,CEN_HP*DT);b.hp+=h;T.cen+=DT;T.heal+=h}if(!b.act)T.idle+=DT;if(b.en>=100)T.enF+=DT;if(G.pack&&b.hp<b.max*.3&&b.act!=='pack')T.pkMiss+=DT;if(inR(MP.sd||[],b.x,b.y,0))T.sand+=DT;const dd=dist(b,e);if(dd>310)T.far+=DT;else if(dd<140)T.near+=DT;if(!los(b.x,b.y,e.x,e.y))T.nosee+=DT}b.hitT+=DT;if(b.sh>0)b.sh-=DT;if(b.cd>0)b.cd-=DT;
     const BS=BODY[b.spec.body],E=ghost(b,e),d=dist(b,E)||1,tx=(E.x-b.x)/d,ty=(E.y-b.y)/d;let mx=0,my=0,sm=slowMul(b),sp=BS.sp*sm,fire=true;
-    if(b.dash>0){b.dash-=DT;moveBot(b,b.dx,b.dy,BS.sp*3.2*sm);fire=false}
+    if(b.dash>0){b.dash-=DT;moveBot(b,b.dx,b.dy,BS.sp*3.2*sm)}
     else{switch(b.act){
       case'chase':if(!b.lost&&d>BS.r+BODY[e.spec.body].r+4){const v=navDir(b,E.x,E.y);if(v){mx=v[0];my=v[1]}}break;
       case'back':if(!b.lost){mx=-tx;my=-ty}break;
@@ -568,8 +570,7 @@ function step(G){if(G.over)return;G.tick++;G.t=G.tick*DT;const[A,Bb]=G.bots;
       case'center':case'head':if(Math.abs(b.gx-b.x)+Math.abs(b.gy-b.y)>10){const v=navDir(b,b.gx,b.gy);if(v){mx=v[0];my=v[1]}}break;
       case'pack':if(G.pack){const v=navDir(b,G.pack.x,G.pack.y);if(v){mx=v[0];my=v[1]}}break;
       case'fire':{const W=WEP[b.spec.wep];if(!W.mel&&!b.lost&&d>W.rg*.92){const v=navDir(b,E.x,E.y);if(v){mx=v[0];my=v[1]}}break}
-      case'shield':case'super':break;
-      default:fire=false}
+      case'shield':case'super':break}
       if(mx||my){const l=Math.sqrt(mx*mx+my*my);mx/=l;my/=l;const q=moveBot(b,mx,my,sp);if(q<.3&&b.act==='circle')b.sd=-b.sd}else{b.mvx=b.mvy=0}}
     if(b.burst>0){b.burst-=DT;if(G.tick%2===0&&b.see){const T=dist(b,e)/950,px=e.x+e.mvx*T,py=e.y+e.mvy*T,d=Math.hypot(px-b.x,py-b.y)||1,j=(G.rng()*2-1)*.05,tx=(px-b.x)/d,ty=(py-b.y)/d,vx=tx-ty*j,vy=ty+tx*j;b.ax=tx;b.ay=ty;G.bul.push({id:++G.bid,x:b.x+vx*(RR+4),y:b.y+vy*(RR+4),vx:vx*950,vy:vy*950,dmg:3,o:b.side,life:.5,k:'mgs'});if(G.tick%4===0)G.fx.push({k:'muzzle',x:b.x+tx*(RR+6),y:b.y+ty*(RR+6),s:b.side,w:'mg'})}fire=false}
     if(fire&&b.act!=='super'&&b.cd<=0&&los(b.x,b.y,e.x,e.y))shoot(G,b,e,!!(b.mvx||b.mvy));}
@@ -578,7 +579,7 @@ function step(G){if(G.over)return;G.tick++;G.t=G.tick*DT;const[A,Bb]=G.bots;
   // 子彈
   for(let i=G.bul.length-1;i>=0;i--){const u=G.bul[i];const ox=u.x,oy=u.y;u.x+=u.vx*DT;u.y+=u.vy*DT;u.life-=DT;let boom=false;
     const t=G.bots[1-u.o],tr=BODY[t.spec.body].r+(u.k==='super'||u.k==='brocket'?6:2);
-    if((u.x-t.x)*(u.x-t.x)+(u.y-t.y)*(u.y-t.y)<tr*tr){hurt(G,t,u.dmg,G.bots[u.o]);boom=true;if(u.spl)G.fx.push({k:'boom',x:u.x,y:u.y,s:u.o,big:u.spl>100})}
+    if(segD2(ox,oy,u.x,u.y,t.x,t.y)<tr*tr){hurt(G,t,u.dmg,G.bots[u.o]);boom=true;if(u.spl)G.fx.push({k:'boom',x:u.x,y:u.y,s:u.o,big:u.spl>100})}
     else if(u.x<0||u.y<0||u.x>AW||u.y>AH||inRect(u.x,u.y,0)){boom=true;if(u.spl){const d=Math.sqrt((u.x-t.x)*(u.x-t.x)+(u.y-t.y)*(u.y-t.y));if(d<u.spl+tr)hurt(G,t,u.dmg*.5,G.bots[u.o]);G.fx.push({k:'boom',x:u.x,y:u.y,s:u.o,big:u.spl>100})}else G.fx.push({k:'spark',x:ox,y:oy,s:u.o})}
     else if(u.life<=0){boom=true;if(u.spl){G.fx.push({k:'boom',x:u.x,y:u.y,s:u.o,big:u.spl>100});const d=Math.sqrt((u.x-t.x)*(u.x-t.x)+(u.y-t.y)*(u.y-t.y));if(d<u.spl+tr)hurt(G,t,u.dmg*.5,G.bots[u.o])}}
     if(boom)G.bul.splice(i,1)}
@@ -662,7 +663,7 @@ function renderGarage(){const sp=S.spec;$('bname').textContent=sp.name;$('skinNa
   const P=sp.prog;
   $('rules').innerHTML=P.map((r,i)=>`<div class="rule" data-r="${i}"><span class="no">${i+1}</span><span class="kw">如果</span>${chipC(i,0,r.c[0])}${r.c[1]?`<span class="kw">而且</span>${chipC(i,1,r.c[1])}`:`<button class="chip e" data-r="${i}" data-k="c1">＋而且…</button>`}<span class="kw">就</span><button class="chip a" data-r="${i}" data-k="a">${ic(ACT[r.a].i)}${ACT[r.a].n}</button>
     <span class="tools"><span class="ggrip" aria-label="拖拉換順序"></span><button data-r="${i}" data-m="del" ${P.length>1?'':'disabled'} aria-label="刪掉">${ic('del')}</button></span></div>`).join('')
-    +`<div class="br idle" style="opacity:1;background:transparent;font-size:14px">都不成立的話：發呆不動（所以最後放一條「永遠」比較保險）</div>`;
+    +`<div class="br idle" style="opacity:1;background:transparent;font-size:14px">都不成立的話：停在原地（看得到敵人還是會自動開火；最後放一條「永遠」比較保險）<br>不管做什麼動作，只要看得到敵人、又在射程內，都會自動開火</div>`;
   $('addRule').disabled=P.length>=MAXR;$('addRule').style.opacity=P.length>=MAXR?.4:1;
   $('rec').innerHTML=`${ic('trophy')} 關卡 ${Math.min(S.lv|0,LV.length)}/${LV.length}　練習 ${FOES.filter(f=>S.beat[f.id]).length}/${FOES.length}　連線 ${S.onW} 勝 ${S.onL} 敗`;
   renderNetbar();save();specChanged()}
@@ -743,7 +744,7 @@ function startMatch(o){closePick();const a=cleanSpec(o.a),b=cleanSpec(o.b);
   musicMode('battle');fitCanvas();cancelAnimationFrame(raf);raf=requestAnimationFrame(loop)}
 function colOf(i){return M.me===i?COL.me:COL.foe}
 function sidePanel(id,s,i){const el=$(id),mine=M.me===i;el.innerHTML=`<div class="who"><canvas width="48" height="48"></canvas><div>${esc(s.name)}${mine?'（你）':''}<small>${BODY[s.body].n}・${WEP[s.wep].n}</small></div></div>`+
-  (mine?'<p class="hint">按住規則上下拖拉，可以隨時換順序</p>':'')+`<div class="rl"></div><div class="br idle" data-o="-1">${ic('idle')}都不成立：發呆</div>`;
+  (mine?'<p class="hint">按住規則上下拖拉，可以隨時換順序</p>':'')+`<div class="rl"></div><div class="br idle" data-o="-1">${ic('idle')}都不成立：停住（照樣自動開火）</div>`;
   botThumb(el.querySelector('canvas'),s,colOf(i));renderRules(i)}
 const RC=['#ff6b6b','#ffa94d','#ffd43b','#69db7c','#38d9a9','#4dabf7','#9775fa','#f783ac'],RC_IDLE='#4a5570';
 function ruleHTML(r,j,k,drag){return `<div class="br${drag?' drag':''}" data-o="${k}"><span class="cb" style="background:${RC[k%8]}"></span><span class="n">${j+1}</span><div class="bt"><div class="cd"><span class="k">如果</span>${r.c.map((c,x)=>(x?'<span class="k">而且</span>':'')+ic(COND[c].i)+'<span>'+COND[c].n+'</span>').join('')}</div><div class="ac"><span class="k">就</span>${ic(ACT[r.a].i)}<span>${ACT[r.a].n}</span></div></div>${drag?'<span class="grip"></span>':''}</div>`}
