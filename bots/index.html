@@ -41,6 +41,8 @@ header .rec{margin-left:auto;display:flex;gap:10px;align-items:center;color:var(
 .opt canvas{width:30px;height:30px;image-rendering:pixelated}
 .stats{font-size:13px;color:var(--mu);line-height:1.6;background:#171e33;border-radius:12px;padding:8px 10px}
 .stats b{color:var(--tx)}
+#wdemo{width:100%;height:auto;display:block;border-radius:12px;background:#0b1328;border:1px solid #2a4580;flex:none}
+.bot #wdemo{grid-column:1/-1}
 .bar{display:inline-block;height:8px;border-radius:4px;background:var(--y);vertical-align:middle;margin-left:6px}
 .prog{flex:1;background:var(--pn);border-radius:18px;padding:12px 14px;display:flex;flex-direction:column;min-width:0}
 .ph{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
@@ -255,7 +257,7 @@ footer{padding:8px 10px 12px;gap:8px;flex-wrap:wrap}
       <div class="nm"><span id="bname"></span><button id="rename">換名字</button></div>
       <h3>車身</h3><div class="opts b3" id="bodies"></div>
       <h3>武器</h3><div class="opts" id="weps"></div>
-      <div class="stats" id="stats"></div>
+      <canvas id="wdemo" width="600" height="200" aria-label="武器示範"></canvas><div class="stats" id="stats"></div>
     </section>
     <section class="prog">
       <div class="ph"><h2>機器人的程式</h2><p>每 0.2 秒從第 1 條往下看，第一條「成立」的就去做。點格子就能換，按住右邊把手可以拖拉換順序。</p></div>
@@ -685,13 +687,43 @@ function botThumb(cv,spec,col){const g=cv.getContext('2d');g.imageSmoothingEnabl
   if(spec.pet)drawPet(g,spec.pet,cv.width*.8,cv.height*.97,cv.width*.42,true,false);
   g.fillStyle=col.m;g.fillRect(0,cv.height-Math.max(2,cv.height/24),cv.width,Math.max(2,cv.height/24))}
 
+/* 武器示範：在選武器的地方用動畫直接看射程、射擊間隔、一發傷害（真實時間，不是戰鬥模擬） */
+const WD={k:null,t:0,last:0,nx:0,bul:[],pop:[],fx:[],hit:0};
+function wdLoop(now){requestAnimationFrame(wdLoop);const cv=$('wdemo');if(!cv||!cv.offsetParent)return;
+  const dt=Math.min(.05,(now-(WD.last||now))/1000);WD.last=now;const sp=S.spec,k=sp.wep,W=WEP[k];
+  if(WD.k!==k){WD.k=k;WD.t=0;WD.nx=.4;WD.bul=[];WD.pop=[];WD.fx=[];WD.hit=0}
+  const g=cv.getContext('2d'),CW=cv.width,CH=cv.height,X0=46,KX=(CW-70)/560,GY=106,D=W.mel?44:Math.min(W.rg*.8,470),TX=X0+D*KX,TR=22;WD.t+=dt;
+  /* 開火 */WD.nx-=dt;let kick=0;
+  if(WD.nx<=0){WD.nx+=W.cd;
+    if(W.mel){WD.fx.push({k:'punch',t:.25});WD.pop.push({v:W.dmg,t:.9,x:TX,y:GY-30});WD.hit=.15}
+    else{const n=k==='shot'?3:1;for(let i=0;i<n;i++){const a=k==='shot'?(i-1)*.07:k==='mg'?(Math.random()*2-1)*.03:0;WD.bul.push({x:X0+22,y:GY,vx:Math.cos(a)*W.sp*KX,vy:Math.sin(a)*W.sp*KX,d:0,vo:WD.t})}}}
+  const ki=Math.max(0,W.cd-WD.nx);kick=ki<.08?(1-ki/.08)*5:0;
+  for(const u of WD.bul){u.x+=u.vx*dt;u.y+=u.vy*dt;u.d+=Math.hypot(u.vx,u.vy)*dt/KX;
+    if(!u.dead&&Math.abs(u.x-TX)<TR&&Math.abs(u.y-GY)<TR){u.dead=1;WD.hit=.12;{const q=WD.pop.find(p=>p.vo===u.vo);if(q)q.n++;else WD.pop.push({v:W.dmg,n:1,vo:u.vo,t:.9,x:TX+(Math.random()*2-1)*(k==='mg'?22:6),y:GY-32})}if(W.spl)WD.fx.push({k:'boom',x:TX,y:GY,t:.4})}
+    if(u.d>W.rg*1.05)u.dead=1}
+  WD.bul=WD.bul.filter(u=>!u.dead);for(const p of WD.pop){p.t-=dt;p.y-=30*dt}WD.pop=WD.pop.filter(p=>p.t>0);for(const f of WD.fx)f.t-=dt;WD.fx=WD.fx.filter(f=>f.t>0);WD.hit=Math.max(0,WD.hit-dt);
+  /* 畫 */g.clearRect(0,0,CW,CH);g.fillStyle='#0b1328';g.fillRect(0,0,CW,CH);
+  /* 距離帶：很近 / 不近不遠 / 很遠（跟條件一樣的顏色） */const BY=CH-42;
+  [[0,D_NEAR,'#c0305a'],[D_NEAR,D_FAR,'#d0b02a'],[D_FAR,560,'#2a5bd0']].forEach(([a,b,c])=>{g.fillStyle=c+'55';g.fillRect(X0+a*KX,BY,(b-a)*KX,10)});
+  g.font='bold 21px sans-serif';g.textAlign='center';g.fillStyle='#ff8aa0';g.fillText('很近',X0+D_NEAR/2*KX,BY+34);g.fillStyle='#ffe27a';g.fillText('不近不遠',X0+(D_NEAR+D_FAR)/2*KX,BY+34);g.fillStyle='#8ab8ff';g.fillText('很遠',X0+(D_FAR+560)/2*KX,BY+34);
+  /* 射程區 */const RX=X0+W.rg*KX;g.fillStyle='#ffd23f14';g.fillRect(X0,46,RX-X0,BY-46);g.strokeStyle='#ffd23f';g.lineWidth=2;g.setLineDash([7,6]);g.beginPath();g.moveTo(RX,46);g.lineTo(RX,BY+10);g.stroke();g.setLineDash([]);
+  g.fillStyle='#ffd23f';g.font='900 21px sans-serif';const rl=RX>CW-130;g.textAlign=rl?'right':'left';g.fillText('射程 '+W.rg,rl?RX-6:RX+6,BY-8);
+  /* 標靶 */const sh=WD.hit>0?(Math.random()*4-2):0;g.save();g.translate(TX+sh,GY);[[TR,'#e8edf7'],[TR*.68,'#e04a5e'],[TR*.36,'#e8edf7'],[TR*.14,'#e04a5e']].forEach(([r,c])=>{g.fillStyle=c;g.beginPath();g.arc(0,0,r,0,7);g.fill()});if(WD.hit>0){g.fillStyle='rgba(255,255,255,.45)';g.beginPath();g.arc(0,0,TR+3,0,7);g.fill()}g.fillStyle='#6a7490';g.fillRect(-3,TR,6,14);g.restore();
+  /* 自己的坦克 */if(!drawTank(g,X0-(W.mel&&WD.fx.length?-14:0),GY,64,sp.skin||0,0,0,kick,sp.tur)){g.fillStyle=COL.me.m;g.beginPath();g.arc(X0,GY,16,0,7);g.fill()}
+  /* 子彈 */for(const u of WD.bul){const c=k==='rocket'?'#ff9a3c':k==='laser'?'#6ff0ff':'#ffe066';g.strokeStyle=c;g.fillStyle=c;g.lineWidth=k==='rocket'?6:k==='laser'?4:3;const L=k==='laser'?22:k==='mg'?10:k==='rocket'?12:6;const v=Math.hypot(u.vx,u.vy)||1;g.beginPath();g.moveTo(u.x-u.vx/v*L,u.y-u.vy/v*L);g.lineTo(u.x,u.y);g.stroke()}
+  for(const f of WD.fx){if(f.k==='boom'){const r=W.spl*KX*(1-f.t/.4*.5);g.fillStyle=`rgba(255,150,60,${f.t/.4*.6})`;g.beginPath();g.arc(f.x,f.y,r,0,7);g.fill()}
+    else{g.fillStyle=`rgba(255,230,120,${f.t/.25})`;g.beginPath();g.arc(TX-TR,GY,14+(.25-f.t)*60,0,7);g.fill()}}
+  /* 傷害數字 */g.textAlign='center';for(const p of WD.pop){g.globalAlpha=Math.min(1,p.t*2);g.font='900 32px sans-serif';g.lineWidth=5;g.strokeStyle='#000';const tx='-'+p.v+(p.n>1?' ×'+p.n:'');g.strokeText(tx,p.x,p.y);g.fillStyle='#fff';g.fillText(tx,p.x,p.y)}g.globalAlpha=1;
+  /* 數字說明 */const dps=W.dmg*(k==='shot'?3:1)/W.cd;g.textAlign='left';g.font='900 27px sans-serif';g.fillStyle='#fff';g.fillText(W.n,12,33);const nw=g.measureText(W.n).width;
+  g.font='bold 22px sans-serif';g.fillStyle='#cfdaf2';g.fillText(`每 ${W.cd} 秒${k==='shot'?' 3 發':' 1 '+(W.mel?'拳':'發')}・一${W.mel?'拳':'發'} ${W.dmg}・每秒 ${Math.round(dps)}`,22+nw,32)}
+requestAnimationFrame(wdLoop);
 /* ================= 車庫畫面 ================= */
 function renderGarage(){const sp=S.spec;$('bname').textContent=sp.name;$('skinName').textContent=sp.tur===sp.skin?SKINS[sp.skin||0]:'自己組的';$('petName').textContent=sp.pet?PETS[sp.pet].n:'沒有';
   botThumb($('prev'),sp,COL.me);
   $('bodies').innerHTML=Object.keys(BODY).map(k=>`<button class="opt${sp.body===k?' on':''}" data-body="${k}">${ic('b_'+k,30)}${BODY[k].n}</button>`).join('');
   $('weps').innerHTML=Object.keys(WEP).map(k=>`<button class="opt${sp.wep===k?' on':''}" data-wep="${k}">${ic('w_'+k,30)}${WEP[k].n}</button>`).join('');
   const B=BODY[sp.body],W=WEP[sp.wep],dps=(W.dmg*(sp.wep==='shot'?3:1)/W.cd);
-  $('stats').innerHTML=`<b>${B.n}</b>：${B.d}<br>血量 <b>${B.hp}</b><span class="bar" style="width:${B.hp/4.5}px"></span><br>速度 <b>${B.sp}</b><span class="bar" style="width:${B.sp/1.6}px;background:var(--b)"></span><br><b>${W.n}</b>：${W.d}<br>攻擊力 <b>${Math.round(dps*10)/10}</b>/秒<span class="bar" style="width:${dps*3}px;background:var(--r)"></span>　射程 <b>${W.rg}</b>`;
+  $('stats').innerHTML=`<b>${B.n}</b>：${B.d}<br>血量 <b>${B.hp}</b><span class="bar" style="width:${B.hp/4.5}px"></span><br>速度 <b>${B.sp}</b><span class="bar" style="width:${B.sp/1.6}px;background:var(--b)"></span>`;WD.k=null;
   const P=sp.prog;
   $('rules').innerHTML=P.map((r,i)=>`<div class="rule" data-r="${i}"><span class="no">${i+1}</span><span class="kw">如果</span>${chipC(i,0,r.c[0])}${r.c[1]?`<span class="kw">而且</span>${chipC(i,1,r.c[1])}`:`<button class="chip e" data-r="${i}" data-k="c1">＋而且…</button>`}<span class="kw">就</span><button class="chip a" data-r="${i}" data-k="a">${ic(ACT[r.a].i)}${ACT[r.a].n}</button>
     <span class="tools"><span class="ggrip" aria-label="拖拉換順序"></span><button data-r="${i}" data-m="del" ${P.length>1?'':'disabled'} aria-label="刪掉">${ic('del')}</button></span></div>`).join('')
