@@ -464,7 +464,7 @@ const MAPS=[
  {n:'方塊廣場',d:'四面牆可以躲，中間的黃色圈圈站著會慢慢補血。',ob:[{x:370,y:50,w:60,h:120},{x:370,y:330,w:60,h:120},{x:185,y:215,w:70,h:70},{x:545,y:215,w:70,h:70}],wa:[],br:[],hd:[],cen:[{x:400,y:250}]},
  {n:'獨木橋',d:'中間一條大河，只有一座窄橋，走在橋上很慢。子彈飛得過河，鐵拳和散彈一定要過橋，小心被打。',ob:[{x:190,y:110,w:50,h:50},{x:190,y:340,w:50,h:50},{x:560,y:110,w:50,h:50},{x:560,y:340,w:50,h:50}],wa:[{x:290,y:0,w:220,h:210},{x:290,y:290,w:220,h:210}],br:[{x:290,y:210,w:220,h:80}],hd:[{x:262,y:250,s:0},{x:538,y:250,s:1}],cen:[{x:400,y:250}]},
  {n:'雙橋',d:'森林裡的小河，中間有長滿青苔的石頭島擋住視線，上下各一座慢慢的木橋，橋中間有補血圈。可以繞另一座偷襲。',bg:'arena_forest.jpg',ob:[{x:369,y:124,w:61,h:228}],wa:[{x:331,y:0,w:136,h:9},{x:331,y:85,w:136,h:299},{x:331,y:465,w:136,h:35}],br:[{x:331,y:9,w:136,h:76},{x:331,y:384,w:136,h:81}],hd:[{x:292,y:47,s:0},{x:292,y:424,s:0},{x:508,y:47,s:1},{x:508,y:424,s:1}],cen:[{x:399,y:47},{x:399,y:424}]},
- {n:'迷宮倉庫',d:'好多牆，常常看不到敵人，要繞路。',ob:[{x:150,y:0,w:40,h:170},{x:150,y:330,w:40,h:170},{x:610,y:0,w:40,h:170},{x:610,y:330,w:40,h:170},{x:270,y:90,w:260,h:40},{x:270,y:370,w:260,h:40},{x:380,y:190,w:40,h:120},{x:270,y:190,w:40,h:40},{x:490,y:270,w:40,h:40}],wa:[],br:[],hd:[],cen:[{x:340,y:270},{x:460,y:230}]},
+ {n:'迷宮倉庫',d:'沙漠裡的石柱迷宮，好多牆，常常看不到敵人，要繞路。',bg:'arena_desert.jpg',ob:[{x:124,y:0,w:47,h:168},{x:124,y:316,w:47,h:184},{x:628,y:0,w:46,h:168},{x:628,y:316,w:46,h:184},{x:250,y:74,w:300,h:45},{x:250,y:365,w:300,h:46},{x:373,y:172,w:45,h:142},{x:250,y:172,w:44,h:48},{x:490,y:262,w:45,h:51}],wa:[],br:[],hd:[],cen:[{x:330,y:280},{x:465,y:225}]},
  {n:'空曠沙地',d:'幾乎沒地方躲，中間是軟沙：重型會陷住、輕型跑得動。打得遠的武器有優勢。',ob:[{x:385,y:90,w:30,h:30},{x:385,y:380,w:30,h:30}],wa:[],sd:[{x:180,y:0,w:440,h:500}],br:[],hd:[],cen:[{x:400,y:250}]}];
 let MP=MAPS[0],OB=MP.ob,WA=MP.wa;
 function mkRng(seed){let a=seed>>>0;return()=>{a=(a+0x6D2B79F5)|0;let t=Math.imul(a^a>>>15,1|a);t=(t+Math.imul(t^t>>>7,61|t))^t;return((t^t>>>14)>>>0)/4294967296}}
@@ -825,7 +825,7 @@ function drawField(g,mp,t){const BG=mapBg(mp);
   for(const h of mp.hd){g.fillStyle=h.s?'#b83a3a66':'#2a6fb866';g.fillRect(h.x-10,h.y-10,20,20)}
   drawWalls(g,mp)}
 function drawWalls(g,mp){const ok=ARENA_OB.complete&&ARENA_OB.naturalWidth,BG=mapBg(mp);
-  if(BG){const kx=BG.naturalWidth/FRW,ky=BG.naturalHeight/FRH;g.save();g.imageSmoothingEnabled=true;for(const r of mp.ob)g.drawImage(BG,(r.x-FRX)*kx,(r.y-FRY)*ky,r.w*kx,r.h*ky,r.x,r.y,r.w,r.h);g.restore();return}
+  if(BG){const kx=BG.naturalWidth/FRW,ky=BG.naturalHeight/FRH;g.save();g.imageSmoothingEnabled=true;for(const r of mp.ob){const y0=r.y<=0?FRY:r.y,y1=r.y+r.h>=AH?FRY+FRH:r.y+r.h;g.drawImage(BG,(r.x-FRX)*kx,(y0-FRY)*ky,r.w*kx,(y1-y0)*ky,r.x,y0,r.w,y1-y0)}g.restore();return}
   for(const r of mp.ob){if(!ok){g.fillStyle='#0e1320';g.fillRect(r.x+4,r.y+6,r.w,r.h);g.fillStyle='#5a6680';g.fillRect(r.x,r.y,r.w,r.h);g.fillStyle='#727f9c';g.fillRect(r.x+4,r.y+4,r.w-8,r.h-8);continue}
     g.save();g.imageSmoothingEnabled=true;g.fillStyle='#04060c88';g.fillRect(r.x+3,r.y+5,r.w,r.h);
     const L=Math.max(r.w,r.h),S=Math.min(r.w,r.h);
