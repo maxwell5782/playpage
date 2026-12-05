@@ -152,15 +152,24 @@ footer{display:flex;gap:12px;padding:10px 18px 14px;align-items:center}
 .hintc .row{margin-top:6px;justify-content:flex-start}
 .hintc .big{padding:9px 16px;font-size:16px}
 .hintc .done{color:var(--g);font-weight:900}
+.unl{display:flex;align-items:center;gap:10px;justify-content:center;background:#ffd23f22;border:2px solid var(--y);border-radius:14px;padding:8px 12px;margin:8px auto 0;max-width:360px;color:var(--tx);text-align:left}.unl canvas{width:64px;height:64px}
 #tl{width:100%;height:40px;border-radius:8px;background:#0c1120;touch-action:none;cursor:pointer;flex:none}
 .rpbar{display:flex;align-items:center;gap:8px;color:var(--y);font-weight:900;font-size:15px}
 .br .cb{width:6px;align-self:stretch;border-radius:3px;flex:none}
 .foes.ch{grid-template-columns:repeat(4,1fr)}
+.lvs{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.lvb{background:var(--pn2);border-radius:14px;padding:6px 4px;display:flex;flex-direction:column;align-items:center;gap:2px;border:2px solid transparent;color:var(--tx);font-size:13px;position:relative}
+.lvb canvas{width:64px;height:64px;image-rendering:pixelated}.lvb b{font-size:14px}.lvb .no{position:absolute;left:6px;top:4px;font-weight:900;color:var(--y);font-size:15px}
+.lvb.cur{border-color:var(--y)}.lvb.ok{opacity:.85}.lvb.ok .no:after{content:' ✓';color:var(--g)}.lvb:disabled{opacity:.45}.lvb .ic{width:16px;height:16px}
+.lvb small{color:var(--mu);font-size:11px;display:flex;align-items:center;gap:2px}
+.lvd{background:var(--pn2);border-radius:14px;padding:10px 12px;margin:10px 0;display:flex;gap:12px;align-items:center}.lvd canvas{width:84px;height:84px;flex:none}
+.lvd .t{font-size:18px;font-weight:900}.lvd .rw{color:var(--y);font-size:14px;margin-top:4px;display:flex;align-items:center;gap:4px}
+button.lk canvas{filter:brightness(.25) grayscale(1)}
 .foe .mt{font-size:12px;color:var(--b);display:flex;align-items:center;gap:3px}
 .box h3{margin:14px 0 4px;font-size:18px}
 #tip{position:absolute;z-index:20;background:var(--y);color:#2a2000;font-size:14px;padding:8px 12px;border-radius:12px;max-width:260px;box-shadow:0 4px 12px #0007}
 #tip:after{content:'';position:absolute;left:24px;top:-8px;border:8px solid transparent;border-top:0;border-bottom-color:var(--y)}
-@media (max-width:900px){.bot{width:260px}.bside{width:170px}.foes{grid-template-columns:repeat(2,1fr)}}
+@media (max-width:900px){.bot{width:260px}.bside{width:170px}.foes{grid-template-columns:repeat(2,1fr)}.lvs{grid-template-columns:repeat(4,1fr)}}
 /* 手機直向 */
 @media (max-width:700px) and (orientation:portrait){
 .mp canvas{width:84px;height:52px}.mp{font-size:12px;padding:3px}.maps{gap:5px}
@@ -202,7 +211,7 @@ footer{padding:8px 10px 12px;gap:8px;flex-wrap:wrap}
 .keys{grid-template-columns:repeat(3,72px)}
 .vs canvas{width:72px;height:72px}
 #resB .big{padding:10px 10px;font-size:16px}#resB .big .ic{display:none}#res h2{font-size:32px}.hintc{font-size:14px}
-.foes.ch{grid-template-columns:repeat(2,1fr)}.bcode{font-size:20px}
+.foes.ch{grid-template-columns:repeat(2,1fr)}.bcode{font-size:20px}.lvs{grid-template-columns:repeat(3,1fr)}.lvd{flex-wrap:wrap;gap:8px}.lvd canvas{width:60px;height:60px}.lvd>div{flex:1 1 160px!important;font-size:14px}.lvd .t{font-size:16px}.lvd .big{width:100%;justify-content:center}
 }
 </style>
 </head>
@@ -225,7 +234,7 @@ footer{padding:8px 10px 12px;gap:8px;flex-wrap:wrap}
     </section>
   </div>
   <footer><div id="netbar"></div>
-    <button id="bPractice" class="big y"><canvas class="ic" data-i="trophy"></canvas>練習賽</button>
+    <button id="bPractice" class="big y"><canvas class="ic" data-i="trophy"></canvas>單人關卡</button>
     <button id="bOnline" class="big b"><canvas class="ic" data-i="link"></canvas>連線對戰</button>
     <button id="bReady" class="big g" hidden><canvas class="ic" data-i="play"></canvas>準備好了</button>
   </footer>
@@ -296,6 +305,7 @@ code:['............','.bbbbbbbbbb.','.b........b.','.b.ww..y..b.','.b.ww.yyy.b.'
 share:['............','........ww..','.......wwww.','.......wwww.','...ww...ww..','..wwww.ww...','..wwwwww....','...ww.ww....','.......ww...','.......wwww.','........ww..','............'],
 play:['............','..kk........','..kgkk......','..kgggkk....','..kgggggkk..','..kgggggggk.','..kgggggggk.','..kgggggkk..','..kgggkk....','..kgkk......','..kk........','............'],
 link:['............','.....cc.....','...cc..cc...','..c.cccc.c..','.c.c....c.c.','...c.ww.c...','.....ww.....','.....ww.....','.....ww.....','....wwww....','............','............'],
+lock:['............','....ssss....','...s....s...','...s....s...','...s....s...','..yyyyyyyy..','..yyyyyyyy..','..yyykkyyy..','..yyykkyyy..','..yyyyyyyy..','..yyyyyyyy..','............'],
 trophy:['............','.yyyyyyyyyy.','yyyyyyyyyyyy','y.yyyyyyyy.y','y.yyyyyyyy.y','.yyyyyyyyyy.','...yyyyyy...','.....yy.....','.....yy.....','...nnnnnn...','...nnnnnn...','............'],
 gear:['............','.....ss.....','..s.ssss.s..','..ssssssss..','...ss..ss...','.sss....sss.','.sss....sss.','...ss..ss...','..ssssssss..','..s.ssss.s..','.....ss.....','............'],
 idle:['............','.......www..','.........w..','........w...','.......www..','..www.......','....w.......','...w........','..www.......','............','............','............'],
@@ -405,6 +415,31 @@ const FOES=[
  {id:'c_maze',st:3,map:3,d:'躲在牆後面，你一靠近就衝出來',sp:{name:'倉庫伏擊手',skin:2,body:'light',wep:'shot',prog:[{c:['near'],a:'chase'},{c:['see','en40'],a:'dashin'},{c:['always'],a:'cover'}]}},
  {id:'c_sand',st:2,map:4,d:'輕型在沙地跑得快，一直跟你保持距離',sp:{name:'沙漠狙擊手',skin:7,pet:5,body:'light',wep:'laser',prog:[{c:['near','en40'],a:'dashout'},{c:['near'],a:'back'},{c:['see'],a:'fire'},{c:['always'],a:'roam'}]}},
  {id:'fox',st:5,d:'會撿補給、會放超級砲',sp:{name:'狐狸騎士',skin:6,pet:1,body:'mid',wep:'laser',prog:[{c:['hp30','pack'],a:'pack'},{c:['bullet'],a:'dodge'},{c:['en60','see'],a:'super'},{c:['near'],a:'back'},{c:['nosee'],a:'roam'},{c:['always'],a:'circle'}]}}];
+/* 單人關卡：第 k 關（1~19）的對手就是第 k 號外觀，打贏就能用那個外觀。第 20 關是冠軍。
+   每一關都用模擬挑過：上一關打贏的程式，大多打不贏下一關，要改程式。 */
+const LV=[
+ {n:'沙丘散彈兵',map:4,d:'重型散彈砲，走很慢，看到你就停下來打',b:'heavy',w:'shot',p:[[['hit','bullet'],'center'],[['see'],'fire'],[['always'],'cover']]},
+ {n:'衝衝小子',map:0,d:'一直衝過來，離很遠還會衝刺貼近',b:'light',w:'shot',p:[[['far'],'dashin'],[['always'],'chase']]},
+ {n:'黃蜂拳手',map:2,d:'輕型鐵拳，能量夠就衝刺貼臉，還會閃子彈',b:'light',w:'fist',p:[[['see','en40'],'dashin'],[['bullet'],'dodge'],[['always'],'chase']]},
+ {n:'水晶砲台',map:3,d:'一看到你就衝刺逃開再打，平常守在補血圈',b:'heavy',w:'laser',p:[[['see'],'dashout'],[['see'],'fire'],[['pack'],'back'],[['always'],'center']]},
+ {n:'銀盾守橋兵',map:1,d:'被打就開護盾，你離很遠時他守在橋頭',b:'heavy',w:'shot',p:[[['hit'],'shield'],[['far'],'head'],[['always'],'chase']]},
+ {n:'夜行火箭',map:4,d:'在沙地遠遠用火箭轟你，看不到就躲起來',b:'heavy',w:'rocket',p:[[['see'],'fire'],[['always'],'cover']]},
+ {n:'沙漠堡壘',map:0,d:'火箭兵佔住補血圈，邊補血邊轟',b:'heavy',w:'rocket',p:[[['see'],'fire'],[['always'],'center']]},
+ {n:'光環衝鋒手',map:4,d:'被打就開護盾，能量夠就衝刺貼過來',b:'mid',w:'shot',p:[[['hit'],'shield'],[['en40'],'dashin'],[['see'],'fire'],[['always'],'center']]},
+ {n:'獠牙雷射',map:1,d:'雷射隔著河打你，快沒血就去補血圈',b:'heavy',w:'laser',p:[[['hp30'],'center'],[['see'],'fire'],[['always'],'chase']]},
+ {n:'金冠火箭',map:2,d:'看到你就去搶補血圈，平常守在橋頭',b:'mid',w:'rocket',p:[[['see'],'center'],[['en40'],'pack'],[['always'],'head']]},
+ {n:'粉貓鐵拳',map:1,d:'重型鐵拳，在橋上會衝刺過橋，被打就開護盾',b:'heavy',w:'fist',p:[[['onbridge','en40'],'dashin'],[['hit'],'shield'],[['always'],'chase']]},
+ {n:'紫能火箭',map:3,d:'在倉庫裡找你，太近會後退，被打就開護盾',b:'mid',w:'rocket',p:[[['hit'],'shield'],[['near'],'back'],[['see'],'fire'],[['always'],'roam']]},
+ {n:'冰晶獵手',map:4,d:'會閃子彈、會衝刺，快沒血會去撿補給包',b:'mid',w:'shot',p:[[['hp30'],'pack'],[['bullet'],'dodge'],[['far','en40'],'dashin'],[['always'],'chase']]},
+ {n:'尖刺雷射',map:3,d:'在倉庫裡到處找你，被打就開護盾',b:'mid',w:'laser',p:[[['hit'],'shield'],[['see'],'fire'],[['always'],'roam']]},
+ {n:'橋頭砲台',map:1,d:'守在橋頭用火箭等你過橋，被打就開護盾',b:'heavy',w:'rocket',p:[[['hit'],'shield'],[['always'],'head']]},
+ {n:'火焰快腿',map:3,d:'很會閃子彈，你一靠近就衝刺逃走',b:'light',w:'laser',p:[[['near','en40'],'dashout'],[['bullet'],'dodge'],[['always'],'roam']]},
+ {n:'雪翼狙擊手',map:4,d:'站著不動遠遠打，被打就回你一發超級砲',b:'mid',w:'laser',p:[[['hit'],'super'],[['see'],'fire']]},
+ {n:'雷達閃避王',map:0,d:'很會閃子彈，能量夠就放超級砲',b:'mid',w:'shot',p:[[['bullet'],'dodge'],[['en60'],'super'],[['always'],'roam']]},
+ {n:'警示重砲',map:4,d:'重型火箭加超級砲，沙地上打很遠',b:'heavy',w:'rocket',p:[[['en60'],'super'],[['see'],'fire'],[['always'],'roam']]},
+ {n:'冠軍・夜皇冠',map:2,d:'最後一關！會閃子彈、放超級砲，在雙橋等你',b:'mid',w:'laser',skin:10,tur:6,pet:8,p:[[['bullet'],'dodge'],[['en60'],'super'],[['always'],'roam']]}
+].map((l,i)=>({...l,st:Math.ceil((i+1)/4),sp:{name:l.n,body:l.b,wep:l.w,skin:l.skin!==undefined?l.skin:i+1,tur:l.tur!==undefined?l.tur:i+1,pet:l.pet||0,prog:l.p.map(r=>({c:r[0],a:r[1]}))}}));
+const skinOpen=k=>k===0||k<=(S.lv|0)||(S.xs||[]).includes(k);
 const DEF_PROG=[{c:['see'],a:'fire'},{c:['always'],a:'roam'}];
 
 /* ================= 對戰模擬（固定步長、種子亂數，兩台電腦算出一樣的結果） ================= */
@@ -557,6 +592,7 @@ const SK='gearbot_v1';
 let S;try{S=JSON.parse(localStorage.getItem(SK)||'null')}catch(e){S=null}
 if(!S||!S.spec)S={spec:{name:NAME_A[Math.floor(Math.random()*12)]+NAME_B[Math.floor(Math.random()*12)],body:'mid',wep:'laser',prog:DEF_PROG.map(r=>({c:r.c.slice(),a:r.a}))},beat:{},onW:0,onL:0,tip:0,fr:[]};
 S.spec=cleanSpec(S.spec);if(!Array.isArray(S.fr))S.fr=[];
+if(!Number.isInteger(S.lv)){S.lv=0;S.xs=[...new Set([S.spec.skin,S.spec.tur])].filter(k=>k>0)}/* 舊存檔：正在用的外觀保留 */
 function save(){try{localStorage.setItem(SK,JSON.stringify(S))}catch(e){}}
 
 /* ================= 畫機器人 ================= */
@@ -595,7 +631,7 @@ function renderGarage(){const sp=S.spec;$('bname').textContent=sp.name;$('skinNa
     <span class="tools"><span class="ggrip" aria-label="拖拉換順序"></span><button data-r="${i}" data-m="del" ${P.length>1?'':'disabled'} aria-label="刪掉">${ic('del')}</button></span></div>`).join('')
     +`<div class="br idle" style="opacity:1;background:transparent;font-size:14px">都不成立的話：發呆不動（所以最後放一條「永遠」比較保險）</div>`;
   $('addRule').disabled=P.length>=MAXR;$('addRule').style.opacity=P.length>=MAXR?.4:1;
-  $('rec').innerHTML=`${ic('trophy')} 練習打敗 ${FOES.filter(f=>S.beat[f.id]).length}/${FOES.length}　連線 ${S.onW} 勝 ${S.onL} 敗`;
+  $('rec').innerHTML=`${ic('trophy')} 關卡 ${Math.min(S.lv|0,LV.length)}/${LV.length}　練習 ${FOES.filter(f=>S.beat[f.id]).length}/${FOES.length}　連線 ${S.onW} 勝 ${S.onL} 敗`;
   renderNetbar();save();specChanged()}
 const chipC=(i,j,c)=>`<button class="chip c" data-r="${i}" data-k="c${j}">${ic(COND[c].i)}${COND[c].n}</button>`;
 $('garage').addEventListener('click',ev=>{const t=ev.target.closest('button');if(!t)return;const sp=S.spec;
@@ -619,11 +655,11 @@ function openPick(btn,i,k){const r=S.spec.prog[i],isA=k==='a',L=isA?ACT:COND,cur
     if(r.c[0]==='always'&&r.c[1])r.c=[r.c[1]];closePick();renderGarage()}}
 function openSkins(btn,tab){tab=tab||'base';const sp=S.spec,pop=$('pop'),isB=tab==='base',cur=isB?sp.skin:sp.tur;
   pop.innerHTML=`<p class="pt">砲塔和底盤可以自由組合（只是外觀，不影響能力）</p><div class="row" style="justify-content:flex-start;margin:0 0 8px;gap:6px"><button class="big ${isB?'y':'s'}" data-tab="base" style="padding:7px 16px;font-size:15px">挑底盤</button><button class="big ${isB?'s':'y'}" data-tab="tur" style="padding:7px 16px;font-size:15px">挑砲塔</button><button class="big s" data-tab="same" style="padding:7px 16px;font-size:15px">配成一套</button></div>
-  <div class="grid" style="grid-template-columns:repeat(5,minmax(0,1fr))">${SKINS.map((n,k)=>`<button data-sk="${k}" class="${cur===k?'on':''}" style="flex-direction:column;align-items:center;text-align:center;font-size:12px;padding:5px"><canvas width="64" height="64" style="width:100%;max-width:60px;height:auto;aspect-ratio:1"></canvas>${n}</button>`).join('')}</div>`;
+  <div class="grid" style="grid-template-columns:repeat(5,minmax(0,1fr))">${SKINS.map((n,k)=>{const op=skinOpen(k);return `<button data-sk="${k}" class="${cur===k?'on':''}${op?'':' lk'}" ${op?'':'disabled'} style="flex-direction:column;align-items:center;text-align:center;font-size:12px;padding:5px;position:relative"><canvas width="64" height="64" style="width:100%;max-width:60px;height:auto;aspect-ratio:1"></canvas>${op?n:`${ic('lock',14)}第 ${k} 關`}</button>`}).join('')}</div><p style="margin:8px 0 0;font-size:13px;color:var(--mu)">${ic('lock',14)} 鎖住的外觀：打贏那一關的對手就能用（按「單人關卡」）</p>`;
   pop.querySelectorAll('canvas').forEach((c,k)=>{const g=c.getContext('2d');drawTank(g,32,32,74,isB?k:sp.skin,-Math.PI/2,-Math.PI/2-.55,0,isB?sp.tur:k)});
   pop.hidden=false;$('shade').hidden=false;const br=btn.getBoundingClientRect(),pw=pop.offsetWidth,ph=pop.offsetHeight;let sx=br.right+10,sy=br.top-40;if(sx+pw>innerWidth-8){sx=Math.max(8,(innerWidth-pw)/2);sy=br.bottom+6}pop.style.left=sx+'px';pop.style.top=Math.max(8,Math.min(innerHeight-ph-8,sy))+'px';
   pop.onclick=ev=>{const t=ev.target.closest('button[data-tab]');if(t){if(t.dataset.tab==='same'){sp.tur=sp.skin;renderGarage();openSkins(btn,tab)}else openSkins(btn,t.dataset.tab);return}
-    const b=ev.target.closest('button[data-sk]');if(!b)return;if(isB)sp.skin=+b.dataset.sk;else sp.tur=+b.dataset.sk;renderGarage();openSkins(btn,tab)}}
+    const b=ev.target.closest('button[data-sk]');if(!b||!skinOpen(+b.dataset.sk))return;if(isB)sp.skin=+b.dataset.sk;else sp.tur=+b.dataset.sk;renderGarage();openSkins(btn,tab)}}
 function openPets(btn){const pop=$('pop');pop.innerHTML=`<p class="pt">挑一隻寵物，會跟著戰車上戰場（只是外觀，不影響能力）</p><div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(100px,1fr));max-height:min(70vh,560px);overflow:auto">${PETS.map((p,k)=>`<button data-pt="${k}" class="${(S.spec.pet||0)===k?'on':''}" style="flex-direction:column;align-items:center;text-align:center;font-size:13px;padding:6px">${k?'<canvas width="64" height="64" style="width:56px;height:56px;image-rendering:pixelated"></canvas>':`<span style="height:56px;display:grid;place-items:center">${ic('del',32)}</span>`}<b>${p.n}</b>${p.d?`<small>${p.d}</small>`:''}</button>`).join('')}</div>`;
   pop.querySelectorAll('canvas').forEach((c,j)=>{const g=c.getContext('2d');g.imageSmoothingEnabled=false;drawPet(g,j+1,32,62,60,false,false)});
   pop.hidden=false;$('shade').hidden=false;const br=btn.getBoundingClientRect(),pw=pop.offsetWidth,ph=pop.offsetHeight;let sx=br.right+10,sy=br.top-40;if(sx+pw>innerWidth-8){sx=Math.max(8,(innerWidth-pw)/2);sy=br.bottom+6}pop.style.left=sx+'px';pop.style.top=Math.max(8,Math.min(innerHeight-ph-8,sy))+'px';
@@ -634,15 +670,24 @@ $('shade').onclick=closePick;
 /* 對話框 */
 function modal(html){$('mbox').innerHTML=html;$('modal').hidden=false;paintThumbs($('mbox'))}
 function closeModal(){$('modal').hidden=true}
-function paintThumbs(root){root.querySelectorAll('canvas[data-map]').forEach(c=>mapThumb(c,+c.dataset.map));root.querySelectorAll('canvas[data-foe]').forEach(c=>botThumb(c,FOES[+c.dataset.foe].sp,COL.foe));root.querySelectorAll('canvas[data-spec]').forEach(c=>{const o=JSON.parse(c.dataset.spec);botThumb(c,o.s,o.me?COL.me:COL.foe)})}
+function paintThumbs(root){root.querySelectorAll('canvas[data-map]').forEach(c=>mapThumb(c,+c.dataset.map));root.querySelectorAll('canvas[data-foe]').forEach(c=>botThumb(c,FOES[+c.dataset.foe].sp,COL.foe));root.querySelectorAll('canvas[data-lv]').forEach(c=>botThumb(c,LV[+c.dataset.lv].sp,COL.foe));root.querySelectorAll('canvas[data-spec]').forEach(c=>{const o=JSON.parse(c.dataset.spec);botThumb(c,o.s,o.me?COL.me:COL.foe)})}
 function mapsHTML(sel,can){sel=MAPS[sel]?sel:0;return `<div class="maps">${MAPS.map((m,i)=>can||i===sel?`<button class="mp${i===sel?' on':''}" data-mp="${i}"${can?'':' disabled'}><canvas data-map="${i}" width="224" height="140"></canvas>${m.n}</button>`:'').join('')}</div><p class="mpd">${ic('map')} ${MAPS[sel].n}：${MAPS[sel].d}</p>`}
 function foeBtn(f,i){return `<button class="foe" data-f="${i}"><canvas data-foe="${i}" width="48" height="48"></canvas><b>${f.sp.name}</b>${f.map!==undefined?`<span class="mt">${ic('map',16)}${MAPS[f.map].n}</span>`:''}<span style="color:var(--y)">${'★'.repeat(f.st)}</span><small>${f.d}</small><span class="won">${S.beat[f.id]?ic('trophy',18)+'打敗過了':'&nbsp;'}</span></button>`}
-function openPractice(){modal(`<h2>練習賽：挑地圖和對手</h2><p>同一個程式換地圖可能就打不贏了，看看地圖要怎麼改程式！</p>${mapsHTML(S.map|0,true)}
+function lvOpen(i){return i<=(S.lv|0)}
+function openPractice(sel){const n=LV.length;sel=sel===undefined?Math.min(S.lv|0,n-1):sel;const L0=LV[sel],won=sel<(S.lv|0);
+  modal(`<h2>單人關卡 ${Math.min(S.lv|0,n)}/${n}</h2><p>一關一關打，打贏就能用那台戰車的外觀。每一關的對手都不一樣，要看他的程式改你的程式！</p>
+  <div class="lvd"><canvas data-lv="${sel}" width="84" height="84"></canvas><div style="flex:1"><div class="t">第 ${sel+1} 關　${L0.n}　<span style="color:var(--y)">${'★'.repeat(L0.st)}</span></div>${ic('map',16)} ${MAPS[L0.map].n}・${BODY[L0.b].n}${WEP[L0.w].n}<br>${L0.d}<div class="rw">${won?ic('trophy',16)+'打贏過了':sel+1<SKINS.length?`獎品：解鎖外觀「${SKINS[sel+1]}」`:'獎品：冠軍獎盃'}</div></div><button class="big y" data-go="${sel}">${ic('play')}開打</button></div>
+  <div class="lvs">${LV.map((l,i)=>{const op=lvOpen(i);return `<button class="lvb${i===sel?' cur':''}${i<(S.lv|0)?' ok':''}" data-lv="${i}" ${op?'':'disabled'}><span class="no">${i+1}</span>${op?`<canvas data-lv="${i}" width="64" height="64"></canvas><b>${l.n}</b><small>${ic('map',14)}${MAPS[l.map].n}</small>`:`<span style="height:64px;display:grid;place-items:center">${ic('lock',34)}</span><b>？？？</b><small>&nbsp;</small>`}</button>`}).join('')}</div>
+  <h3>自由練習</h3><p style="margin-top:0">不用解鎖，隨時可以挑地圖和對手練習。</p>${mapsHTML(S.map|0,true)}
   <div class="foes">${FOES.map((f,i)=>f.map===undefined?foeBtn(f,i):'').join('')}</div>
   <h3>地圖挑戰</h3><p style="margin-top:0">這些對手只在自己的地圖出現，要照地圖改程式才打得贏。</p>
   <div class="foes ch">${FOES.map((f,i)=>f.map!==undefined?foeBtn(f,i):'').join('')}</div>
   <div class="row"><button class="big s" data-x>回車庫</button></div>`);
-  $('mbox').onclick=ev=>{const b=ev.target.closest('button');if(!b)return;if(b.dataset.x!==undefined)return closeModal();if(b.dataset.mp!==undefined){S.map=+b.dataset.mp;save();openPractice();return}if(b.dataset.f!==undefined){closeModal();const fi=+b.dataset.f,F=FOES[fi];startMatch({a:S.spec,b:F.sp,seed:(Math.random()*2**31)|0,me:0,mode:'practice',foe:fi,map:F.map!==undefined?F.map:S.map|0})}}}
+  $('mbox').onclick=ev=>{const b=ev.target.closest('button');if(!b)return;if(b.dataset.x!==undefined)return closeModal();
+    if(b.dataset.lv!==undefined){if(lvOpen(+b.dataset.lv)){const sc=$('mbox').scrollTop;openPractice(+b.dataset.lv);$('mbox').scrollTop=sc}return}
+    if(b.dataset.go!==undefined){closeModal();startLevel(+b.dataset.go);return}
+    if(b.dataset.mp!==undefined){const sc=$('mbox').scrollTop;S.map=+b.dataset.mp;save();openPractice(sel);$('mbox').scrollTop=sc;return}if(b.dataset.f!==undefined){closeModal();const fi=+b.dataset.f,F=FOES[fi];startMatch({a:S.spec,b:F.sp,seed:(Math.random()*2**31)|0,me:0,mode:'practice',foe:fi,map:F.map!==undefined?F.map:S.map|0})}}}
+function startLevel(i){startMatch({a:S.spec,b:LV[i].sp,seed:(Math.random()*2**31)|0,me:0,mode:'level',lv:i,map:LV[i].map})}
 
 /* ================= 戰鬥畫面 ================= */
 let M=null,raf=0,speed=1;
@@ -789,6 +834,7 @@ function finish(){engineOff();jingle(M.G.over.w===M.me?1:M.G.over.w===-1?0:-1);c
   if(M.mode==='online'){if(NET.host)sigPub({ty:'res',h:gHash(G),w});M.myHash=gHash(G);if(M.hostRes)checkRes()}
   if(M.ord[me].some((k,j)=>k!==j)){S.spec.prog=M.ord[me].map(k=>({c:M.P0[me][k].c.slice(),a:M.P0[me][k].a}));M.saved=1}
   if(M.mode==='practice'&&w===me&&!S.beat[FOES[M.foe].id]){S.beat[FOES[M.foe].id]=1;M.newTrophy=1}
+  if(M.mode==='level'&&w===me&&M.lv>=(S.lv|0)){S.lv=M.lv+1;M.unl=M.lv+1<SKINS.length?M.lv+1:-1}
   if(M.mode==='friend'&&w===me&&S.fr[M.fr]&&!S.fr[M.fr].beat){S.fr[M.fr].beat=1;M.newTrophy=1}
   if(M.mode==='online'){if(w===me)S.onW++;else if(w===1-me)S.onL++}
   save();
@@ -796,9 +842,11 @@ function finish(){engineOff();jingle(M.G.over.w===M.me?1:M.G.over.w===-1?0:-1);c
   M.hints=w!==me?diagnose(G,me,S.spec.prog):[];M.hi=0;M.hdone=0;
   setTimeout(()=>{if(M)showRes()},700)}
 function showRes(){const r=M.res,me=M.me,w=r.w;$('res').hidden=false;$('resT').textContent=w===-1?'平手！':w===me?'你贏了！':'輸了…';$('resT').style.color=w===me?'var(--y)':w===-1?'var(--tx)':'var(--r)';
-  $('resP').innerHTML=`${r.ko?(w===me?'把對手打倒了':w===-1?'同時倒下':'被打倒了'):'時間到，比剩下的血'}<br>你造成 <b>${r.dealt}</b> 傷害，打中 ${r.hits} 次　對手造成 <b>${r.tdealt}</b>`+(M.saved?'<br><span style="font-size:13px">你在對戰中換的順序已經存回車庫了。</span>':'')+(M.newTrophy?`<br>${ic('trophy',20)} 拿到 ${esc(M.mode==='friend'?M.b.name:FOES[M.foe].sp.name)} 的獎盃！`:'')+hintHTML();
+  $('resP').innerHTML=`${r.ko?(w===me?'把對手打倒了':w===-1?'同時倒下':'被打倒了'):'時間到，比剩下的血'}<br>你造成 <b>${r.dealt}</b> 傷害，打中 ${r.hits} 次　對手造成 <b>${r.tdealt}</b>`+(M.saved?'<br><span style="font-size:13px">你在對戰中換的順序已經存回車庫了。</span>':'')+(M.newTrophy?`<br>${ic('trophy',20)} 拿到 ${esc(M.mode==='friend'?M.b.name:FOES[M.foe].sp.name)} 的獎盃！`:'')+(M.unl?`<div class="unl"><canvas id="unlC" width="72" height="72"></canvas><div>${M.unl>0?`解鎖新外觀：<b>${SKINS[M.unl]}</b><br><span style="font-size:13px">到車庫按「換外觀」就能用</span>`:'<b>你打贏全部關卡，拿到冠軍！</b>'}</div></div>`:'')+hintHTML();
+  const nx=M.mode==='level'&&r.w===me&&M.lv+1<LV.length?`<button class="big g" data-b="next">${ic('play')}下一關</button>`:'';
   const again=M.mode==='online'?`<button class="big g" data-b="ready">${ic('play')}再打一場</button>`:`<button class="big y" data-b="again">${ic('play')}再打一次</button>`;
-  $('resB').innerHTML=`<button class="big s" data-b="edit">改程式</button><button class="big s" data-b="replay">${ic('replay')}看重播</button>`+again}
+  $('resB').innerHTML=`<button class="big s" data-b="edit">改程式</button><button class="big s" data-b="replay">${ic('replay')}看重播</button>`+(nx?`<button class="big s" data-b="again">再一次</button>`+nx:again);
+  const uc=$('unlC');if(uc){const g2=uc.getContext('2d');if(M.unl>0)drawTank(g2,36,36,84,M.unl,-Math.PI/2,-Math.PI/2-.55,0,M.unl);else{g2.imageSmoothingEnabled=false;g2.drawImage(iconImg('trophy'),6,6,60,60)}}}
 /* 重播：用同樣的種子和換順序紀錄重算一次，標出每一刻用的規則 */
 function startReplay(){const T=mkG(),tr=[[],[]];while(!T.over){applyInp(T);step(T);if(T.tick%THINK===1)T.bots.forEach((b,s)=>tr[s].push(b.ri<0?-1:M.P0[s].indexOf(b.spec.prog[b.ri])))}
   M.rp={tr,n:T.tick,pause:false,end:0};$('res').hidden=true;$('rpw').hidden=false;$('rpPause').hidden=false;$('rpPause').textContent='暫停';$('spd').hidden=false;seekReplay(0);fitCanvas()}
@@ -820,7 +868,8 @@ $('res').onclick=ev=>{const b=ev.target.closest('button');if(!b||!M)return;const
   if(k==='hint'){const h=M.hints[M.hi%M.hints.length];if(applyHint(S.spec,h)){M.hdone=1;S.spec=cleanSpec(S.spec);save();specChanged();showRes()}return}
   if(k==='hnext'){M.hi++;M.hdone=0;showRes();return}
   if(k==='replay'){startReplay();return}
-  if(k==='again'){const o=M;startMatch({a:S.spec,b:o.b,seed:(Math.random()*2**31)|0,me:0,mode:o.mode,foe:o.foe,fr:o.fr,map:o.map})}
+  if(k==='again'){const o=M;startMatch({a:S.spec,b:o.b,seed:(Math.random()*2**31)|0,me:0,mode:o.mode,foe:o.foe,fr:o.fr,lv:o.lv,map:o.map})}
+  if(k==='next'){startLevel(M.lv+1);return}
   if(k==='edit')leaveBattle();
   if(k==='ready'){leaveBattle();if(NET.host&&NET.oppPid)openOnline();else netReady()}};
 
@@ -943,7 +992,7 @@ $('netbar').onclick=ev=>{if(ev.target.closest('[data-nb]'))openOnline()};
 addEventListener('beforeunload',()=>{if(NET.on)sigPub({ty:'bye'})});
 
 /* 第一次的小提示 */
-function showTip(){if(S.tip||$('garage').hidden)return;const ch=document.querySelector('.chip.a');if(!ch)return;const r=ch.getBoundingClientRect(),t=$('tip');t.textContent='點這些格子就能換條件和動作，排好後按「練習賽」試試看！';t.style.left=Math.max(8,r.left-10)+'px';t.style.top=(r.bottom+10)+'px';t.hidden=false;
+function showTip(){if(S.tip||$('garage').hidden)return;const ch=document.querySelector('.chip.a');if(!ch)return;const r=ch.getBoundingClientRect(),t=$('tip');t.textContent='點這些格子就能換條件和動作，排好後按「單人關卡」開始闖關！';t.style.left=Math.max(8,r.left-10)+'px';t.style.top=(r.bottom+10)+'px';t.hidden=false;
   const off=()=>{t.hidden=true;S.tip=1;save();removeEventListener('pointerdown',off)};addEventListener('pointerdown',off)}
 /* ================= 聲音（全部用程式即時合成，不用音檔） ================= */
 const AU={ctx:null,mus:null,fx:null,eng:null,engF:null,nb:null,mode:'garage',step:0,next:0,timer:0,last:{}};
@@ -998,7 +1047,7 @@ function toggleSnd(){S.mute=!S.mute;save();sndBtns();if(AU.ctx){const t=AU.ctx.c
 $('sndG').onclick=toggleSnd;$('sndB').onclick=toggleSnd;sndBtns();
 paintIcons(document);renderGarage();setTimeout(showTip,300);
 if(QS.get('bot')){const i=addFriend(QS.get('bot'));try{history.replaceState(null,'',location.pathname)}catch(e){}openCodes(i===null?'這個連結的代碼不對':'收到朋友的機器人「'+S.fr[i].spec.name+'」！挑一張地圖，按「對戰」。')}
-window.__gb={botCode,readCode,addFriend,diagnose,applyHint,WEP,BODY,MAPS,setMap,S,newGame,step,gHash,FOES,cleanSpec,get M(){return M},startMatch,NET};
+window.__gb={LV,startLevel,openPractice,botCode,readCode,addFriend,diagnose,applyHint,WEP,BODY,MAPS,setMap,S,newGame,step,gHash,FOES,cleanSpec,get M(){return M},startMatch,NET};
 </script>
 </body>
 </html>
