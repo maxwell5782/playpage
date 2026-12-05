@@ -375,7 +375,8 @@ function cleanSpec(s){s=s||{};const o={name:String(s.name||'機器人').slice(0,
   if(!/^[一-鿿0-9A-Za-z ]+$/.test(o.name))o.name='機器人';return o}
 
 /* ================= 寵物：純外觀，不進對戰計算，只在畫面上跟著戰車 ================= */
-const PETS=[{n:'沒有寵物'},{n:'小橘貓',k:'cat',d:'喜歡在戰車旁邊打滾'},{n:'柴柴',k:'dog',d:'戰車跑到哪就追到哪'},{n:'小黃雞',k:'chick',d:'跑起來一跳一跳'},{n:'白兔兔',k:'bunny',d:'被嚇到會跳很高'},{n:'果凍史萊姆',k:'slime',d:'走路會 Q 彈'},{n:'小無人機',k:'drone',d:'飛在戰車旁邊，螺旋槳轉不停',fly:1},{n:'迷你戰車',k:'minitank',d:'跟著大戰車一起開',roll:1},{n:'小機器人',k:'robot',d:'天線會一閃一閃'}];
+const PETS=[{n:'沒有寵物'},{n:'小橘貓',k:'cat',d:'喜歡在戰車旁邊打滾'},{n:'柴柴',k:'dog',d:'戰車跑到哪就追到哪'},{n:'小黃雞',k:'chick',d:'跑起來一跳一跳'},{n:'白兔兔',k:'bunny',d:'被嚇到會跳很高'},{n:'果凍史萊姆',k:'slime',d:'走路會 Q 彈'},{n:'小無人機',k:'drone',d:'飛在戰車旁邊，螺旋槳轉不停',fly:1},{n:'迷你戰車',k:'minitank',d:'跟著大戰車一起開',roll:1},{n:'小機器人',k:'robot',d:'天線會一閃一閃'},{n:'小墨魚',k:'cuttle',img:'pet_cuttle.png',d:'在戰車旁邊游來游去',swim:1,faceL:1}];
+const PET_IMG={};PETS.forEach(p=>{if(p.img){const im=new Image();im.src=p.img;im.onload=()=>{if(!$('garage').hidden)renderGarage()};PET_IMG[p.k]=im}});
 const PET_SPR={cat:["................", "..k.........k...", ".kok.......kok..", ".kopkkkkkkkpok..", ".kooooooooooook.", ".koeoooooooeook.", ".koeoooooooeook.", ".kppoookooooppk.", "..kooowwwwooook.", "...kkowwwwokkk..", "...kowwwwwwok...", "..kowwwwwwwwokk.", "..koowwwwwwookok", "..koowwwwwwook.k", "...kwkkkkkkwk...", "................"],
  dog:["................", "..kk........kk..", ".knnk......knnk.", ".knnkkkkkkkknnk.", ".knnoooooooonnk.", "..kooeooooeook..", "..kooeooooeook..", "..koowwwwwwook..", "..kowwwkkwwwok..", "...kwwwkkwwwk...", "....kwwppwwk....", "...kkokkkkokk...", "..kooowwwwoookk.", "..kooowwwwooook.", "...kwk....kwk...", "................"],
  chick:["................", "......kkk.......", ".....kyyyk......", "....kyyyyyk.....", "...kyyyyyyyk....", "...kyeyyyeyk....", "..kyyeyyyeyyk...", "..kpyyrrryypk...", "..kyyyyryyyyk...", ".kyyyyyyyyyyyk..", ".kyyyyyyyyyyyk..", ".kykyyyyyyyyky..", "..kyyyyyyyyyk...", "...kkkkkkkkk....", "....rr...rr.....", "................"],
@@ -386,12 +387,12 @@ Object.assign(PET_SPR,{drone:[["................", ".sssss....sssss.", "...k....
  robot:[[".......y........", ".......k........", "...kkkkkkkkk....", "..kssssssssk....", "..kskkkkkkskk...", "..kskckkckskk...", "..kskekkekskk...", "..kskkkkkkskk...", "..kssspppsssk...", "...kkkkkkkkk....", "..kkmmmmmmmkk...", ".ksksmmymmsksk..", ".kmksmmmmmskmk..", "..k.kmmmmmk.k...", "....kqk.kqk.....", "....kkk.kkk....."], [".......r........", ".......k........", "...kkkkkkkkk....", "..kssssssssk....", "..kskkkkkkskk...", "..kskckkckskk...", "..kskekkekskk...", "..kskkkkkkskk...", "..kssspppsssk...", "...kkkkkkkkk....", "..kkmmmmmmmkk...", ".ksksmmymmsksk..", ".kmksmmmmmskmk..", "..k.kmmmmmk.k...", "....kqk.kqk.....", "....kkk.kkk....."]]});
 const PET_PAL={k:'#1b1420',o:'#ff9a3c',w:'#fff4e8',p:'#ff8fb0',n:'#8a5a32',y:'#ffd23f',r:'#ff7a3c',e:'#1b1420',g:'#5fd36a',l:'#b8f5a0',d:'#2f9a48',b:'#4aa3ff',c:'#5ee0ff',s:'#c8d0e0',q:'#3a4458',m:'#727f9c'};
 const petCache={};
-function petImg(i,blink,fr){const S0=PET_SPR[PETS[i].k],F=Array.isArray(S0[0])?S0:[S0],f=(fr|0)%F.length,key=i+'_'+f+(blink?'b':'');if(petCache[key])return petCache[key];const c=document.createElement('canvas');c.width=c.height=16;const g=c.getContext('2d'),A=F[f];
+function petImg(i,blink,fr){if(PETS[i].img)return PET_IMG[PETS[i].k];const S0=PET_SPR[PETS[i].k],F=Array.isArray(S0[0])?S0:[S0],f=(fr|0)%F.length,key=i+'_'+f+(blink?'b':'');if(petCache[key])return petCache[key];const c=document.createElement('canvas');c.width=c.height=16;const g=c.getContext('2d'),A=F[f];
   for(let y=0;y<16;y++)for(let x=0;x<16;x++){let ch=A[y][x];if(ch==='.')continue;
     if(ch==='e'&&blink&&(A[y+1]||'')[x]==='e'){let j=x;while(A[y][j]==='e')j--;ch=A[y][j];if(ch==='.'||ch==='k'){j=x;while(A[y][j]==='e')j++;ch=A[y][j]}if(ch==='.'||ch==='k')ch='w'}
     g.fillStyle=PET_PAL[ch];g.fillRect(x,y,1,1)}
   return petCache[key]=c}
-function drawPet(g,i,x,y,sz,flip,blink,squash,fr){if(!i||!PETS[i])return;g.save();g.imageSmoothingEnabled=false;g.translate(Math.round(x),Math.round(y));if(flip)g.scale(-1,1);const sq=squash||0;g.drawImage(petImg(i,blink,fr),-sz/2*(1+sq),-sz*(1-sq),sz*(1+sq),sz*(1-sq));g.restore()}
+function drawPet(g,i,x,y,sz,flip,blink,squash,fr){if(!i||!PETS[i])return;const P0=PETS[i];if(P0.img){const im=PET_IMG[P0.k];if(!im||!im.complete||!im.naturalWidth)return;if(P0.faceL)flip=!flip}g.save();g.imageSmoothingEnabled=!!P0.img;g.translate(Math.round(x),Math.round(y));if(flip)g.scale(-1,1);const sq=squash||0;g.drawImage(petImg(i,blink,fr),-sz/2*(1+sq),-sz*(1-sq),sz*(1+sq),sz*(1-sq));g.restore()}
 function drawHeart(g,x,y,s,c){const H=['.kk.kk.','krrkrrk','krrrrrk','.krrrk.','..krk..','...k...'];for(let j=0;j<H.length;j++)for(let i=0;i<7;i++){const ch=H[j][i];if(ch==='.')continue;g.fillStyle=ch==='k'?'#1b1420':(c||'#ff5a8a');g.fillRect(x+(i-3.5)*s,y+(j-3)*s,s,s)}}
 /* 練習對手 */
 const FOES=[
@@ -739,10 +740,10 @@ function updPets(dt){if(!M.pets)return;const G=M.G,ov=G.over;M.pets.forEach((p,i
   p.ht-=dt;if(p.ht<=0){if(win)petHeart(p,1);else if(!lose&&sp<6&&!ov)petHeart(p,1);p.ht=win?.5:3+Math.random()*3}
   p.lose=lose;p.win=win})}
 function drawPets(g,t){if(!M.pets)return;M.pets.forEach((p,i)=>{if(!p)return;const sc=p.sc>0,PD=PETS[p.k];let hop=Math.abs(Math.sin(p.ph))*(p.win?16:PD.roll?0:PD.k==='robot'?4:7);if(sc)hop=Math.sin((.7-p.sc)/.7*Math.PI)*(PD.roll?10:22);
-  let fr=0;if(PD.fly){hop+=26+Math.sin(t*3+i)*4;fr=Math.floor(t*14)%2}else if(PD.roll)fr=Math.floor(p.ph*1.2)%2;else if(PD.k==='robot')fr=Math.floor(t*2)%2;
+  let fr=0;if(PD.fly){hop+=26+Math.sin(t*3+i)*4;fr=Math.floor(t*14)%2}else if(PD.swim){hop=(sc?hop:0)+12+Math.sin(t*2.2+i)*5}else if(PD.roll)fr=Math.floor(p.ph*1.2)%2;else if(PD.k==='robot')fr=Math.floor(t*2)%2;
   const idle=!hop&&!p.lose,sq=p.lose?.12:idle?Math.sin(t*4+i)*.05:(PETS[p.k].k==='slime'?Math.cos(p.ph*2)*.12:0);
   g.fillStyle='#0e132077';g.beginPath();g.ellipse(p.x,p.y,Math.max(6,13-hop*.2),4,0,0,7);g.fill();
-  drawPet(g,p.k,p.x,p.y-hop,46,p.flip,p.bl>0||p.lose,PD.fly||PD.roll?0:sq,fr);
+  drawPet(g,p.k,p.x,p.y-hop,PD.img?60:46,p.flip,p.bl>0||p.lose,PD.fly||PD.roll?0:PD.swim?Math.sin(t*5+i)*.06:sq,fr);
   if(sc){g.fillStyle='#ffd23f';g.font='bold 20px sans-serif';g.textAlign='center';g.fillText('!',p.x+(p.flip?-14:14),p.y-hop-46)}
   if(p.lose){g.fillStyle='#7cc4ff';g.fillRect(p.x+(p.flip?-9:7),p.y-20+((t*30)%12),3,5)}})}
 function draw(t){const G=M.G;g.save();g.imageSmoothingEnabled=false;g.fillStyle="#1a2236";g.fillRect(0,0,960,600);
