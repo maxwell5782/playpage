@@ -383,7 +383,7 @@ const COND={
  hp60:{n:'我的血少於 60%',i:'c_hp60',h:'受傷了'},
  ehp30:{n:'敵人血少於 30%',i:'c_ehp30',h:'快打倒了'},
  en40:{n:'能量有 40',i:'c_en40',h:'夠開護盾'},
- en60:{n:'能量有 60',i:'c_en60',h:'夠放超級砲'},
+ en60:{n:'能量有 60',i:'c_en60',h:'夠放必殺技'},
  enfull:{n:'能量滿了',i:'c_enfull',h:'100'},
  pack:{n:'場上有補給包',i:'c_pack',h:'撿到補 80 血'},
  eshield:{n:'敵人開著護盾',i:'c_eshield',h:'打他很難痛'},
@@ -403,7 +403,7 @@ const ACT={
  dashin:{n:'衝刺貼近',i:'a_dashin',h:'用 30 能量'},
  dashout:{n:'衝刺逃開',i:'a_dashout',h:'用 30 能量'},
  shield:{n:'開護盾',i:'a_shield',h:'用 40 能量，2 秒'},
- super:{n:'超級砲',i:'a_super',h:'用 60 能量，每種武器不一樣'},
+ super:{n:'必殺技',i:'a_super',h:'用 60 能量，每種武器不一樣'},
  center:{n:'搶佔補血圈',i:'a_center',h:'站在綠色光圈裡會慢慢補血'},
  head:{n:'守在橋頭',i:'head',h:'沒有橋就跳過'}};
 /* 選單分類（只影響顯示順序，不影響機器人代碼） */
@@ -459,7 +459,7 @@ const FOES=[
  {id:'c_bridge2',st:3,map:2,d:'搶橋上的補血圈，邊補血邊打',sp:{name:'補血圈守衛',skin:9,pet:2,body:'mid',wep:'laser',prog:[{c:['bullet'],a:'dodge'},{c:['hp60'],a:'center'},{c:['see'],a:'fire'},{c:['always'],a:'center'}]}},
  {id:'c_maze',st:3,map:3,d:'躲在牆後面，你一靠近就衝出來',sp:{name:'倉庫伏擊手',skin:2,body:'light',wep:'shot',prog:[{c:['near'],a:'chase'},{c:['see','en40'],a:'dashin'},{c:['always'],a:'cover'}]}},
  {id:'c_sand',st:2,map:4,d:'輕型在地毯上跑得快，一直跟你保持距離',sp:{name:'沙漠狙擊手',skin:7,pet:5,body:'light',wep:'laser',prog:[{c:['near','en40'],a:'dashout'},{c:['near'],a:'back'},{c:['see'],a:'fire'},{c:['always'],a:'roam'}]}},
- {id:'fox',st:5,d:'會撿補給、會放超級砲',sp:{name:'狐狸騎士',skin:6,pet:1,body:'mid',wep:'laser',prog:[{c:['hp30','pack'],a:'pack'},{c:['bullet'],a:'dodge'},{c:['en60','see'],a:'super'},{c:['near'],a:'back'},{c:['nosee'],a:'roam'},{c:['always'],a:'circle'}]}}];
+ {id:'fox',st:5,d:'會撿補給、會放必殺技',sp:{name:'狐狸騎士',skin:6,pet:1,body:'mid',wep:'laser',prog:[{c:['hp30','pack'],a:'pack'},{c:['bullet'],a:'dodge'},{c:['en60','see'],a:'super'},{c:['near'],a:'back'},{c:['nosee'],a:'roam'},{c:['always'],a:'circle'}]}}];
 /* 單人關卡：第 k 關（1~19）的對手就是第 k 號外觀，打贏就能用那個外觀。第 20 關是冠軍。
    每一關都用模擬挑過：上一關打贏的程式，大多打不贏下一關，要改程式。 */
 const LV=[
@@ -479,10 +479,10 @@ const LV=[
  {n:'尖刺雷射',map:3,d:'在倉庫裡到處找你，被打就開護盾',b:'mid',w:'laser',p:[[['hit'],'shield'],[['see'],'fire'],[['always'],'roam']]},
  {n:'橋頭砲台',map:1,d:'守在補血圈用火箭等你過橋，被打就開護盾',b:'heavy',w:'rocket',p:[[['hit'],'shield'],[['see'],'fire'],[['always'],'center']]},
  {n:'火焰快腿',map:3,d:'很會閃子彈，你一靠近就衝刺逃走',b:'light',w:'laser',p:[[['near','en40'],'dashout'],[['bullet'],'dodge'],[['always'],'roam']]},
- {n:'雪翼狙擊手',map:4,d:'站著不動遠遠打，被打就回你一發超級砲',b:'mid',w:'laser',p:[[['hit'],'super'],[['see'],'fire']]},
- {n:'雷達閃避王',map:0,d:'一被打就往旁邊閃，能量夠就放超級砲',b:'mid',w:'shot',p:[[['hit'],'dodge'],[['en60'],'super'],[['always'],'roam']]},
- {n:'警示重砲',map:4,d:'重型火箭加超級砲，大廳裡打很遠',b:'heavy',w:'rocket',p:[[['en60'],'super'],[['see'],'fire'],[['always'],'roam']]},
- {n:'冠軍・夜皇冠',map:2,d:'最後一關！離很遠會閃子彈、放超級砲，在雙橋等你',b:'mid',w:'laser',skin:10,tur:6,pet:8,p:[[['bullet','far'],'dodge'],[['en60'],'super'],[['always'],'roam']]}
+ {n:'雪翼狙擊手',map:4,d:'站著不動遠遠打，被打就回你一招必殺技',b:'mid',w:'laser',p:[[['hit'],'super'],[['see'],'fire']]},
+ {n:'雷達閃避王',map:0,d:'一被打就往旁邊閃，能量夠就放必殺技',b:'mid',w:'shot',p:[[['hit'],'dodge'],[['en60'],'super'],[['always'],'roam']]},
+ {n:'警示重砲',map:4,d:'重型火箭加必殺技，大廳裡打很遠',b:'heavy',w:'rocket',p:[[['en60'],'super'],[['see'],'fire'],[['always'],'roam']]},
+ {n:'冠軍・夜皇冠',map:2,d:'最後一關！離很遠會閃子彈、放必殺技，在雙橋等你',b:'mid',w:'laser',skin:10,tur:6,pet:8,p:[[['bullet','far'],'dodge'],[['en60'],'super'],[['always'],'roam']]}
 ].map((l,i)=>({...l,st:Math.ceil((i+1)/4),sp:{name:l.n,body:l.b,wep:l.w,skin:l.skin!==undefined?l.skin:i+1,tur:l.tur!==undefined?l.tur:i+1,pet:l.pet||0,prog:l.p.map(r=>({c:r[0],a:r[1]}))}}));
 const skinOpen=k=>k===0||k<=(S.lv|0)||(S.xs||[]).includes(k);
 const DEF_PROG=[{c:['see'],a:'fire'},{c:['always'],a:'roam'}];
@@ -572,7 +572,7 @@ function shoot(G,b,e,moving){const W=WEP[b.spec.wep],d0=dist(b,e)||1;let px=e.x,
   for(const o of n){const j=(G.rng()*2-1)*spr+o;let vx=tx-ty*j,vy=ty+tx*j;const l=Math.sqrt(vx*vx+vy*vy);vx/=l;vy/=l;
     G.bul.push({id:++G.bid,x:b.x+vx*(RR+4),y:b.y+vy*(RR+4),vx:vx*W.sp,vy:vy*W.sp,dmg:W.dmg,o:b.side,life:W.rg/W.sp*1.15,k:b.spec.wep,spl:W.spl||0})}
   G.fx.push({k:'muzzle',x:b.x+tx*(RR+6),y:b.y+ty*(RR+6),s:b.side,w:b.spec.wep})}
-/* 超級砲：每種武器不一樣（SUP 是名字和說明） */
+/* 必殺技：每種武器不一樣（SUP 是名字和說明） */
 const SUP={laser:{n:'貫穿光束',d:'一道光束瞬間打到底'},shot:{n:'散射風暴',d:'一次噴出 9 發'},rocket:{n:'巨型火箭',d:'爆炸範圍兩倍'},fist:{n:'飛撲震地',d:'跳向敵人再震地，把敵人震開'},mg:{n:'彈幕掃射',d:'1.2 秒連射一大串'}};
 function superFire(G,b,e,tx,ty){const w=b.spec.wep,sx=b.x+tx*(RR+6),sy=b.y+ty*(RR+6),er=BODY[e.spec.body].r;
   if(w==='laser'){let L=600;for(const r of OB)L=Math.min(L,segHitLen(sx,sy,tx,ty,r));L=Math.min(L,tx>0?(AW-sx)/tx:tx<0?-sx/tx:1e9,ty>0?(AH-sy)/ty:ty<0?-sy/ty:1e9);
@@ -643,7 +643,7 @@ function diagnose(G,me,prog){const b=G.bots[me],e=G.bots[1-me],T=b.st,E=e.st,t=M
   if(b.st.blk>60)add(`對手開護盾擋掉了你 ${sec(b.st.blk)} 點傷害。他開護盾的時候先躲一下，等護盾消失再打。`,{c:['eshield'],a:'dodge'},'top',`對手開護盾擋掉了你 ${sec(b.st.blk)} 點傷害。`,'對手開護盾的時候，一直打值得嗎？');
   if(T.pkMiss>2.5)add(`你快沒血的時候，場上明明有補給包卻沒去撿。`,{c:['hp30','pack'],a:'pack'},'top','你快沒血的時候，場上明明有補給包卻沒去撿。','快沒血的時候，場上有什麼可以幫你？');
   if(E.heal>80&&E.cen>6)add(`對手站在綠色補血圈補了 ${sec(E.heal)} 血。受傷的時候你也去搶補血圈。`,{c:['hp60'],a:'center'},'top',`對手站在綠色補血圈補了 ${sec(E.heal)} 血。`,'那個圈圈只有他能用嗎？');
-  if(T.enF>15&&!has('super')&&!has('shield'))add(`你的能量滿了 ${sec(T.enF)} 秒都沒用。能量夠就放超級砲！`,{c:['en60','see'],a:'super'},'top',`你的能量滿了 ${sec(T.enF)} 秒都沒用。`,'能量是拿來用的！');
+  if(T.enF>15&&!has('super')&&!has('shield'))add(`你的能量滿了 ${sec(T.enF)} 秒都沒用。能量夠就放必殺技！`,{c:['en60','see'],a:'super'},'top',`你的能量滿了 ${sec(T.enF)} 秒都沒用。`,'能量是拿來用的！');
   if(T.hRng+T.hMel>b.max*.5&&!has('shield')&&!out.length)add(`被打的時候可以開護盾，擋掉大部分傷害。`,{c:['hit','en40'],a:'shield'},'top',`你被打掉 ${sec(T.hRng+T.hMel)} 血。`,'被打的時候，有沒有辦法擋一下？');
   if(!out.length){let best=null,bc=0;for(const r of e.spec.prog){const k=r.c.join('+')+'>'+r.a,n=e.ru[k]||0;if(n>bc&&!P.some(q=>q.a===r.a&&q.c.join()===r.c.join())&&r.c[0]!=='always'){bc=n;best=r}}
     if(best)out.push({why:`對手最常用的規則是 ${ruleTxt(best)}，你也可以學起來。`,r:{c:best.c.slice(),a:best.a},pos:'top',rs:'對手有一條規則用得特別多，你卻沒辦法對付。',tip:'看看對手的程式，哪一條讓你最頭痛？'})}
@@ -688,34 +688,51 @@ function botThumb(cv,spec,col){const g=cv.getContext('2d');g.imageSmoothingEnabl
   g.fillStyle=col.m;g.fillRect(0,cv.height-Math.max(2,cv.height/24),cv.width,Math.max(2,cv.height/24))}
 
 /* 武器示範：在選武器的地方用動畫直接看射程、射擊間隔、一發傷害（真實時間，不是戰鬥模擬） */
-const WD={k:null,t:0,last:0,nx:0,bul:[],pop:[],fx:[],hit:0};
+const WD={k:null,t:0,last:0,nx:0,bul:[],pop:[],fx:[],hit:0,kb:0,jump:0,burst:0,bn:0};const WD_N=4.2,WD_C=7.4;/* 先普通開火 WD_N 秒，再放必殺技，WD_C 秒一輪 */
 function wdLoop(now){requestAnimationFrame(wdLoop);const cv=$('wdemo');if(!cv||!cv.offsetParent)return;
-  const dt=Math.min(.05,(now-(WD.last||now))/1000);WD.last=now;const sp=S.spec,k=sp.wep,W=WEP[k];
-  if(WD.k!==k){WD.k=k;WD.t=0;WD.nx=.4;WD.bul=[];WD.pop=[];WD.fx=[];WD.hit=0}
-  const g=cv.getContext('2d'),CW=cv.width,CH=cv.height,X0=46,KX=(CW-70)/560,GY=106,D=W.mel?44:Math.min(W.rg*.8,470),TX=X0+D*KX,TR=22;WD.t+=dt;
-  /* 開火 */WD.nx-=dt;let kick=0;
-  if(WD.nx<=0){WD.nx+=W.cd;
-    if(W.mel){WD.fx.push({k:'punch',t:.25});WD.pop.push({v:W.dmg,t:.9,x:TX,y:GY-30});WD.hit=.15}
-    else{const n=k==='shot'?3:1;for(let i=0;i<n;i++){const a=k==='shot'?(i-1)*.07:k==='mg'?(Math.random()*2-1)*.03:0;WD.bul.push({x:X0+22,y:GY,vx:Math.cos(a)*W.sp*KX,vy:Math.sin(a)*W.sp*KX,d:0,vo:WD.t})}}}
-  const ki=Math.max(0,W.cd-WD.nx);kick=ki<.08?(1-ki/.08)*5:0;
+  const dt=Math.min(.05,(now-(WD.last||now))/1000);WD.last=now;const sp=S.spec,k=sp.wep,W=WEP[k],SU=SUP[k];
+  if(WD.k!==k){WD.k=k;WD.t=0;WD.nx=.4;WD.bul=[];WD.pop=[];WD.fx=[];WD.hit=0;WD.kb=0;WD.jump=0;WD.burst=0}
+  const g=cv.getContext('2d'),CW=cv.width,CH=cv.height,X0=46,KX=(CW-70)/560,GY=106,D=W.mel?44:Math.min(W.rg*.8,470),TR=22,BY=CH-42;
+  const t0=WD.t;WD.t+=dt;if(WD.t>=WD_C){WD.t-=WD_C;WD.nx=.3}const sup=WD.t>=WD_N,TX=X0+(D+WD.kb)*KX;
+  const shoot=(o)=>WD.bul.push(Object.assign({x:X0+22,y:GY,d:0,vo:WD.t},o));
+  const pellet=(a,spd,o)=>shoot(Object.assign({vx:Math.cos(a)*spd*KX,vy:Math.sin(a)*spd*KX},o));
+  /* 普通開火 */let kick=0;
+  if(!sup){WD.nx-=dt;if(WD.nx<=0){WD.nx+=W.cd;
+    if(W.mel){WD.fx.push({k:'punch',t:.25});WD.pop.push({v:W.dmg,n:1,t:.9,x:TX,y:GY-32});WD.hit=.15}
+    else{const n=k==='shot'?3:1;for(let i=0;i<n;i++)pellet(k==='shot'?(i-1)*.07:k==='mg'?(Math.random()*2-1)*.03:0,W.sp,{max:W.rg*1.05,dmg:W.dmg,spl:W.spl||0,w:k})}}
+    const ki=Math.max(0,W.cd-WD.nx);kick=ki<.08?(1-ki/.08)*5:0}
+  /* 必殺技：剛進入的那一格放 */
+  if(sup&&t0<WD_N){WD.bn=1.1;WD.bul=[];WD.pop=[];
+    if(k==='laser'){WD.fx.push({k:'beam',t:.8});WD.pop.push({v:44,n:1,t:1.1,x:TX,y:GY-32,su:1});WD.hit=.3}
+    else if(k==='shot'){for(let i=0;i<9;i++)pellet(Math.atan(-.5+i/8),430,{max:430*.6,dmg:8,w:'shot',su:1})}
+    else if(k==='rocket')pellet(0,240,{max:240*2.4,dmg:46,spl:120,w:'rocket',big:1,su:1});
+    else if(k==='fist'){WD.jump=.35}
+    else if(k==='mg'){WD.burst=1.2;WD.bt=0}}
+  if(WD.jump>0){const j0=WD.jump;WD.jump-=dt;if(j0>.05&&WD.jump<=.05){WD.fx.push({k:'quake',t:.5});WD.pop.push({v:48,n:1,t:1.1,x:TX,y:GY-32,su:1});WD.hit=.3;WD.kb=70}}
+  if(WD.burst>0){WD.burst-=dt;WD.bt-=dt;if(WD.bt<=0){WD.bt+=1/15;pellet((Math.random()*2-1)*.05,950,{max:475,dmg:3,w:'mg',su:1,vo:'b'});kick=4}}
+  if(!sup)WD.kb=Math.max(0,WD.kb-60*dt);
   for(const u of WD.bul){u.x+=u.vx*dt;u.y+=u.vy*dt;u.d+=Math.hypot(u.vx,u.vy)*dt/KX;
-    if(!u.dead&&Math.abs(u.x-TX)<TR&&Math.abs(u.y-GY)<TR){u.dead=1;WD.hit=.12;{const q=WD.pop.find(p=>p.vo===u.vo);if(q)q.n++;else WD.pop.push({v:W.dmg,n:1,vo:u.vo,t:.9,x:TX+(Math.random()*2-1)*(k==='mg'?22:6),y:GY-32})}if(W.spl)WD.fx.push({k:'boom',x:TX,y:GY,t:.4})}
-    if(u.d>W.rg*1.05)u.dead=1}
-  WD.bul=WD.bul.filter(u=>!u.dead);for(const p of WD.pop){p.t-=dt;p.y-=30*dt}WD.pop=WD.pop.filter(p=>p.t>0);for(const f of WD.fx)f.t-=dt;WD.fx=WD.fx.filter(f=>f.t>0);WD.hit=Math.max(0,WD.hit-dt);
-  /* 畫 */g.clearRect(0,0,CW,CH);g.fillStyle='#0b1328';g.fillRect(0,0,CW,CH);
-  /* 距離帶：很近 / 不近不遠 / 很遠（跟條件一樣的顏色） */const BY=CH-42;
+    if(!u.dead&&Math.abs(u.x-TX)<TR&&Math.abs(u.y-GY)<TR){u.dead=1;WD.hit=.12;const q=WD.pop.find(p=>p.vo===u.vo&&p.v===u.dmg);if(q){q.n++;q.t=Math.max(q.t,.6)}else WD.pop.push({v:u.dmg,n:1,vo:u.vo,su:u.su,t:.9,x:TX+(Math.random()*2-1)*(k==='mg'&&!u.su?22:6),y:GY-32});if(u.spl)WD.fx.push({k:'boom',x:TX,y:GY,t:.45,r:u.spl})}
+    if(u.d>u.max)u.dead=1}
+  WD.bul=WD.bul.filter(u=>!u.dead);for(const p of WD.pop){p.t-=dt;p.y=Math.max(66,p.y-24*dt)}WD.pop=WD.pop.filter(p=>p.t>0);for(const f of WD.fx)f.t-=dt;WD.fx=WD.fx.filter(f=>f.t>0);WD.hit=Math.max(0,WD.hit-dt);WD.bn=Math.max(0,WD.bn-dt);
+  /* 畫 */g.clearRect(0,0,CW,CH);g.fillStyle=sup?'#1a1430':'#0b1328';g.fillRect(0,0,CW,CH);
   [[0,D_NEAR,'#c0305a'],[D_NEAR,D_FAR,'#d0b02a'],[D_FAR,560,'#2a5bd0']].forEach(([a,b,c])=>{g.fillStyle=c+'55';g.fillRect(X0+a*KX,BY,(b-a)*KX,10)});
   g.font='bold 21px sans-serif';g.textAlign='center';g.fillStyle='#ff8aa0';g.fillText('很近',X0+D_NEAR/2*KX,BY+34);g.fillStyle='#ffe27a';g.fillText('不近不遠',X0+(D_NEAR+D_FAR)/2*KX,BY+34);g.fillStyle='#8ab8ff';g.fillText('很遠',X0+(D_FAR+560)/2*KX,BY+34);
-  /* 射程區 */const RX=X0+W.rg*KX;g.fillStyle='#ffd23f14';g.fillRect(X0,46,RX-X0,BY-46);g.strokeStyle='#ffd23f';g.lineWidth=2;g.setLineDash([7,6]);g.beginPath();g.moveTo(RX,46);g.lineTo(RX,BY+10);g.stroke();g.setLineDash([]);
+  const RX=X0+W.rg*KX;g.fillStyle='#ffd23f14';g.fillRect(X0,46,RX-X0,BY-46);g.strokeStyle='#ffd23f';g.lineWidth=2;g.setLineDash([7,6]);g.beginPath();g.moveTo(RX,46);g.lineTo(RX,BY+10);g.stroke();g.setLineDash([]);
   g.fillStyle='#ffd23f';g.font='900 21px sans-serif';const rl=RX>CW-130;g.textAlign=rl?'right':'left';g.fillText('射程 '+W.rg,rl?RX-6:RX+6,BY-8);
   /* 標靶 */const sh=WD.hit>0?(Math.random()*4-2):0;g.save();g.translate(TX+sh,GY);[[TR,'#e8edf7'],[TR*.68,'#e04a5e'],[TR*.36,'#e8edf7'],[TR*.14,'#e04a5e']].forEach(([r,c])=>{g.fillStyle=c;g.beginPath();g.arc(0,0,r,0,7);g.fill()});if(WD.hit>0){g.fillStyle='rgba(255,255,255,.45)';g.beginPath();g.arc(0,0,TR+3,0,7);g.fill()}g.fillStyle='#6a7490';g.fillRect(-3,TR,6,14);g.restore();
-  /* 自己的坦克 */if(!drawTank(g,X0-(W.mel&&WD.fx.length?-14:0),GY,64,sp.skin||0,0,0,kick,sp.tur)){g.fillStyle=COL.me.m;g.beginPath();g.arc(X0,GY,16,0,7);g.fill()}
-  /* 子彈 */for(const u of WD.bul){const c=k==='rocket'?'#ff9a3c':k==='laser'?'#6ff0ff':'#ffe066';g.strokeStyle=c;g.fillStyle=c;g.lineWidth=k==='rocket'?6:k==='laser'?4:3;const L=k==='laser'?22:k==='mg'?10:k==='rocket'?12:6;const v=Math.hypot(u.vx,u.vy)||1;g.beginPath();g.moveTo(u.x-u.vx/v*L,u.y-u.vy/v*L);g.lineTo(u.x,u.y);g.stroke()}
-  for(const f of WD.fx){if(f.k==='boom'){const r=W.spl*KX*(1-f.t/.4*.5);g.fillStyle=`rgba(255,150,60,${f.t/.4*.6})`;g.beginPath();g.arc(f.x,f.y,r,0,7);g.fill()}
+  /* 自己的坦克（鐵拳必殺技會跳起來） */const jp=WD.jump>.05?Math.sin((.35-WD.jump)/.3*Math.PI):0,mx=X0+(W.mel&&WD.fx.some(f=>f.k==='punch')?14:0)+jp*10;
+  if(!drawTank(g,mx,GY-jp*30,64*(1+jp*.35),sp.skin||0,0,0,kick,sp.tur)){g.fillStyle=COL.me.m;g.beginPath();g.arc(mx,GY,16,0,7);g.fill()}
+  for(const u of WD.bul){const c=u.w==='rocket'?'#ff9a3c':u.w==='laser'?'#6ff0ff':u.su?'#ffb3ff':'#ffe066';g.strokeStyle=c;g.lineWidth=u.big?11:u.w==='rocket'?6:u.w==='laser'?4:3;const L=u.w==='laser'?22:u.w==='mg'?10:u.big?22:u.w==='rocket'?12:6,v=Math.hypot(u.vx,u.vy)||1;g.beginPath();g.moveTo(u.x-u.vx/v*L,u.y-u.vy/v*L);g.lineTo(u.x,u.y);g.stroke()}
+  for(const f of WD.fx){if(f.k==='boom'){const r=f.r*KX*(1-f.t/.45*.5);g.fillStyle=`rgba(255,150,60,${f.t/.45*.6})`;g.beginPath();g.arc(f.x,f.y,r,0,7);g.fill()}
+    else if(f.k==='beam'){const a=f.t/.8;g.strokeStyle=`rgba(111,240,255,${a})`;g.lineWidth=26*a+4;g.beginPath();g.moveTo(X0+24,GY);g.lineTo(CW,GY);g.stroke();g.strokeStyle=`rgba(255,255,255,${a})`;g.lineWidth=8*a+2;g.stroke()}
+    else if(f.k==='quake'){const a=f.t/.5,r=115*KX*(1-a*.7);g.strokeStyle=`rgba(255,200,90,${a})`;g.lineWidth=16*a+3;g.beginPath();g.arc(mx,GY,r,0,7);g.stroke();g.fillStyle=`rgba(255,200,90,${a*.25})`;g.fill()}
     else{g.fillStyle=`rgba(255,230,120,${f.t/.25})`;g.beginPath();g.arc(TX-TR,GY,14+(.25-f.t)*60,0,7);g.fill()}}
-  /* 傷害數字 */g.textAlign='center';for(const p of WD.pop){g.globalAlpha=Math.min(1,p.t*2);g.font='900 32px sans-serif';g.lineWidth=5;g.strokeStyle='#000';const tx='-'+p.v+(p.n>1?' ×'+p.n:'');g.strokeText(tx,p.x,p.y);g.fillStyle='#fff';g.fillText(tx,p.x,p.y)}g.globalAlpha=1;
-  /* 數字說明 */const dps=W.dmg*(k==='shot'?3:1)/W.cd;g.textAlign='left';g.font='900 27px sans-serif';g.fillStyle='#fff';g.fillText(W.n,12,33);const nw=g.measureText(W.n).width;
-  g.font='bold 22px sans-serif';g.fillStyle='#cfdaf2';g.fillText(`每 ${W.cd} 秒${k==='shot'?' 3 發':' 1 '+(W.mel?'拳':'發')}・一${W.mel?'拳':'發'} ${W.dmg}・每秒 ${Math.round(dps)}`,22+nw,32)}
+  g.textAlign='center';for(const p of WD.pop){g.globalAlpha=Math.min(1,p.t*2);g.font=`900 ${p.su?38:32}px sans-serif`;g.lineWidth=5;g.strokeStyle='#000';const tx='-'+p.v+(p.n>1?' ×'+p.n:'');g.strokeText(tx,p.x,p.y);g.fillStyle=p.su?'#ffd23f':'#fff';g.fillText(tx,p.x,p.y)}g.globalAlpha=1;
+  /* 上面一行：平常是數字，必殺技時換成招式名 */g.textAlign='left';
+  if(sup){g.font='900 27px sans-serif';g.fillStyle='#ffd23f';g.fillText('必殺技・'+SU.n,12,33);const nw=g.measureText('必殺技・'+SU.n).width;g.font='bold 20px sans-serif';g.fillStyle='#e6d6ff';g.fillText(SU.d,22+nw,32)}
+  else{const dps=W.dmg*(k==='shot'?3:1)/W.cd;g.font='900 27px sans-serif';g.fillStyle='#fff';g.fillText(W.n,12,33);const nw=g.measureText(W.n).width;
+    g.font='bold 22px sans-serif';g.fillStyle='#cfdaf2';g.fillText(`每 ${W.cd} 秒${k==='shot'?' 3 發':' 1 '+(W.mel?'拳':'發')}・一${W.mel?'拳':'發'} ${W.dmg}・每秒 ${Math.round(dps)}`,22+nw,32)}}
 requestAnimationFrame(wdLoop);
 /* ================= 車庫畫面 ================= */
 function renderGarage(){const sp=S.spec;$('bname').textContent=sp.name;$('skinName').textContent=sp.tur===sp.skin?SKINS[sp.skin||0]:'自己組的';$('petName').textContent=sp.pet?PETS[sp.pet].n:'沒有';
@@ -938,7 +955,7 @@ function drawRings(g,G){const b=G.bots[M.me>=0?M.me:0];if(!b||G.over)return;cons
   g.setLineDash([2,6]);g.strokeStyle=colOf(M.me>=0?M.me:0).m+'aa';g.beginPath();g.arc(b.x,b.y,W.mel?W.rg+R:W.rg,0,7);g.stroke();g.setLineDash([]);
   g.font='bold 13px sans-serif';g.textAlign='center';g.fillStyle='#ffffff70';const lab=(t,r)=>{const y=b.y-r;if(y>10)g.fillText(t,b.x,y);else g.fillText(t,b.x,b.y+r+4)};
   lab('很近',D_NEAR-8);lab('不近不遠',(D_NEAR+D_FAR)/2);lab('很遠',D_FAR+14);g.restore()}
-/* 放超級砲的特寫：畫面變暗、斜的橫幅滑進來，上面是戰車大圖和招式名 */
+/* 放必殺技的特寫：畫面變暗、斜的橫幅滑進來，上面是戰車大圖和招式名 */
 const CUT_T=.9;
 function drawCut(g,C,t){const p=1-C.t/CUT_T,b=M.G.bots[C.s],dir=C.s?-1:1,col=colOf(C.s);
   const ein=Math.min(1,p/.18),eout=p>.78?(p-.78)/.22:0,ease=x=>1-Math.pow(1-x,3),off=(1-ease(ein))*-AW*dir+ease(eout)*AW*dir;
