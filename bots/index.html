@@ -29,7 +29,12 @@ header .sndb{width:44px;height:40px;border-radius:10px;background:var(--pn);disp
 header .rec{margin-left:auto;display:flex;gap:10px;align-items:center;color:var(--mu);font-size:15px}
 .gmain{flex:1;display:flex;gap:14px;padding:14px 18px;min-height:0}
 .bot{width:330px;flex:none;background:var(--pn);border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:8px;overflow:auto}
-.bot canvas#prev{width:130px;height:130px;align-self:center;background:#11182a;border-radius:16px}
+.hero{display:flex;flex-direction:column;align-items:center;gap:6px}
+.avbig{width:170px;height:150px;border-radius:18px;background:#11182a;border:2px solid #3a5fa8;display:grid;place-items:center;padding:0;overflow:hidden;position:relative;box-shadow:0 0 12px #2a6fff44}
+#avBig{display:grid;place-items:center;width:100%;height:100%}.avbig .av{display:block;width:100%!important;height:100%!important;border-radius:0;box-shadow:none}.avbig small{position:absolute;bottom:4px;font-size:11px;color:#cfdaf2;background:#0009;padding:1px 8px;border-radius:8px}
+.avbig small{display:none}.avbig.has small{display:block}.avbig .noav{font-size:15px;color:var(--mu);display:grid;place-items:center;gap:4px}
+.pair{display:flex;gap:8px;width:100%}.tile{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;background:var(--pn2);border:1px solid #3a5fa8;border-radius:14px;padding:6px 4px;font-size:13px;color:var(--mu)}
+.tile canvas{width:76px;height:76px}.tile b{display:block;color:#fff;font-size:13px;text-align:center}
 .nm{display:flex;align-items:center;justify-content:center;gap:8px;font-size:20px;font-weight:900}
 .nm button{font-size:13px;font-weight:400;background:var(--pn2);padding:5px 10px;border-radius:10px}
 .looks{display:flex;gap:6px}.looks .opt{flex:1;white-space:nowrap}
@@ -41,6 +46,10 @@ header .rec{margin-left:auto;display:flex;gap:10px;align-items:center;color:var(
 .opt canvas{width:30px;height:30px;image-rendering:pixelated}
 .stats{font-size:13px;color:var(--mu);line-height:1.6;background:#171e33;border-radius:12px;padding:8px 10px}
 .stats b{color:var(--tx)}
+#coach{position:fixed;z-index:60;max-width:340px;background:linear-gradient(180deg,#1d2f5c,#14203f);border:2px solid #ffd23f;border-radius:16px;padding:12px 14px;color:#fff;font-size:16px;line-height:1.5;box-shadow:0 8px 30px #000a}
+#coach .cs{font-size:12px;color:#ffd23f;font-weight:900;margin-bottom:4px}#coach b{color:#ffd23f}#coach .row{margin-top:10px;gap:8px;justify-content:flex-end}#coach .big{padding:7px 14px;font-size:15px}
+#coachHi{position:fixed;z-index:59;pointer-events:none;border:3px solid #ffd23f;border-radius:14px;box-shadow:0 0 0 4000px #0007,0 0 18px #ffd23f;animation:chp 1s infinite alternate}
+@keyframes chp{from{border-color:#ffd23f}to{border-color:#fff6}}
 .av{display:inline-block;flex:none;background:#0b1328 url(avatars.jpg) no-repeat;background-size:500% 400%;border-radius:8px;vertical-align:middle;box-shadow:0 0 0 1px #3a5fa8}
 #wdemo{width:100%;height:auto;display:block;border-radius:12px;background:#0b1328;border:1px solid #2a4580;flex:none}
 .bot #wdemo{grid-column:1/-1}
@@ -190,12 +199,12 @@ header .rec{font-size:12px;gap:4px;order:5;width:100%;margin-left:0}
 header .sndb{margin-left:auto}
 .gmain{flex-direction:column;overflow:auto;padding:8px 10px;gap:10px}
 .bot{width:auto;flex:none;display:grid;grid-template-columns:96px 1fr;gap:6px 10px;padding:10px;overflow:visible}
-.bot canvas#prev{width:96px;height:96px;grid-row:span 2}
-.looks{align-self:end;flex-direction:column}
-.nm{justify-content:flex-start;font-size:17px;align-self:start}
+.hero{grid-column:1/-1}.avbig{width:130px;height:114px}.tile canvas{width:56px;height:56px}
+
+.nm{font-size:17px}
 .bot h3,.opts,.stats{grid-column:1/-1}
 .opts{gap:5px}.opt{font-size:13px;padding:4px 2px;flex-direction:row;justify-content:center;gap:4px}.opt canvas,.opt .ic{width:22px;height:22px}
-.stats{display:none}.bot h3{margin:0;font-size:12px}
+.bot h3{margin:0;font-size:12px}
 .prog{flex:none;padding:10px}
 .ph p{font-size:12.5px}
 #rules{overflow:visible}
@@ -254,11 +263,12 @@ footer{padding:8px 10px 12px;gap:8px;flex-wrap:wrap}
   <header><a class="home" href="../">← 遊戲屋</a><h1><canvas class="ic" data-i="gear"></canvas>齒輪擂台</h1><div class="rec" id="rec"></div><button class="sndb" id="sndG" aria-label="聲音"></button></header>
   <div class="gmain">
     <section class="bot">
-      <canvas id="prev" width="192" height="192"></canvas><div class="looks"><button id="skinBtn" class="opt" style="flex-direction:row;justify-content:center;gap:6px;padding:8px">換外觀<span id="skinName" style="color:var(--mu)"></span></button><button id="petBtn" class="opt" style="flex-direction:row;justify-content:center;gap:6px;padding:8px">寵物<span id="petName" style="color:var(--mu)"></span></button><button id="avBtn" class="opt" style="flex-direction:row;justify-content:center;gap:6px;padding:6px 8px">頭像<span id="avName" style="color:var(--mu);display:flex;align-items:center;gap:6px"></span></button></div>
-      <div class="nm"><span id="bname"></span><button id="rename">換名字</button></div>
-      <h3>車身</h3><div class="opts b3" id="bodies"></div>
+      <div class="hero"><button id="avBtn" class="avbig" aria-label="換頭像"><span id="avBig"></span><small>點這裡換頭像</small></button>
+        <div class="nm"><span id="bname"></span><button id="rename">換名字</button></div>
+        <div class="pair"><button id="skinBtn" class="tile"><canvas id="prev" width="192" height="192"></canvas><span>戰車<b id="skinName"></b></span></button><button id="petBtn" class="tile"><canvas id="petC" width="128" height="128"></canvas><span>寵物<b id="petName"></b></span></button></div></div>
+      <h3>車身</h3><div class="opts b3" id="bodies"></div><div class="stats" id="stats"></div>
       <h3>武器</h3><div class="opts" id="weps"></div>
-      <canvas id="wdemo" width="600" height="200" aria-label="武器示範"></canvas><div class="stats" id="stats"></div>
+      <canvas id="wdemo" width="600" height="200" aria-label="武器示範"></canvas>
     </section>
     <section class="prog">
       <div class="ph"><h2>機器人的程式</h2><p>每 0.2 秒從第 1 條往下看，第一條「成立」的就去做。點格子就能換，按住右邊把手可以拖拉換順序。</p></div>
@@ -749,8 +759,8 @@ function wdLoop(now){requestAnimationFrame(wdLoop);const cv=$('wdemo');if(!cv||!
     g.font='bold 22px sans-serif';g.fillStyle='#cfdaf2';g.fillText(`每 ${W.cd} 秒${k==='shot'?' 3 發':' 1 '+(W.mel?'拳':'發')}・一${W.mel?'拳':'發'} ${W.dmg}・每秒 ${Math.round(dps)}`,22+nw,32)}}
 requestAnimationFrame(wdLoop);
 /* ================= 車庫畫面 ================= */
-function renderGarage(){const sp=S.spec;$('bname').textContent=sp.name;$('skinName').textContent=sp.tur===sp.skin?SKINS[sp.skin||0]:'自己組的';$('petName').textContent=sp.pet?PETS[sp.pet].n:'沒有';$('avName').innerHTML=sp.av?avHTML(sp.av,30)+AVS[sp.av-1]:'沒有';
-  botThumb($('prev'),sp,COL.me);
+function renderGarage(){const sp=S.spec;$('bname').textContent=sp.name;$('skinName').textContent=sp.tur===sp.skin?SKINS[sp.skin||0]:'自己組的';$('petName').textContent=sp.pet?PETS[sp.pet].n:'沒有';$('avBig').innerHTML=sp.av?avHTML(sp.av,170):`<span class="noav">${ic('plus',36)}選一個頭像</span>`;$('avBtn').classList.toggle('has',!!sp.av);{const pc=$('petC'),g=pc.getContext('2d');g.clearRect(0,0,128,128);if(sp.pet){g.imageSmoothingEnabled=false;drawPet(g,sp.pet,64,118,110,false,false)}else{g.globalAlpha=.5;g.drawImage(iconImg('del'),40,40,48,48);g.globalAlpha=1}}
+  botThumb($('prev'),{...sp,pet:0},COL.me);
   $('bodies').innerHTML=Object.keys(BODY).map(k=>`<button class="opt${sp.body===k?' on':''}" data-body="${k}">${ic('b_'+k,30)}${BODY[k].n}</button>`).join('');
   $('weps').innerHTML=Object.keys(WEP).map(k=>`<button class="opt${sp.wep===k?' on':''}" data-wep="${k}">${ic('w_'+k,30)}${WEP[k].n}</button>`).join('');
   const B=BODY[sp.body],W=WEP[sp.wep],dps=(W.dmg*(sp.wep==='shot'?3:1)/W.cd);
@@ -829,7 +839,43 @@ function openPractice(sel){const n=LV.length;sel=sel===undefined?Math.min(S.lv|0
     if(b.dataset.lv!==undefined){if(lvOpen(+b.dataset.lv)){const sc=$('mbox').scrollTop;openPractice(+b.dataset.lv);$('mbox').scrollTop=sc}return}
     if(b.dataset.go!==undefined){closeModal();startLevel(+b.dataset.go);return}
     if(b.dataset.mp!==undefined){const sc=$('mbox').scrollTop;S.map=+b.dataset.mp;save();openPractice(sel);$('mbox').scrollTop=sc;return}if(b.dataset.f!==undefined){closeModal();const fi=+b.dataset.f,F=FOES[fi];startMatch({a:S.spec,b:F.sp,seed:(Math.random()*2**31)|0,me:0,mode:'practice',foe:fi,map:F.map!==undefined?F.map:S.map|0})}}}
-function startLevel(i){startMatch({a:S.spec,b:LV[i].sp,seed:(Math.random()*2**31)|0,me:0,mode:'level',lv:i,map:LV[i].map})}
+/* ===== 新手教學：前 3 關開打前，用箭頭一步一步教 =====
+   第 1 關：看懂程式怎麼讀；第 2 關：加「敵人很近 → 衝向敵人」；第 3 關：加「敵人很近 → 開護盾」放在最上面。
+   規則都用模擬挑過：預設程式打不贏第 2、3 關，加了這條就贏（第 2 關那條打不贏第 3 關）。 */
+const TUT=[
+ {steps:[{t:'#rules .rule:nth-child(1)',x:'這是你的機器人的程式。每 0.2 秒從<b>第 1 條</b>往下看，第一條「成立」的就去做。'},
+   {t:'#rules .rule:nth-child(1)',x:'第 1 條：如果<b>看得到敵人</b>，就<b>停下來瞄準</b>。看得到又打得到就會自動開火！'},
+   {t:'#rules .rule:nth-child(2)',x:'第 2 條：上面都不成立的時候（<b>永遠</b>），就<b>到處找敵人</b>。'}]},
+ {r:{c:['near'],a:'chase'},why:'衝衝小子貼近了就繞著你轉。加一條「敵人很近 → 衝向敵人」，貼著他打，放在最上面。',
+  steps:[{t:null,x:'衝衝小子會衝過來，貼近了就<b>繞著你轉</b>，你的子彈一直打不到。<br>這關要學：<b>敵人很近的時候，就衝向他！</b>'}]},
+ {r:{c:['near'],a:'shield'},why:'黃蜂拳手貼臉的拳頭很痛。加一條「敵人很近 → 開護盾」，放在最上面。',
+  steps:[{t:null,x:'黃蜂拳手會衝刺貼臉，<b>一拳很痛</b>。<br>這關要學：<b>敵人很近的時候，先開護盾</b>，擋掉大部分傷害！'}]}];
+const tutHas=r=>S.spec.prog.findIndex(q=>q.c[0]===r.c[0]&&!q.c[1]&&q.a===r.a);
+function tutSteps(k){const T=TUT[k],st=T.steps.slice();if(T.r){const r=T.r,cn=COND[r.c[0]].n,an=ACT[r.a].n;let base=0;
+  st.push({t:'#addRule',x:'按「<b>新增規則</b>」加一條。',pre:()=>{base=S.spec.prog.length},ok:()=>S.spec.prog.length>base||tutHas(r)>=0},
+   {t:()=>{const p=$('pop');if(!p.hidden)return p.querySelector(`button[data-v="${r.c[0]}"]`);const i=S.spec.prog.length-1;return document.querySelector(`#rules .rule:nth-child(${i+1}) [data-k="c0"]`)},x:`點「如果」後面的格子，選「<b>${cn}</b>」。`,ok:()=>tutHas(r)>=0||S.spec.prog.some(q=>q.c[0]===r.c[0])},
+   {t:()=>{const p=$('pop');if(!p.hidden)return p.querySelector(`button[data-v="${r.a}"]`);const i=S.spec.prog.findIndex(q=>q.c[0]===r.c[0]&&q.a!==r.a&&!q.c[1]);const j=i>=0?i:S.spec.prog.length-1;return document.querySelector(`#rules .rule:nth-child(${j+1}) [data-k="a"]`)},x:`再點「就」後面的格子，選「<b>${an}</b>」。`,ok:()=>tutHas(r)>=0},
+   {t:()=>{const i=tutHas(r);return document.querySelector(`#rules .rule:nth-child(${i+1}) .ggrip`)},x:'規則<b>從上往下看</b>，排在「永遠」下面的規則永遠輪不到！按住右邊的<b>把手</b>，把它拖到<b>最上面</b>。',ok:()=>tutHas(r)===0,help:'幫我搬上去',doHelp:()=>{const i=tutHas(r);if(i>0){const q=S.spec.prog.splice(i,1)[0];S.spec.prog.unshift(q)}}})}
+  st.push({t:null,x:'準備好了！按「<b>開打</b>」。',go:1});return st}
+let TU=null;
+function tutStart(k){if($('garage').hidden)leaveBattle();closeModal();closePick();TU={k,st:tutSteps(k),i:0};tutShow()}
+function tutEnd(){TU=null;const c=$('coach');if(c)c.remove();const h=$('coachHi');if(h)h.remove()}
+function tutShow(){if(!TU)return;const s0=TU.st[TU.i];if(s0.pre&&!s0.did){s0.pre();s0.did=1}
+  let c=$('coach');if(!c){c=document.createElement('div');c.id='coach';document.body.appendChild(c);const h=document.createElement('div');h.id='coachHi';document.body.appendChild(h)}
+  c.innerHTML=`<div class="cs">教學・第 ${TU.k+1} 關　${TU.i+1}/${TU.st.length}</div><div>${s0.x}</div><div class="row">${s0.go?'<button class="big y" data-c="go">開打</button>':s0.ok?(s0.help?`<button class="big s" data-c="help">${s0.help}</button>`:''):'<button class="big y" data-c="next">下一步</button>'}<button class="big s" data-c="skip">跳過教學</button></div>`;
+  c.onclick=ev=>{const b=ev.target.closest('button[data-c]');if(!b)return;const k=b.dataset.c;
+    if(k==='next'){TU.i++;tutShow()}else if(k==='help'){s0.doHelp();renderGarage();tutTick()}else if(k==='skip'){S.tut=S.tut||{};S.tut[TU.k]=1;save();tutEnd()}else if(k==='go'){S.tut=S.tut||{};S.tut[TU.k]=1;save();const L=TU.k;tutEnd();startLevel(L,1)}};
+  tutPlace()}
+function tutTarget(){const s0=TU.st[TU.i];const t=typeof s0.t==='function'?s0.t():s0.t?document.querySelector(s0.t):null;return t&&t.offsetParent?t:null}
+function tutPlace(){if(!TU)return;const c=$('coach'),h=$('coachHi');if(!c)return;const t=tutTarget();
+  if(t){const r=t.getBoundingClientRect();h.style.display='block';h.style.left=(r.left-6)+'px';h.style.top=(r.top-6)+'px';h.style.width=(r.width+12)+'px';h.style.height=(r.height+12)+'px';
+    const cw=c.offsetWidth,ch=c.offsetHeight;let y=r.bottom+14;if(y+ch>innerHeight-8)y=Math.max(8,r.top-ch-14);let x=Math.min(innerWidth-cw-8,Math.max(8,r.left+r.width/2-cw/2));
+    if(!$('pop').hidden){const pr=$('pop').getBoundingClientRect();if(y<pr.bottom&&y+ch>pr.top){x=pr.right+12+cw<innerWidth?pr.right+12:Math.max(8,pr.left-cw-12)}}
+    c.style.left=x+'px';c.style.top=y+'px'}
+  else{h.style.display='none';c.style.left=Math.max(8,(innerWidth-c.offsetWidth)/2)+'px';c.style.top=Math.max(8,innerHeight*.3)+'px'}}
+function tutTick(){if(!TU)return;if($('garage').hidden){tutEnd();return}const s0=TU.st[TU.i];if(s0.ok&&s0.ok()){TU.i++;tutShow();return}tutPlace()}
+setInterval(tutTick,250);addEventListener('resize',tutPlace);
+function startLevel(i,noTut){if(!noTut&&TUT[i]&&!(S.tut&&S.tut[i])&&(S.lv|0)<=i){tutStart(i);return}startMatch({a:S.spec,b:LV[i].sp,seed:(Math.random()*2**31)|0,me:0,mode:'level',lv:i,map:LV[i].map})}
 
 /* ================= 戰鬥畫面 ================= */
 let M=null,raf=0,speed=1;
@@ -1050,6 +1096,7 @@ function finish(){engineOff();jingle(M.G.over.w===M.me?1:M.G.over.w===-1?0:-1);c
   M.res={w,ko:G.over.ko,dealt:Math.round(mine.dealt),hits:mine.hits,tdealt:Math.round(their.dealt)};
   /* 連輸同一個對手幾場：3 場給原因＋隱晦建議，6 場才給規則 */{const k=lossKey();if(!S.ls||typeof S.ls!=='object')S.ls={};if(w===me)delete S.ls[k];else if(w===1-me)S.ls[k]=(S.ls[k]||0)+1;M.lstreak=S.ls[k]|0;save()}
   M.hints=w!==me?diagnose(G,me,S.spec.prog):[];M.hi=0;M.hdone=0;
+  /* 教學關（第 2、3 關）：輸一次就直接給這關要學的規則 */if(M.mode==='level'&&TUT[M.lv]&&TUT[M.lv].r&&w!==me){const T=TUT[M.lv];M.hints=[{why:T.why,r:{c:T.r.c.slice(),a:T.r.a},pos:'top'}];M.lstreak=Math.max(6,M.lstreak|0)}
   setTimeout(()=>{if(M)showRes()},700)}
 function showRes(){const r=M.res,me=M.me,w=r.w;$('res').hidden=false;$('quit').hidden=false;$('resT').textContent=w===-1?'平手！':w===me?'你贏了！':'輸了…';$('resT').style.color=w===me?'var(--y)':w===-1?'var(--tx)':'var(--r)';
   $('resP').innerHTML=`${r.ko?(w===me?'把對手打倒了':w===-1?'同時倒下':'被打倒了'):'時間到，比剩下的血'}<br>你造成 <b>${r.dealt}</b> 傷害，打中 ${r.hits} 次　對手造成 <b>${r.tdealt}</b>`+(M.saved?'<br><span style="font-size:13px">你在對戰中換的順序已經存回車庫了。</span>':'')+(M.newTrophy?`<br>${ic('trophy',20)} 拿到 ${esc(M.mode==='friend'||M.mode==='ghost'?M.b.name:FOES[M.foe].sp.name)} 的獎盃！`:'')+(M.unl?`<div class="unl"><canvas id="unlC" width="72" height="72"></canvas><div>${M.unl>0?`解鎖新外觀：<b>${SKINS[M.unl]}</b><br><span style="font-size:13px">到車庫按「換外觀」就能用</span>`:'<b>你打贏全部關卡，拿到冠軍！</b>'}</div></div>`:'')+hintHTML();
