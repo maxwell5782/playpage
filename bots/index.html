@@ -758,7 +758,7 @@ function okOrd(o,n){return Array.isArray(o)&&o.length===n&&o.every(k=>Number.isI
 const LAG=12;
 function commitOrd(o){const s=M.me;if(okOrd(o,M.P0[s].length)&&o.join()!==M.ord[s].join()&&!M.G.over){const t=M.G.tick+(M.mode==='online'?LAG:1);if(M.mode==='online')sigPub({ty:'ord',to:NET.oppPid,t,o});addInp(s,o,t)}else renderRules(s)}
 function netGame(m){if(!M||M.mode!=='online')return;const s=1-M.me;
-  if(m.ty==='tk'&&Number.isInteger(m.t)){M.oppT=Math.max(M.oppT,m.t);M.lastOpp=Date.now()}
+  if(m.ty==='tk'&&Number.isInteger(m.t)){if(m.t>=M.oppT){M.oppT=m.t;M.tkT=Date.now();M.oppCut=!!m.c}M.lastOpp=Date.now()}
   if(m.ty==='ord'&&Number.isInteger(m.t)&&okOrd(m.o,M.P0[s].length)){M.lastOpp=Date.now();addInp(s,m.o,m.t)}}
 /* 車庫拖拉換順序 */
 let GD=null;
@@ -781,8 +781,8 @@ function fitCanvas(){const w=$('cvw').clientWidth,h=$('cvw').clientHeight;const 
 addEventListener('resize',()=>{if(M)fitCanvas()});
 function loop(now){raf=requestAnimationFrame(loop);if(!M)return;let dt=Math.min(.1,(now-M.last)/1000);M.last=now;const G=M.G;
   const on=M.mode==='online';
-  if(on&&!M.rp&&now-M.tkAt>250&&NET.oppPid){M.tkAt=now;sigPub({ty:'tk',to:NET.oppPid,t:M.G.tick})}
-  if(!M.G.over&&!(M.rp&&M.rp.pause)){const hold=on&&!M.rp&&Date.now()-M.lastOpp<5000&&M.G.tick-M.oppT>45;if(M.cut){M.cut.t-=dt;if(M.cut.t<=0){const q=M.cut.q;M.cut=null;M.G.fx.push(...q);eatFx(M.G)}}if(hold)M.acc=0;else M.acc+=dt*speed*(M.cut?.1:1);while(M.acc>=DT&&!M.G.over){applyInp(M.G);step(M.G);M.acc-=DT;eatFx(M.G)}}
+  if(on&&!M.rp&&now-M.tkAt>150&&NET.oppPid){M.tkAt=now;sigPub({ty:'tk',to:NET.oppPid,t:M.G.tick,c:M.cut?1:0})}
+  if(!M.G.over&&!(M.rp&&M.rp.pause)){/* 連線同步：估計對手現在跑到第幾格，超前太多就等一下，落後就加速追上 */let rate=1;if(on&&!M.rp&&M.tkT&&Date.now()-M.tkT<5000){const oT=M.oppT+Math.min(1.5,(Date.now()-M.tkT)/1000)*30*speed*(M.oppCut?.1:1),df=M.G.tick-oT;if(df>8)rate=0;else if(df<-8)rate=Math.min(3,1+(-df)/30)}const hold=rate===0;if(M.cut){M.cut.t-=dt;if(M.cut.t<=0){const q=M.cut.q;M.cut=null;M.G.fx.push(...q);eatFx(M.G)}}if(hold)M.acc=0;else M.acc+=dt*speed*rate*(M.cut?.1:1);while(M.acc>=DT&&!M.G.over){applyInp(M.G);step(M.G);M.acc-=DT;eatFx(M.G)}}
   if(M.G.over&&!M.fin){M.overAt=M.overAt||now;if(!on||M.oppT>=M.G.tick||now-M.overAt>2500){M.fin=true;finish()}}
   if(M.rp){if(M.G.over&&!M.rp.end){M.rp.end=1;setTimeout(()=>{if(M&&M.rp&&M.rp.end)showRes()},900)}drawTL()}
   engineUpd();updParts(dt*(M.cut?.2:1));updPets(dt*(M.cut?.2:1));draw(now/1000);hud()}
