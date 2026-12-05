@@ -341,7 +341,7 @@ const ic=(n,s)=>`<img class="ic" src="${icURL(n)}" style="image-rendering:pixela
 function paintIcons(root){root.querySelectorAll('canvas.ic[data-i]').forEach(c=>{const n=iconCanvas(c.dataset.i);c.width=c.height=12;c.getContext('2d').drawImage(n,0,0)})}
 
 /* ================= 規則（條件 + 動作） ================= */
-const BODY={light:{n:'輕型',hp:300,sp:165,r:14,d:'跑很快、目標小，在沙地也跑得動'},mid:{n:'中型',hp:330,sp:118,r:18,d:'什麼都平均'},heavy:{n:'重型',hp:360,sp:82,r:21,d:'很耐打，走很慢，會陷進沙裡'}};
+const BODY={light:{n:'輕型',hp:300,sp:165,r:14,d:'跑很快、目標小，在地毯上也跑得動'},mid:{n:'中型',hp:330,sp:118,r:18,d:'什麼都平均'},heavy:{n:'重型',hp:360,sp:82,r:21,d:'很耐打，走很慢，會陷進厚地毯'}};
 const WEP={laser:{n:'雷射槍',dmg:7,cd:.3,sp:460,rg:400,d:'連射快、打得遠'},shot:{n:'散彈砲',dmg:7.5,cd:.85,sp:400,rg:210,d:'一次 3 發，近距離很痛'},rocket:{n:'火箭',dmg:24,cd:1.25,sp:270,rg:520,spl:60,d:'飛得慢但會爆炸'},fist:{n:'鐵拳',dmg:17,cd:.5,rg:48,mel:1,d:'要貼身，一拳很重'},mg:{n:'機槍',dmg:2.6,cd:.1,sp:950,rg:330,lead:1,mv:.04,d:'子彈超快、敵人在跑也打得到，但一發很不痛'}};
 const COND={
  always:{n:'永遠',i:'always',h:'一定成立'},
@@ -400,7 +400,7 @@ function cleanSpec(s){s=s||{};const o={name:String(s.name||'機器人').slice(0,
   if(!/^[一-鿿0-9A-Za-z ]+$/.test(o.name))o.name='機器人';return o}
 
 /* ================= 寵物：純外觀，不進對戰計算，只在畫面上跟著戰車 ================= */
-const PETS=[{n:'沒有寵物'},{n:'小橘貓',k:'cat',d:'喜歡在戰車旁邊打滾'},{n:'柴柴',k:'dog',d:'戰車跑到哪就追到哪'},{n:'小黃雞',k:'chick',d:'跑起來一跳一跳'},{n:'白兔兔',k:'bunny',d:'被嚇到會跳很高'},{n:'果凍史萊姆',k:'slime',d:'走路會 Q 彈'},{n:'小無人機',k:'drone',d:'飛在戰車旁邊，螺旋槳轉不停',fly:1},{n:'迷你戰車',k:'minitank',d:'跟著大戰車一起開',roll:1},{n:'小機器人',k:'robot',d:'天線會一閃一閃'},{n:'小墨魚',k:'cuttle',img:'pet_cuttle.png',d:'在戰車旁邊游來游去',swim:1,faceL:1},{n:'水藍史萊姆',k:'blob',img:'pet_blob.png',d:'軟軟的，走路會 Q 彈'},{n:'藍色無人機',k:'drone_b',img:'pet_drone_b.png',d:'飛在戰車旁邊幫忙看',fly:1,faceL:1},{n:'紫色無人機',k:'drone_p',img:'pet_drone_p.png',d:'飛在戰車旁邊幫忙看',fly:1,faceL:1},{n:'小蝙蝠',k:'bat',img:'pet_bat.png',d:'拍著翅膀跟著飛',fly:1}];
+const PETS=[{n:'沒有寵物'},{n:'小橘貓',k:'cat',d:'喜歡在戰車旁邊打滾'},{n:'柴柴',k:'dog',d:'戰車跑到哪就追到哪'},{n:'小黃雞',k:'chick',d:'跑起來一跳一跳'},{n:'白兔兔',k:'bunny',d:'被嚇到會跳很高'},{n:'果凍史萊姆',k:'slime',d:'走路會 Q 彈'},{n:'小無人機',k:'drone',d:'飛在戰車旁邊，螺旋槳轉不停',fly:1},{n:'迷你戰車',k:'minitank',d:'跟著大戰車一起開',roll:1},{n:'小機器人',k:'robot',d:'天線會一閃一閃'},{n:'小墨魚',k:'cuttle',img:'pet_cuttle.png',d:'在戰車旁邊游來游去',swim:1,faceL:1},{n:'水藍史萊姆',k:'blob',img:'pet_blob.png',d:'軟軟的，走路會 Q 彈'},{n:'藍色無人機',k:'drone_b',img:'pet_drone_b.png',d:'飛在戰車旁邊幫忙看',fly:1,faceL:1},{n:'紫色無人機',k:'drone_p',img:'pet_drone_p.png',d:'飛在戰車旁邊幫忙看',fly:1,faceL:1},{n:'小蝙蝠',k:'bat',img:'pet_bat.png',d:'拍著翅膀跟著飛',fly:1},{n:'小鱷魚',k:'croc',img:'pet_croc.png',d:'圓滾滾的，跟在戰車後面爬',faceL:1},{n:'寶箱怪',k:'mimic',img:'pet_mimic.png',d:'假裝是寶箱，一跳一跳地跟著走'}];
 const PET_IMG={};PETS.forEach(p=>{if(p.img){const im=new Image();im.src=p.img;im.onload=()=>{if(!$('garage').hidden)renderGarage()};PET_IMG[p.k]=im}});
 const PET_SPR={cat:["................", "..k.........k...", ".kok.......kok..", ".kopkkkkkkkpok..", ".kooooooooooook.", ".koeoooooooeook.", ".koeoooooooeook.", ".kppoookooooppk.", "..kooowwwwooook.", "...kkowwwwokkk..", "...kowwwwwwok...", "..kowwwwwwwwokk.", "..koowwwwwwookok", "..koowwwwwwook.k", "...kwkkkkkkwk...", "................"],
  dog:["................", "..kk........kk..", ".knnk......knnk.", ".knnkkkkkkkknnk.", ".knnoooooooonnk.", "..kooeooooeook..", "..kooeooooeook..", "..koowwwwwwook..", "..kowwwkkwwwok..", "...kwwwkkwwwk...", "....kwwppwwk....", "...kkokkkkokk...", "..kooowwwwoookk.", "..kooowwwwooook.", "...kwk....kwk...", "................"],
@@ -428,7 +428,7 @@ const FOES=[
  {id:'c_bridge',st:2,map:1,d:'守在補血圈，等你走上慢慢的橋就用火箭轟',sp:{name:'橋頭火箭兵',skin:11,body:'heavy',wep:'rocket',prog:[{c:['hit','en40'],a:'shield'},{c:['see'],a:'fire'},{c:['near'],a:'back'},{c:['always'],a:'center'}]}},
  {id:'c_bridge2',st:3,map:2,d:'搶橋上的補血圈，邊補血邊打',sp:{name:'補血圈守衛',skin:9,pet:2,body:'mid',wep:'laser',prog:[{c:['bullet'],a:'dodge'},{c:['hp60'],a:'center'},{c:['see'],a:'fire'},{c:['always'],a:'center'}]}},
  {id:'c_maze',st:3,map:3,d:'躲在牆後面，你一靠近就衝出來',sp:{name:'倉庫伏擊手',skin:2,body:'light',wep:'shot',prog:[{c:['near'],a:'chase'},{c:['see','en40'],a:'dashin'},{c:['always'],a:'cover'}]}},
- {id:'c_sand',st:2,map:4,d:'輕型在沙地跑得快，一直跟你保持距離',sp:{name:'沙漠狙擊手',skin:7,pet:5,body:'light',wep:'laser',prog:[{c:['near','en40'],a:'dashout'},{c:['near'],a:'back'},{c:['see'],a:'fire'},{c:['always'],a:'roam'}]}},
+ {id:'c_sand',st:2,map:4,d:'輕型在地毯上跑得快，一直跟你保持距離',sp:{name:'沙漠狙擊手',skin:7,pet:5,body:'light',wep:'laser',prog:[{c:['near','en40'],a:'dashout'},{c:['near'],a:'back'},{c:['see'],a:'fire'},{c:['always'],a:'roam'}]}},
  {id:'fox',st:5,d:'會撿補給、會放超級砲',sp:{name:'狐狸騎士',skin:6,pet:1,body:'mid',wep:'laser',prog:[{c:['hp30','pack'],a:'pack'},{c:['bullet'],a:'dodge'},{c:['en60','see'],a:'super'},{c:['near'],a:'back'},{c:['nosee'],a:'roam'},{c:['always'],a:'circle'}]}}];
 /* 單人關卡：第 k 關（1~19）的對手就是第 k 號外觀，打贏就能用那個外觀。第 20 關是冠軍。
    每一關都用模擬挑過：上一關打贏的程式，大多打不贏下一關，要改程式。 */
@@ -438,7 +438,7 @@ const LV=[
  {n:'黃蜂拳手',map:2,d:'輕型鐵拳，能量夠就衝刺貼臉，還會閃子彈',b:'light',w:'fist',p:[[['see','en40'],'dashin'],[['bullet'],'dodge'],[['always'],'chase']]},
  {n:'水晶砲台',map:3,d:'一看到你就衝刺逃開再打，平常守在補血圈',b:'heavy',w:'laser',p:[[['see'],'dashout'],[['see'],'fire'],[['pack'],'back'],[['always'],'center']]},
  {n:'銀盾守橋兵',map:1,d:'被打就開護盾，你離很遠時他躲起來，靠近就衝過來',b:'heavy',w:'shot',p:[[['hit'],'shield'],[['far'],'cover'],[['always'],'chase']]},
- {n:'夜行火箭',map:4,d:'在沙地遠遠用火箭轟你，看不到就躲起來',b:'heavy',w:'rocket',p:[[['see'],'fire'],[['always'],'cover']]},
+ {n:'夜行火箭',map:4,d:'在大廳遠遠用火箭轟你，看不到就躲起來',b:'heavy',w:'rocket',p:[[['see'],'fire'],[['always'],'cover']]},
  {n:'沙漠堡壘',map:0,d:'火箭兵佔住補血圈，邊補血邊轟',b:'heavy',w:'rocket',p:[[['see'],'fire'],[['always'],'center']]},
  {n:'光環衝鋒手',map:4,d:'被打就開護盾，能量夠就衝刺貼過來',b:'mid',w:'shot',p:[[['hit'],'shield'],[['en40'],'dashin'],[['see'],'fire'],[['always'],'center']]},
  {n:'獠牙雷射',map:1,d:'雷射隔著河打你，快沒血就去補血圈',b:'heavy',w:'laser',p:[[['hp30'],'center'],[['see'],'fire'],[['always'],'chase']]},
@@ -451,7 +451,7 @@ const LV=[
  {n:'火焰快腿',map:3,d:'很會閃子彈，你一靠近就衝刺逃走',b:'light',w:'laser',p:[[['near','en40'],'dashout'],[['bullet'],'dodge'],[['always'],'roam']]},
  {n:'雪翼狙擊手',map:4,d:'站著不動遠遠打，被打就回你一發超級砲',b:'mid',w:'laser',p:[[['hit'],'super'],[['see'],'fire']]},
  {n:'雷達閃避王',map:0,d:'一被打就往旁邊閃，能量夠就放超級砲',b:'mid',w:'shot',p:[[['hit'],'dodge'],[['en60'],'super'],[['always'],'roam']]},
- {n:'警示重砲',map:4,d:'重型火箭加超級砲，沙地上打很遠',b:'heavy',w:'rocket',p:[[['en60'],'super'],[['see'],'fire'],[['always'],'roam']]},
+ {n:'警示重砲',map:4,d:'重型火箭加超級砲，大廳裡打很遠',b:'heavy',w:'rocket',p:[[['en60'],'super'],[['see'],'fire'],[['always'],'roam']]},
  {n:'冠軍・夜皇冠',map:2,d:'最後一關！離很遠會閃子彈、放超級砲，在雙橋等你',b:'mid',w:'laser',skin:10,tur:6,pet:8,p:[[['bullet','far'],'dodge'],[['en60'],'super'],[['always'],'roam']]}
 ].map((l,i)=>({...l,st:Math.ceil((i+1)/4),sp:{name:l.n,body:l.b,wep:l.w,skin:l.skin!==undefined?l.skin:i+1,tur:l.tur!==undefined?l.tur:i+1,pet:l.pet||0,prog:l.p.map(r=>({c:r[0],a:r[1]}))}}));
 const skinOpen=k=>k===0||k<=(S.lv|0)||(S.xs||[]).includes(k);
@@ -465,7 +465,7 @@ const MAPS=[
  {n:'獨木橋',d:'中間一條岩漿河，只有一座木橋，走在橋上很慢。子彈飛得過河，鐵拳和散彈一定要過橋，小心被打。',bg:'arena_lava.jpg',ob:[{x:163,y:66,w:64,h:75},{x:163,y:322,w:64,h:76},{x:573,y:66,w:64,h:75},{x:573,y:322,w:64,h:76}],wa:[{x:279,y:0,w:242,h:183},{x:279,y:288,w:242,h:212}],br:[{x:279,y:183,w:242,h:105}],hd:[{x:252,y:236,s:0},{x:548,y:236,s:1}],cen:[{x:400,y:236}]},
  {n:'雙橋',d:'森林裡的小河，中間有長滿青苔的石頭島擋住視線，上下各一座慢慢的木橋，橋中間有補血圈。可以繞另一座偷襲。',bg:'arena_forest.jpg',ob:[{x:369,y:124,w:61,h:228}],wa:[{x:331,y:0,w:136,h:9},{x:331,y:85,w:136,h:299},{x:331,y:465,w:136,h:35}],br:[{x:331,y:9,w:136,h:76},{x:331,y:384,w:136,h:81}],hd:[{x:292,y:47,s:0},{x:292,y:424,s:0},{x:508,y:47,s:1},{x:508,y:424,s:1}],cen:[{x:399,y:47},{x:399,y:424}]},
  {n:'迷宮倉庫',d:'沙漠裡的石柱迷宮，好多牆，常常看不到敵人，要繞路。',bg:'arena_desert.jpg',ob:[{x:124,y:0,w:47,h:168},{x:124,y:316,w:47,h:184},{x:628,y:0,w:46,h:168},{x:628,y:316,w:46,h:184},{x:250,y:74,w:300,h:45},{x:250,y:365,w:300,h:46},{x:373,y:172,w:45,h:142},{x:250,y:172,w:44,h:48},{x:490,y:262,w:45,h:51}],wa:[],br:[],hd:[],cen:[{x:330,y:280},{x:465,y:225}]},
- {n:'空曠沙地',d:'幾乎沒地方躲，中間是軟沙：重型會陷住、輕型跑得動。打得遠的武器有優勢。',ob:[{x:385,y:90,w:30,h:30},{x:385,y:380,w:30,h:30}],wa:[],sd:[{x:180,y:0,w:440,h:500}],br:[],hd:[],cen:[{x:400,y:250}]}];
+ {n:'城堡大廳',d:'幾乎沒地方躲，中間是厚厚的紅地毯：重型會陷住、輕型跑得動。打得遠的武器有優勢。',bg:'arena_castle.jpg',ob:[{x:385,y:90,w:30,h:30},{x:385,y:380,w:30,h:30}],wa:[],sd:[{x:180,y:0,w:440,h:500}],br:[],hd:[],cen:[{x:400,y:250}]}];
 let MP=MAPS[0],OB=MP.ob,WA=MP.wa;
 function mkRng(seed){let a=seed>>>0;return()=>{a=(a+0x6D2B79F5)|0;let t=Math.imul(a^a>>>15,1|a);t=(t+Math.imul(t^t>>>7,61|t))^t;return((t^t>>>14)>>>0)/4294967296}}
 function segRect(ax,ay,bx,by,r,pad){const x0=r.x-pad,x1=r.x+r.w+pad,y0=r.y-pad,y1=r.y+r.h+pad,dx=bx-ax,dy=by-ay;let t0=0,t1=1;
@@ -606,7 +606,7 @@ function diagnose(G,me,prog){const b=G.bots[me],e=G.bots[1-me],T=b.st,E=e.st,t=M
   if(W.mel&&T.hRng>b.max*.5&&!has('dashin'))add(`你還沒走到對手旁邊就被打掉 ${sec(T.hRng)} 血。離很遠又有能量時，用衝刺一下子貼過去。`,{c:['far','en40'],a:'dashin'},'top',`你還沒走到對手旁邊就被打掉 ${sec(T.hRng)} 血。`,'有沒有比用走的更快靠近的方法？');
   if(W.mel&&MP.br.length&&T.hRng>b.max*.6)out.push({why:'這張地圖有河，鐵拳一定要走慢慢的橋，還沒打到就被打很多。這張地圖換成打得遠的「雷射槍」試試看。',wep:'laser',rs:'這張地圖有河，你走在慢慢的橋上，還沒打到就被打很多。',tip:'這張地圖也許不適合貼身的武器。'});
   if(MP.br.length&&T.hBr>b.max*.2)add(`你在橋上走很慢，被打掉 ${sec(T.hBr)} 血。被打的時候先衝刺，快點過橋。`,{c:['hit','en40'],a:'dashin'},'top',`你在橋上走很慢，被打掉 ${sec(T.hBr)} 血。`,'在橋上被打的時候，有什麼辦法快點離開？');
-  if(e.spec.body!=='light'&&b.spec.body==='heavy'&&T.sand>t*.3&&T.hRng>b.max*.4)out.push({why:'重型在軟沙裡跑不動，一直被遠遠地打。這張地圖換成「輕型」車身試試看。',body:'light',rs:'你在軟沙裡跑不動，一直被遠遠地打。',tip:'想想看：哪種車身在沙裡跑得動？'});
+  if(e.spec.body!=='light'&&b.spec.body==='heavy'&&T.sand>t*.3&&T.hRng>b.max*.4)out.push({why:'重型在厚地毯上跑不動，一直被遠遠地打。這張地圖換成「輕型」車身試試看。',body:'light',rs:'你在厚地毯上跑不動，一直被遠遠地打。',tip:'想想看：哪種車身在地毯上跑得動？'});
   if(!EW.mel&&T.hStill>b.max*.35&&has('dodge','bullet')&&!W.mel)add(`你站著打的時候被瞄得很準，被打掉 ${sec(T.hStill)} 血。看得到敵人時改成邊繞圈邊打。`,{c:['see'],a:'circle'},'fire',`你站著打的時候被瞄得很準，被打掉 ${sec(T.hStill)} 血。`,'一直動來動去，對手就比較難瞄準。');
   if(!EW.mel&&T.hStill>b.max*.35)add(`你站著不動的時候被打掉 ${sec(T.hStill)} 血。看到子彈飛過來就先閃開。`,{c:['bullet'],a:'dodge'},'top',`你站著不動的時候被打掉 ${sec(T.hStill)} 血。`,'子彈飛過來的時候，你的機器人有反應嗎？');
   if(!W.mel&&(EW.mel||e.spec.wep==='shot')&&T.hMel+T.hRng>b.max*.5&&T.near>t*.25)add(`對手的${EW.n}要靠近才厲害，你卻讓他貼得很近。敵人很近的時候就往後退。`,{c:['near'],a:'back'},'top',`對手的${EW.n}要靠近才厲害，你卻讓他貼得很近。`,'想想看：怎麼不讓他靠近？');
@@ -807,7 +807,7 @@ function eatFx(G){for(const f of G.fx.splice(0)){if(M.cut&&(f.k==='beam'||f.k===
 function updParts(dt){M.rk=M.rk.map(v=>v>0?Math.max(0,v-dt*7):Math.min(0,v+dt*7));const P=M.parts;for(let i=P.length-1;i>=0;i--){const p=P[i];p.t-=dt;if(p.t<=0){P.splice(i,1);continue}if(p.vx!==undefined){p.x+=(p.vx||0)*dt;p.y+=(p.vy||0)*dt}}if(M.shake>0)M.shake-=dt}
 /* 畫地圖：地板、水、橋、牆、中央據點（arena 座標） */
 function drawField(g,mp,t){const BG=mapBg(mp);
-  if(BG){g.save();g.imageSmoothingEnabled=true;g.drawImage(BG,FRX,FRY,FRW,FRH);g.restore();for(const c of mp.cen){g.strokeStyle='#ffd23f88';g.lineWidth=3;g.beginPath();g.arc(c.x,c.y,CEN_R,0,6.283);g.stroke();g.fillStyle='#4cd46a99';g.fillRect(c.x-3,c.y-9,6,18);g.fillRect(c.x-9,c.y-3,18,6)}return}
+  if(BG){g.save();g.imageSmoothingEnabled=true;g.drawImage(BG,FRX,FRY,FRW,FRH);g.restore();for(const c of mp.cen)drawHeal(g,c,t);return}
   if(ARENA_FL.complete&&ARENA_FL.naturalWidth){g.save();g.beginPath();g.rect(0,0,AW,AH);g.clip();g.imageSmoothingEnabled=true;for(let y=0;y<AH;y+=FLT)for(let x=0;x<AW;x+=FLT)g.drawImage(ARENA_FL,x,y,FLT+.5,FLT+.5);
     /* 牆上燈照在地上的光 */const glow=(x,y,r)=>{const q=g.createRadialGradient(x,y,0,x,y,r);q.addColorStop(0,'#ffb04a2c');q.addColorStop(1,'#ffb04a00');g.fillStyle=q;g.fillRect(x-r,y-r,r*2,r*2)};
     for(const x of LIGHT_X){glow(x,0,70);glow(x,AH,70)}for(const y of LIGHT_Y){glow(0,y,60);glow(AW,y,60)}
@@ -821,7 +821,7 @@ function drawField(g,mp,t){const BG=mapBg(mp);
     g.fillStyle='#c08a4e';g.fillRect(r.x-6,r.y,r.w+12,5);g.fillRect(r.x-6,r.y+r.h-5,r.w+12,5)}
   for(const r of mp.sd||[]){g.fillStyle='#6b5634';g.fillRect(r.x,r.y,r.w,r.h);g.fillStyle='#7d6640';for(let yy=r.y;yy<r.y+r.h;yy+=50)for(let xx=r.x;xx<r.x+r.w;xx+=50)if(((xx+yy)/50)%2)g.fillRect(xx,yy,Math.min(50,r.x+r.w-xx),Math.min(50,r.y+r.h-yy));
     g.fillStyle='#a08552';for(let yy=r.y+12;yy<r.y+r.h;yy+=34)for(let xx=r.x+10+(yy%68?17:0);xx<r.x+r.w-6;xx+=34){g.fillRect(xx,yy,6,2);g.fillRect(xx+3,yy-2,2,2)}}
-  for(const c of mp.cen){g.fillStyle='#ffd23f22';g.beginPath();g.arc(c.x,c.y,CEN_R,0,6.283);g.fill();g.strokeStyle='#ffd23f88';g.lineWidth=3;g.beginPath();g.arc(c.x,c.y,CEN_R,0,6.283);g.stroke();g.fillStyle='#4cd46a99';g.fillRect(c.x-3,c.y-9,6,18);g.fillRect(c.x-9,c.y-3,18,6)}
+  for(const c of mp.cen)drawHeal(g,c,t);
   for(const h of mp.hd){g.fillStyle=h.s?'#b83a3a66':'#2a6fb866';g.fillRect(h.x-10,h.y-10,20,20)}
   drawWalls(g,mp)}
 function drawWalls(g,mp){const ok=ARENA_OB.complete&&ARENA_OB.naturalWidth,BG=mapBg(mp);
@@ -834,6 +834,9 @@ function drawWalls(g,mp){const ok=ARENA_OB.complete&&ARENA_OB.naturalWidth,BG=ma
       for(let i=0;i<n;i++){if(r.h>=r.w)g.drawImage(ARENA_OB,150,0,132,257,r.x,r.y+i*seg,r.w,seg);
         else{g.save();g.translate(r.x+i*seg,r.y+r.h);g.rotate(-Math.PI/2);g.drawImage(ARENA_OB,150,0,132,257,0,0,r.h,seg);g.restore()}}}
     g.restore()}}
+const HEAL=AIMG('heal.png');/* 補血圈：Yishan 的綠光圖，用相加混色畫（黑底會消失） */
+function drawHeal(g,c,t){if(!(HEAL.complete&&HEAL.naturalWidth)){g.fillStyle='#ffd23f22';g.beginPath();g.arc(c.x,c.y,CEN_R,0,6.283);g.fill();g.strokeStyle='#ffd23f88';g.lineWidth=3;g.beginPath();g.arc(c.x,c.y,CEN_R,0,6.283);g.stroke();g.fillStyle='#4cd46a99';g.fillRect(c.x-3,c.y-9,6,18);g.fillRect(c.x-9,c.y-3,18,6);return}
+  const k=.716,f=Math.floor((t||0)/.16)%9;g.save();g.globalCompositeOperation='lighter';g.imageSmoothingEnabled=true;g.drawImage(HEAL,f*219,0,219,195,c.x-110*k,c.y-112*k,219*k,195*k);g.restore()}/* heal.png = 9 格動畫（每格 0.16 秒） */
 const BGI={};function mapBg(mp){if(!mp.bg)return null;const im=BGI[mp.bg]||(BGI[mp.bg]=AIMG(mp.bg));return im.complete&&im.naturalWidth?im:null}
 MAPS.forEach(mapBg);
 function drawFrame(g){if(mapBg(MP))return;if(ARENA_F.complete&&ARENA_F.naturalWidth){g.save();g.imageSmoothingEnabled=true;g.drawImage(ARENA_F,FRX,FRY,FRW,FRH);g.restore()}}
