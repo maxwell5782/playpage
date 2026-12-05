@@ -41,6 +41,7 @@ header .rec{margin-left:auto;display:flex;gap:10px;align-items:center;color:var(
 .opt canvas{width:30px;height:30px;image-rendering:pixelated}
 .stats{font-size:13px;color:var(--mu);line-height:1.6;background:#171e33;border-radius:12px;padding:8px 10px}
 .stats b{color:var(--tx)}
+.av{display:inline-block;flex:none;background:#0b1328 url(avatars.jpg) no-repeat;background-size:500% 400%;border-radius:8px;vertical-align:middle;box-shadow:0 0 0 1px #3a5fa8}
 #wdemo{width:100%;height:auto;display:block;border-radius:12px;background:#0b1328;border:1px solid #2a4580;flex:none}
 .bot #wdemo{grid-column:1/-1}
 .bar{display:inline-block;height:8px;border-radius:4px;background:var(--y);vertical-align:middle;margin-left:6px}
@@ -253,7 +254,7 @@ footer{padding:8px 10px 12px;gap:8px;flex-wrap:wrap}
   <header><a class="home" href="../">← 遊戲屋</a><h1><canvas class="ic" data-i="gear"></canvas>齒輪擂台</h1><div class="rec" id="rec"></div><button class="sndb" id="sndG" aria-label="聲音"></button></header>
   <div class="gmain">
     <section class="bot">
-      <canvas id="prev" width="192" height="192"></canvas><div class="looks"><button id="skinBtn" class="opt" style="flex-direction:row;justify-content:center;gap:6px;padding:8px">換外觀<span id="skinName" style="color:var(--mu)"></span></button><button id="petBtn" class="opt" style="flex-direction:row;justify-content:center;gap:6px;padding:8px">寵物<span id="petName" style="color:var(--mu)"></span></button></div>
+      <canvas id="prev" width="192" height="192"></canvas><div class="looks"><button id="skinBtn" class="opt" style="flex-direction:row;justify-content:center;gap:6px;padding:8px">換外觀<span id="skinName" style="color:var(--mu)"></span></button><button id="petBtn" class="opt" style="flex-direction:row;justify-content:center;gap:6px;padding:8px">寵物<span id="petName" style="color:var(--mu)"></span></button><button id="avBtn" class="opt" style="flex-direction:row;justify-content:center;gap:6px;padding:6px 8px">頭像<span id="avName" style="color:var(--mu);display:flex;align-items:center;gap:6px"></span></button></div>
       <div class="nm"><span id="bname"></span><button id="rename">換名字</button></div>
       <h3>車身</h3><div class="opts b3" id="bodies"></div>
       <h3>武器</h3><div class="opts" id="weps"></div>
@@ -416,6 +417,9 @@ const SKINS=['粉紅貓','藍色光環','火焰','綠色星星','紫水晶','金
  '藍色漩渦','紅色暴龍','青色星芒','柴犬','紫色晶刺','綠色烏龜','藍白機器人','烈焰紅','紫色月亮','金色星星',
  '銅色齒輪','綠色輻射','大黃蜂','藍色鯨魚','粉紅章魚','銀色盔甲','愛心翅膀','飛碟','南瓜','冰雪戰機'];
 /* 外觀怎麼拿：0 一開始就有；1~19 打贏第 k 關；20 打贏冠軍（第 20 關）；21~29 打贏自由練習第 k-20 個對手；30~49 連線每贏 1 場開 1 個 */
+const AVS=['銀髮駕駛員','粉紅偶像','鬍子隊長','光環少女','紅眼狂戰士','冰晶精靈','護目鏡工程師','紫色魔女','機甲騎士','金髮聖女','紅髮鬥士','貓耳少女','蒙面忍者','蒸汽少女','白鬍子博士','花朵公主','重裝機器人','丸子頭少女','銀髮貴族','冰藍女神'];
+/* 人物頭像（只是外觀）：spec.av 0 = 沒有，1~20 = avatars.jpg 第 av-1 格（5 欄 4 列） */
+const avHTML=(av,w)=>av>0&&av<=AVS.length?`<span class="av" style="width:${w}px;height:${Math.round(w*.88)}px;background-position:${(av-1)%5*25}% ${Math.floor((av-1)/5)*100/3}%"></span>`:'';
 const SKR=20;/* 機器人代碼裡外觀欄位固定 20 進位（舊代碼才讀得懂），超過 20 的放在延伸欄位 */
 /* 場地美術（Yishan 給的科幻金屬風）：外框、地板磚、箱子/柱子 */
 const AIMG=k=>{const im=new Image();im.src=k;return im},ARENA_F=AIMG('arena_frame.png'),ARENA_FL=AIMG('arena_floor.png'),ARENA_OB=AIMG('arena_ob.png');
@@ -430,7 +434,7 @@ function drawTank(g,x,y,sz,skin,bodyAng,turAng,kick,tur){const k=TANKS.complete&
 const NAME_A=['閃電','鋼鐵','火焰','冰霜','暴風','黃金','影子','雷霆','星光','重裝','螺絲','齒輪'],NAME_B=['號','戰士','小子','金剛','騎士','螃蟹','鯊魚','獵豹','巨熊','忍者','甲蟲','飛龍'];
 /* 地圖專用的積木已經拿掉（使用者 12-05）。名字還留在 COND/ACT 裡，因為機器人代碼靠它們的順序；舊程式裡用到的規則會被拿掉 */
 const RETIRED=new Set(['onbridge','ebridge','head']);
-function cleanSpec(s){s=s||{};const o={name:String(s.name||'機器人').slice(0,10),body:BODY[s.body]?s.body:'mid',wep:WEP[s.wep]?s.wep:'laser',skin:Number.isInteger(s.skin)&&s.skin>=0&&s.skin<SKINS.length?s.skin:0,tur:Number.isInteger(s.tur)&&s.tur>=0&&s.tur<SKINS.length?s.tur:(Number.isInteger(s.skin)&&s.skin>=0&&s.skin<SKINS.length?s.skin:0),pet:Number.isInteger(s.pet)&&s.pet>=0&&s.pet<PETS.length?s.pet:0,prog:[]};
+function cleanSpec(s){s=s||{};const o={name:String(s.name||'機器人').slice(0,10),body:BODY[s.body]?s.body:'mid',wep:WEP[s.wep]?s.wep:'laser',skin:Number.isInteger(s.skin)&&s.skin>=0&&s.skin<SKINS.length?s.skin:0,tur:Number.isInteger(s.tur)&&s.tur>=0&&s.tur<SKINS.length?s.tur:(Number.isInteger(s.skin)&&s.skin>=0&&s.skin<SKINS.length?s.skin:0),pet:Number.isInteger(s.pet)&&s.pet>=0&&s.pet<PETS.length?s.pet:0,av:Number.isInteger(s.av)&&s.av>=0&&s.av<=AVS.length?s.av:0,prog:[]};
   for(const r of (Array.isArray(s.prog)?s.prog:[]).slice(0,MAXR)){if(!r||!ACT[r.a]||RETIRED.has(r.a))continue;const c0=(Array.isArray(r.c)?r.c:[]).slice(0,2);if(c0.some(x=>RETIRED.has(x)))continue;const c=c0.filter(x=>COND[x]);o.prog.push({c:c.length?c:['always'],a:r.a})}
   if(!o.prog.length)o.prog=DEF_PROG.map(r=>({c:r.c.slice(),a:r.a}));
   if(!/^[一-鿿0-9A-Za-z ]+$/.test(o.name))o.name='機器人';return o}
@@ -743,7 +747,7 @@ function wdLoop(now){requestAnimationFrame(wdLoop);const cv=$('wdemo');if(!cv||!
     g.font='bold 22px sans-serif';g.fillStyle='#cfdaf2';g.fillText(`每 ${W.cd} 秒${k==='shot'?' 3 發':' 1 '+(W.mel?'拳':'發')}・一${W.mel?'拳':'發'} ${W.dmg}・每秒 ${Math.round(dps)}`,22+nw,32)}}
 requestAnimationFrame(wdLoop);
 /* ================= 車庫畫面 ================= */
-function renderGarage(){const sp=S.spec;$('bname').textContent=sp.name;$('skinName').textContent=sp.tur===sp.skin?SKINS[sp.skin||0]:'自己組的';$('petName').textContent=sp.pet?PETS[sp.pet].n:'沒有';
+function renderGarage(){const sp=S.spec;$('bname').textContent=sp.name;$('skinName').textContent=sp.tur===sp.skin?SKINS[sp.skin||0]:'自己組的';$('petName').textContent=sp.pet?PETS[sp.pet].n:'沒有';$('avName').innerHTML=sp.av?avHTML(sp.av,30)+AVS[sp.av-1]:'沒有';
   botThumb($('prev'),sp,COL.me);
   $('bodies').innerHTML=Object.keys(BODY).map(k=>`<button class="opt${sp.body===k?' on':''}" data-body="${k}">${ic('b_'+k,30)}${BODY[k].n}</button>`).join('');
   $('weps').innerHTML=Object.keys(WEP).map(k=>`<button class="opt${sp.wep===k?' on':''}" data-wep="${k}">${ic('w_'+k,30)}${WEP[k].n}</button>`).join('');
@@ -765,6 +769,7 @@ $('garage').addEventListener('click',ev=>{const t=ev.target.closest('button');if
   if(t.id==='addRule'&&sp.prog.length<MAXR){sp.prog.push({c:['always'],a:'circle'});renderGarage();const rl=$('rules');rl.scrollTop=rl.scrollHeight;return}
   if(t.id==='skinBtn'||t.id==='prev'){openSkins(t);return}
   if(t.id==='petBtn'){openPets(t);return}
+  if(t.id==='avBtn'){openAvatars(t);return}
   if(t.id==='rename'){sp.name=NAME_A[Math.floor(Math.random()*12)]+NAME_B[Math.floor(Math.random()*12)];renderGarage();return}
   if(t.id==='bPractice'){openPractice();return}
   if(t.id==='bOnline'){openOnline();return}
@@ -796,6 +801,9 @@ function openPets(btn){const pop=$('pop');pop.innerHTML=`<p class="pt">挑一隻
   pop.querySelectorAll('canvas').forEach((c,j)=>{const g=c.getContext('2d');g.imageSmoothingEnabled=false;drawPet(g,j+1,32,62,60,false,false)});
   pop.hidden=false;$('shade').hidden=false;const br=btn.getBoundingClientRect(),pw=pop.offsetWidth,ph=pop.offsetHeight;let sx=br.right+10,sy=br.top-40;if(sx+pw>innerWidth-8){sx=Math.max(8,(innerWidth-pw)/2);sy=br.bottom+6}pop.style.left=sx+'px';pop.style.top=Math.max(8,Math.min(innerHeight-ph-8,sy))+'px';
   pop.onclick=ev=>{const b=ev.target.closest('button[data-pt]');if(!b)return;S.spec.pet=+b.dataset.pt;closePick();renderGarage()}}
+function openAvatars(btn){const pop=$('pop'),cur=S.spec.av|0;pop.innerHTML=`<p class="pt">挑一個人物頭像，對戰時會顯示在你的機器人旁邊</p><div class="grid" style="grid-template-columns:repeat(5,minmax(0,1fr));max-height:min(70vh,560px);overflow:auto"><button data-av="0" class="${cur?'':'on'}" style="flex-direction:column;align-items:center;justify-content:center;font-size:13px;padding:6px">${ic('del',32)}<b>不用頭像</b></button>${AVS.map((n,k)=>`<button data-av="${k+1}" class="${cur===k+1?'on':''}" style="flex-direction:column;align-items:center;text-align:center;font-size:12px;padding:5px">${avHTML(k+1,84)}<b>${n}</b></button>`).join('')}</div>`;
+  pop.hidden=false;$('shade').hidden=false;const br=btn.getBoundingClientRect(),pw=pop.offsetWidth,ph=pop.offsetHeight;let sx=br.right+10,sy=br.top-40;if(sx+pw>innerWidth-8){sx=Math.max(8,(innerWidth-pw)/2);sy=br.bottom+6}pop.style.left=sx+'px';pop.style.top=Math.max(8,Math.min(innerHeight-ph-8,sy))+'px';
+  pop.onclick=ev=>{const b=ev.target.closest('button[data-av]');if(!b)return;S.spec.av=+b.dataset.av;closePick();renderGarage()}}
 function closePick(){$('pop').hidden=true;$('shade').hidden=true}
 $('shade').onclick=closePick;
 
@@ -833,7 +841,7 @@ function startMatch(o){closePick();const a=cleanSpec(o.a),b=cleanSpec(o.b);
   $('mapN').innerHTML=ic('map')+MAPS[M.map].n;
   musicMode('battle');fitCanvas();cancelAnimationFrame(raf);raf=requestAnimationFrame(loop)}
 function colOf(i){return M.me===i?COL.me:COL.foe}
-function sidePanel(id,s,i){const el=$(id),mine=M.me===i;el.innerHTML=`<div class="who"><canvas width="48" height="48"></canvas><div>${esc(s.name)}${mine?'（你）':''}<small>${BODY[s.body].n}・${WEP[s.wep].n}</small></div></div>`+
+function sidePanel(id,s,i){const el=$(id),mine=M.me===i;el.innerHTML=`<div class="who">${avHTML(s.av,50)}<canvas width="48" height="48"></canvas><div>${esc(s.name)}${mine?'（你）':''}<small>${BODY[s.body].n}・${WEP[s.wep].n}</small></div></div>`+
   (mine?'<p class="hint">按住規則上下拖拉，可以隨時換順序</p>':'')+`<div class="rl"></div><div class="br idle" data-o="-1">${ic('idle')}都不成立：停住（照樣自動開火）</div>`;
   botThumb(el.querySelector('canvas'),s,colOf(i));renderRules(i)}
 const RC=['#ff6b6b','#ffa94d','#ffd43b','#69db7c','#38d9a9','#4dabf7','#9775fa','#f783ac'],RC_IDLE='#4a5570';
@@ -1084,7 +1092,7 @@ const PET_RADIX=32;/* 寵物放在最前面（最後解出來），舊代碼沒�
 function botCode(sp){sp=cleanSpec(sp);let V=0n;const push=(v,r)=>{V=V*BigInt(r)+BigInt(v)};const wi=WK.indexOf(sp.wep);
   /* 第 5 種以後的武器（機槍）放在最前面，舊代碼的武器欄固定 4 種 */
   /* 外觀 20 號以後、砲塔 31 號以後：多一個延伸欄位放在最前面（ext = 底盤/20 + 3×(砲塔/31)） */const ext=Math.floor(sp.skin/SKR)+3*Math.floor(sp.tur/31);
-  if(ext){push(ext,8);push(wi>=WR?wi:0,32);push(sp.tur%31+1,32);push(sp.pet,PET_RADIX)}else if(wi>=WR){push(wi,32);push(sp.tur+1,32);push(sp.pet,PET_RADIX)}else if(sp.tur!==sp.skin){push(sp.tur+1,32);push(sp.pet,PET_RADIX)}else if(sp.pet)push(sp.pet,PET_RADIX);
+  if(sp.av){push(sp.av,32);push(ext,8);push(wi>=WR?wi:0,32);push(sp.tur%31+1,32);push(sp.pet,PET_RADIX)}else if(ext){push(ext,8);push(wi>=WR?wi:0,32);push(sp.tur%31+1,32);push(sp.pet,PET_RADIX)}else if(wi>=WR){push(wi,32);push(sp.tur+1,32);push(sp.pet,PET_RADIX)}else if(sp.tur!==sp.skin){push(sp.tur+1,32);push(sp.pet,PET_RADIX)}else if(sp.pet)push(sp.pet,PET_RADIX);
   for(let i=sp.prog.length-1;i>=0;i--){const r=sp.prog[i];push(AK.indexOf(r.a),AK.length);push(r.c[1]?CK.indexOf(r.c[1])+1:0,CK.length+1);push(CK.indexOf(r.c[0]),CK.length)}
   let na=12,nb=12;NAME_A.forEach((a,i)=>{if(sp.name.startsWith(a)){const j=NAME_B.indexOf(sp.name.slice(a.length));if(j>=0){na=i;nb=j}}});
   push(sp.prog.length-1,MAXR);push(nb,13);push(na,13);push(sp.skin%SKR,SKR);push(wi>=WR?0:wi,WR);push(BK.indexOf(sp.body),BK.length);
@@ -1094,15 +1102,15 @@ function readCode(str){let d=String(str||'').toUpperCase().replace(/[IL]/g,'1').
   let V=0n;for(const ch of d.slice(1,-1))V=V*32n+BigInt(B32.indexOf(ch));const pop=r=>{const v=Number(V%BigInt(r));V/=BigInt(r);return v};
   const body=BK[pop(BK.length)];let wep=WK[pop(WR)];let skin=pop(SKR);const na=pop(13),nb=pop(13),n=pop(MAXR)+1,prog=[];
   for(let i=0;i<n;i++){const c0=CK[pop(CK.length)],c1=pop(CK.length+1),a=AK[pop(AK.length)];if(!c0||!a)return null;prog.push({c:c1?[c0,CK[c1-1]]:[c0],a})}
-  let pet=0,t=-1,ext=0;if(V>0n){pet=pop(PET_RADIX);if(pet>=PETS.length)pet=0}if(V>0n)t=pop(32)-1;if(V>0n){const w=pop(32);if(w>=WR&&w<WK.length)wep=WK[w]}if(V>0n)ext=pop(8);
+  let pet=0,t=-1,ext=0;if(V>0n){pet=pop(PET_RADIX);if(pet>=PETS.length)pet=0}if(V>0n)t=pop(32)-1;if(V>0n){const w=pop(32);if(w>=WR&&w<WK.length)wep=WK[w]}if(V>0n)ext=pop(8);let av=0;if(V>0n){av=pop(32);if(av>AVS.length)av=0}
   skin+=SKR*(ext%3);if(t>=0)t+=31*Math.floor(ext/3);const tur=t>=0&&t<SKINS.length?t:skin;
-  if(V!==0n)return null;return cleanSpec({name:na<12&&nb<12?NAME_A[na]+NAME_B[nb]:'機器人',body,wep,skin,tur,pet,prog})}
+  if(V!==0n)return null;return cleanSpec({name:na<12&&nb<12?NAME_A[na]+NAME_B[nb]:'機器人',body,wep,skin,tur,pet,av,prog})}
 function addFriend(code){const sp=readCode(code);if(!sp)return null;const k=botCode(sp);let i=S.fr.findIndex(f=>f.code===k);
   if(i<0){S.fr.unshift({code:k,spec:sp,beat:0});if(S.fr.length>12)S.fr.length=12;i=0}else S.fr[i].spec=sp;save();return i}
 /* 幻影對戰：最近 10 場連線對手留下的機器人，可以一直跟它練，改程式打贏它 */
 function openGhosts(){const ago=t=>{const m=Math.round((Date.now()-t)/60000);return m<1?'剛剛':m<60?m+' 分鐘前':m<1440?Math.round(m/60)+' 小時前':Math.round(m/1440)+' 天前'};
   modal(`<h2>${ic('replay',26)} 幻影對戰</h2><p>最近連線打過的對手，會留下他「那一場最後的程式」。跟幻影練習、改你的程式，下次就打得贏！</p>
-  ${S.gh.length?`<div class="frl">${S.gh.map((f,i)=>`<div class="fr"><canvas data-spec="${JSON.stringify({s:f.spec}).replace(/"/g,'&quot;')}" width="48" height="48"></canvas><div class="nm2">${esc(f.spec.name)}${f.beat?' '+ic('trophy',18):''} <span style="color:${f.w===1?'var(--y)':f.w===0?'var(--r)':'var(--mu)'};font-size:14px">上次${f.w===1?'贏':f.w===0?'輸':'平手'}</span><small>${BODY[f.spec.body].n}・${WEP[f.spec.wep].n}・${f.spec.prog.length} 條規則・${MAPS[f.map]?MAPS[f.map].n:''}・${ago(f.t)}</small></div><button class="big g" data-gh="${i}">${ic('play')}對戰</button></div>`).join('')}</div>`:'<p style="text-align:center">還沒有連線對戰的紀錄。<br>跟別人連線打完一場，對手就會留在這裡，最多記 10 場。</p>'}
+  ${S.gh.length?`<div class="frl">${S.gh.map((f,i)=>`<div class="fr"><canvas data-spec="${JSON.stringify({s:f.spec}).replace(/"/g,'&quot;')}" width="48" height="48"></canvas><div class="nm2">${avHTML(f.spec.av,26)} ${esc(f.spec.name)}${f.beat?' '+ic('trophy',18):''} <span style="color:${f.w===1?'var(--y)':f.w===0?'var(--r)':'var(--mu)'};font-size:14px">上次${f.w===1?'贏':f.w===0?'輸':'平手'}</span><small>${BODY[f.spec.body].n}・${WEP[f.spec.wep].n}・${f.spec.prog.length} 條規則・${MAPS[f.map]?MAPS[f.map].n:''}・${ago(f.t)}</small></div><button class="big g" data-gh="${i}">${ic('play')}對戰</button></div>`).join('')}</div>`:'<p style="text-align:center">還沒有連線對戰的紀錄。<br>跟別人連線打完一場，對手就會留在這裡，最多記 10 場。</p>'}
   <div class="row"><button class="big s" data-x>回車庫</button></div>`);
   $('mbox').onclick=ev=>{const b=ev.target.closest('button');if(!b)return;if(b.dataset.x!==undefined)return closeModal();
     if(b.dataset.gh!==undefined){const i=+b.dataset.gh,f=S.gh[i];closeModal();startMatch({a:S.spec,b:f.spec,seed:(Math.random()*2**31)|0,me:0,mode:'ghost',gh:i,map:f.map|0})}}}
@@ -1112,7 +1120,7 @@ function openCodes(msg){const my=botCode(S.spec);NET.cmsg=msg||NET.cmsg||'';
   <div class="bcode">${my}</div><div class="row" style="justify-content:center;margin-top:4px"><button class="big s" data-c="copy">複製代碼</button><button class="big b" data-c="share">${ic('share')}分享連結</button></div>
   <h3>跟朋友的機器人打</h3><div class="cin"><input id="fcode" placeholder="輸入朋友的代碼" autocomplete="off" autocapitalize="characters" spellcheck="false"><button class="big y" data-c="add">加入</button></div>
   <p class="err" id="cerr">${esc(NET.cmsg)}</p>
-  ${S.fr.length?`${mapsHTML(S.map|0,true)}<div class="frl">${S.fr.map((f,i)=>`<div class="fr"><canvas data-spec="${JSON.stringify({s:f.spec}).replace(/"/g,'&quot;')}" width="48" height="48"></canvas><div class="nm2">${esc(f.spec.name)}${f.beat?' '+ic('trophy',18):''}<small>${BODY[f.spec.body].n}・${WEP[f.spec.wep].n}・${f.spec.prog.length} 條規則</small></div><button class="big g" data-fr="${i}">${ic('play')}對戰</button><button class="del" data-frd="${i}" aria-label="刪掉">${ic('del')}</button></div>`).join('')}</div>`:'<p style="text-align:center">還沒有朋友的機器人。請朋友按「機器人代碼」把代碼傳給你。</p>'}
+  ${S.fr.length?`${mapsHTML(S.map|0,true)}<div class="frl">${S.fr.map((f,i)=>`<div class="fr"><canvas data-spec="${JSON.stringify({s:f.spec}).replace(/"/g,'&quot;')}" width="48" height="48"></canvas><div class="nm2">${avHTML(f.spec.av,26)} ${esc(f.spec.name)}${f.beat?' '+ic('trophy',18):''}<small>${BODY[f.spec.body].n}・${WEP[f.spec.wep].n}・${f.spec.prog.length} 條規則</small></div><button class="big g" data-fr="${i}">${ic('play')}對戰</button><button class="del" data-frd="${i}" aria-label="刪掉">${ic('del')}</button></div>`).join('')}</div>`:'<p style="text-align:center">還沒有朋友的機器人。請朋友按「機器人代碼」把代碼傳給你。</p>'}
   <div class="row"><button class="big s" data-x>回車庫</button></div>`);
   const say=t=>{NET.cmsg=t;$('cerr').textContent=t};
   $('mbox').onclick=async ev=>{const b=ev.target.closest('button');if(!b)return;const c=b.dataset.c;
