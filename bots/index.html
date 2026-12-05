@@ -258,12 +258,53 @@ footer{padding:8px 10px 12px;gap:8px;flex-wrap:wrap}.codeb{order:-1;flex-basis:1
 .gbtn img{height:74px;width:auto;display:block}
 .gbtn:active{transform:translateY(2px)}
 @media (max-width:700px){#weps .opt{flex-direction:column;font-size:12px;gap:2px}#weps .opt .ic.gi{width:28px!important;height:28px!important}#pop .grid{gap:5px}#pop .grid button{font-size:13px;padding:6px 5px;gap:4px}#pop .grid button small{font-size:10.5px}#pop .pt{font-size:17px}.gbtn img{height:56px}.opt .ic.gi{width:30px!important;height:30px!important}#pop .grid button .ic{width:30px;height:30px}}
+
+/* ===== 大廳 ===== */
+.lvm{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}.lvm button{height:44px;border-radius:12px;background:#0f1830;border:2px solid #2a4580;font-weight:900;font-size:17px;display:grid;place-items:center;color:#fff}
+.lvm button.ok{background:linear-gradient(180deg,#5a4510,#3a2c08);border-color:#b8901a;color:var(--y)}.lvm button.cur{border-color:var(--y);box-shadow:0 0 12px #ffd23f99;animation:chp 1s infinite alternate}.lvm button:disabled{opacity:.45}
+#garage.vh .gmain,#garage.vh footer,#garage.vh #toHome{display:none}#garage:not(.vh) #home,#garage:not(.vh) a.home{display:none}
+#toHome{font-weight:900;color:#fff;background:linear-gradient(180deg,#24396e,#182850);border:1px solid #3a5fa8}
+.hmain{flex:1;display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:14px;padding:14px 18px;min-height:0}
+.mcard{background:linear-gradient(180deg,#1a2a4d,#121d38);border:2px solid #3a5fa8;border-radius:22px;padding:14px;display:flex;flex-direction:column;gap:12px;box-shadow:inset 0 1px 0 #5a8aff33,0 0 14px #2a6fff22;min-height:0;overflow:auto}
+.mcard h2{margin:0;font-size:24px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}.mcard h2 img{width:52px;height:52px;border-radius:12px}
+.mcard h2 small{flex-basis:100%;font-size:13px;color:var(--mu);font-weight:400}
+.mc2{border-color:#b8901a;background:linear-gradient(180deg,#3a2f14,#1c1a18 45%,#121d38)}.mc3{border-color:#3d9dff;background:linear-gradient(180deg,#123a5c,#121d38 50%)}
+.slots{display:flex;flex-direction:column;gap:8px;flex:1}
+.slot{display:flex;align-items:center;gap:10px;background:#0f1830;border:2px solid #2a4580;border-radius:16px;padding:6px 10px 6px 6px;text-align:left;position:relative;min-height:84px}
+.slot canvas{width:72px;height:72px;border-radius:10px;flex:none}.slot .pl{width:72px;height:72px;display:grid;place-items:center;border:2px dashed var(--ln);border-radius:12px;flex:none}
+.slot .sn{position:absolute;left:4px;top:2px;font-weight:900;color:var(--y);font-size:15px;text-shadow:0 1px 2px #000}
+.slot .si{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}.slot b{font-size:18px}.slot .sd{display:flex;align-items:center;gap:4px;color:var(--mu);font-size:13px;flex-wrap:wrap}
+.slot.on{border-color:var(--y);background:linear-gradient(180deg,#2e2a14,#1a1a10);box-shadow:0 0 14px #ffd23f66}
+.slot .go{background:var(--y);color:#2a2000;font-weight:900;font-size:14px;padding:4px 10px;border-radius:10px;flex:none}
+.slot.emp{opacity:.8}.slot.emp b{color:var(--mu)}
+.mcard .big{justify-content:center;font-size:18px;padding:12px 14px}
+.hbtns{display:flex;flex-direction:column;gap:10px;margin-top:auto}
+.hlv{display:flex;gap:12px;align-items:center;background:#0f1830;border-radius:16px;padding:10px}.hlv canvas{width:84px;height:84px;flex:none}.hlv>div{flex:1;min-width:0}
+.hlv .t{font-size:18px;font-weight:900;margin-bottom:6px}.hlv small{color:var(--mu);font-size:13px}
+.pg{height:12px;border-radius:6px;background:#0a1020;overflow:hidden;margin-bottom:4px;border:1px solid #3a2f14}.pg i{display:block;height:100%;background:linear-gradient(90deg,#ffb020,#ffe066)}
+.hst{color:var(--mu);font-size:15px;line-height:1.6;background:#0f1830;border-radius:16px;padding:10px 12px}.hst b{color:var(--tx)}.hst.on{color:#cfe6ff;border:2px solid var(--g)}
+.stabs{display:flex;gap:8px;margin-right:auto}
+.stab{display:flex;align-items:center;gap:6px;background:var(--pn2);border:2px solid #2a4580;border-radius:14px;padding:4px 12px 4px 4px;font-size:15px;position:relative;max-width:190px}
+.stab canvas{width:44px;height:44px;border-radius:8px;flex:none}.stab b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.stab .sn{font-weight:900;color:var(--y);width:16px;text-align:center}
+.stab.on{border-color:var(--y);box-shadow:0 0 10px #ffd23f66}.stab.emp{color:var(--mu);padding:8px 12px 8px 4px}
+footer #netbar{flex:none;max-width:40%}
+@media (max-width:900px){.hmain{gap:10px;padding:10px}.mcard{padding:10px}.mcard h2{font-size:20px}.mcard h2 img{width:40px;height:40px}.slot canvas,.slot .pl{width:56px;height:56px}.slot{min-height:68px}.slot b{font-size:16px}.mcard .big{font-size:16px;padding:10px}.stab b{display:none}}
+@media (max-width:700px) and (orientation:portrait){.hmain{display:flex;flex-direction:column;overflow:auto}.mcard{overflow:visible;flex:none}.slots{flex-direction:row}.slot{flex:1;flex-direction:column;text-align:center;padding:16px 4px 6px;gap:4px;min-width:0}.slot .si{align-items:center;width:100%}.slot .sd span{display:none}.slot .sd{justify-content:center}.slot b{font-size:14px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.slot .go{position:absolute;right:3px;top:3px;font-size:11px;padding:1px 5px}.slot canvas,.slot .pl{width:52px;height:52px}
+.lvm{grid-template-columns:repeat(10,1fr);gap:4px}.lvm button{height:32px;font-size:13px;border-radius:8px}.hbtns{flex-direction:row;flex-wrap:wrap}.hbtns .big{flex:1 1 40%}.stabs{flex-basis:100%;margin:0}.stab{flex:1;justify-content:center}.stab b{display:none}footer #netbar{max-width:none}}
 </style>
 </head>
 <body>
 
 <div id="garage" class="scr">
-  <header><a class="home" href="../">← 遊戲屋</a><h1><canvas class="ic" data-i="gear"></canvas>齒輪擂台</h1><div class="rec" id="rec"></div><button class="sndb" id="sndG" aria-label="聲音"></button></header>
+  <header><a class="home" href="../">← 遊戲屋</a><button class="home" id="toHome">← 大廳</button><h1><canvas class="ic" data-i="gear"></canvas>齒輪擂台</h1><div class="rec" id="rec"></div><button class="sndb" id="sndG" aria-label="聲音"></button></header>
+  <div id="home" class="hmain">
+    <section class="mcard mc1"><h2><img src="ui/b_mid.png" alt="">我的戰車<small>最多 3 台，點一台選它出戰</small></h2><div class="slots" id="slots"></div>
+      <button class="big y" id="hEdit"><canvas class="ic" data-i="gear"></canvas>改裝・寫程式</button></section>
+    <section class="mcard mc2"><h2><img src="ui/btn_trophy.png" alt="">單人遊戲</h2><div id="hLv"></div>
+      <div class="hbtns"><button class="big y" id="hLevel"></button><button class="big s" id="hFree"><img class="ic gi" src="ui/a_fire.png" alt="">自由練習</button></div></section>
+    <section class="mcard mc3"><h2><img src="ui/btn_swords.png" alt="">連線遊戲</h2><div id="hOn"></div>
+      <div class="hbtns"><button class="big b" id="hRoom"><canvas class="ic" data-i="link"></canvas>開房間・輸入密碼</button><button class="big g" id="hReady" hidden><canvas class="ic" data-i="play"></canvas>準備好了</button><button class="big s" id="hCodes"><canvas class="ic" data-i="code"></canvas>朋友的機器人代碼</button><button class="big s" id="hGhost"><canvas class="ic" data-i="replay"></canvas>幽靈對戰</button></div></section>
+  </div>
   <div class="gmain">
     <section class="bot">
       <div class="hero"><button id="avBtn" class="avbig" aria-label="換頭像"><span id="avBig"></span><small>點這裡換頭像</small></button>
@@ -280,10 +321,9 @@ footer{padding:8px 10px 12px;gap:8px;flex-wrap:wrap}.codeb{order:-1;flex-basis:1
     </section>
   </div>
   <footer><div id="netbar"></div>
-    <button id="bCodes" class="gbtn codeb" aria-label="挑戰朋友的機器人代碼"><img src="ui/btn_code.png" alt="挑戰朋友的機器人代碼"></button>
-    <button id="bPractice" class="gbtn" aria-label="單人關卡"><img src="ui/btn_level.png" alt="單人關卡"></button>
-    <button id="bOnline" class="gbtn" aria-label="連線對戰"><img src="ui/btn_online.png" alt="連線對戰"></button>
+    <div class="stabs" id="stabs"></div>
     <button id="bReady" class="big g" hidden><canvas class="ic" data-i="play"></canvas>準備好了</button>
+    <button id="bDone" class="big y"><canvas class="ic" data-i="play"></canvas>完成，去對戰</button>
   </footer>
 </div>
 
@@ -687,12 +727,18 @@ function applyHint(spec,h){if(h.body){spec.body=h.body;return true}if(h.wep){spe
   if(h.pos==='bottom')spec.prog.push(r);else if(h.pos==='fire'){let i=spec.prog.findIndex(q=>q.a==='fire');if(i<0)i=spec.prog.findIndex(q=>q.c[0]==='always');if(i<0)i=spec.prog.length;spec.prog.splice(i,0,r)}else spec.prog.unshift(r);return true}
 
 /* ================= 存檔 ================= */
+let VIEW='home';
 const SK='gearbot_v1';
 let S;try{S=JSON.parse(localStorage.getItem(SK)||'null')}catch(e){S=null}
 if(!S||!S.spec)S={spec:{name:NAME_A[Math.floor(Math.random()*12)]+NAME_B[Math.floor(Math.random()*12)],body:'mid',wep:'laser',prog:DEF_PROG.map(r=>({c:r.c.slice(),a:r.a}))},beat:{},onW:0,onL:0,tip:0,fr:[]};
 S.spec=cleanSpec(S.spec);if(!Array.isArray(S.fr))S.fr=[];if(!Array.isArray(S.gh))S.gh=[];S.gh=S.gh.filter(x=>x&&x.spec).map(x=>({...x,spec:cleanSpec(x.spec)}));
 if(!Number.isInteger(S.lv)){S.lv=0;S.xs=[...new Set([S.spec.skin,S.spec.tur])].filter(k=>k>0)}/* 舊存檔：正在用的外觀保留 */
-function save(){try{localStorage.setItem(SK,JSON.stringify(S))}catch(e){}}
+/* 最多 3 台戰車：S.slots[0..2]，S.cur＝正在用（出戰）的那台；S.spec 永遠指向它（舊存檔的 S.spec 變成第 1 台） */
+if(!Array.isArray(S.slots)){S.slots=[S.spec,null,null];S.cur=0}
+S.slots=[0,1,2].map(i=>S.slots[i]&&typeof S.slots[i]==='object'?cleanSpec(S.slots[i]):null);
+if(!(S.cur>=0&&S.cur<3))S.cur=0;S.slots[S.cur]=S.spec;
+function save(){if(S.slots)S.slots[S.cur]=S.spec;try{localStorage.setItem(SK,JSON.stringify(S))}catch(e){}}
+function newSpec(){return cleanSpec({name:NAME_A[Math.floor(Math.random()*12)]+NAME_B[Math.floor(Math.random()*12)],body:'mid',wep:'laser',prog:DEF_PROG.map(r=>({c:r.c.slice(),a:r.a}))})}
 
 /* ================= 畫機器人 ================= */
 const COL={me:{m:'#4aa3ff',d:'#2a6fb8',l:'#a8d4ff'},foe:{m:'#ff5a5a',d:'#b83a3a',l:'#ffb0b0'}};
@@ -779,7 +825,9 @@ function renderGarage(){const sp=S.spec;$('bname').textContent=sp.name;$('skinNa
     +`<div class="br idle" style="opacity:1;background:transparent;font-size:14px">都不成立的話：停在原地（最後放一條「永遠」比較保險）。不管做什麼，看得到又打得到就會自動開火。</div>`;
   $('addRule').disabled=P.length>=MAXR;$('addRule').style.opacity=P.length>=MAXR?.4:1;
   $('rec').innerHTML=`${ic('trophy')} 關卡 ${Math.min(S.lv|0,LV.length)}/${LV.length}　練習 ${FOES.filter(f=>S.beat[f.id]).length}/${FOES.length}　連線 ${S.onW} 勝 ${S.onL} 敗`;
-  renderNetbar();save();specChanged()}
+  $('stabs').innerHTML=S.slots.map((x,i)=>`<button class="stab${i===S.cur?' on':''}${x?'':' emp'}" data-slot="${i}"><span class="sn">${i+1}</span>${x?`<canvas width="64" height="64" data-sl="${i}"></canvas><b>${esc(x.name)}</b>`:`${ic('plus',22)}<b>空的</b>`}</button>`).join('');
+  $('stabs').querySelectorAll('canvas[data-sl]').forEach(c=>botThumb(c,{...S.slots[+c.dataset.sl],pet:0},COL.me));
+  renderNetbar();save();specChanged();if(VIEW==='home')renderHome()}
 const chipC=(i,j,c)=>`<button class="chip c" data-r="${i}" data-k="c${j}">${ic(COND[c].i)}${COND[c].n}</button>`;
 $('garage').addEventListener('click',ev=>{const t=ev.target.closest('button');if(!t)return;const sp=S.spec;
   if(t.dataset.body){sp.body=t.dataset.body;renderGarage();return}
@@ -791,9 +839,8 @@ $('garage').addEventListener('click',ev=>{const t=ev.target.closest('button');if
   if(t.id==='petBtn'){openPets(t);return}
   if(t.id==='avBtn'){openAvatars(t);return}
   if(t.id==='rename'){sp.name=NAME_A[Math.floor(Math.random()*12)]+NAME_B[Math.floor(Math.random()*12)];renderGarage();return}
-  if(t.id==='bPractice'){openPractice();return}
-  if(t.id==='bOnline'){openOnline();return}
-  if(t.id==='bCodes'){openCodes();return}
+  if(t.dataset.slot!==undefined){const i=+t.dataset.slot;if(S.slots[i])useSlot(i);else openSlot(t,i);return}
+  if(t.id==='bDone'||t.id==='toHome'){showView('home');return}
   if(t.id==='bReady'){netReady();return}});
 function openPick(btn,i,k){const r=S.spec.prog[i],isA=k==='a',L=isA?ACT:COND,cur=isA?r.a:r.c[+k[1]];
   const pop=$('pop');pop.innerHTML=`<p class="pt">${isA?'<span class="pti">▶</span>機器人要做什麼？':'<span class="pti">◷</span>什麼時候？'}<i class="stripes"></i></p>${isA?'':'<canvas id="distC" width="560" height="150" style="width:100%;max-width:420px;height:auto;display:block;margin:0 auto 8px;border-radius:10px"></canvas>'}<div class="grid">${k==='c1'?`<button data-v=""><span>${ic('del')}</span><span>不用第二個條件</span></button>`:''}${(isA?ACT_G:COND_G).map(([g,ks])=>{const b=ks.filter(x=>L[x]&&!RETIRED.has(x)&&!(k==='c1'&&x==='always'));return b.length?`<p class="gh">${g}</p>`+b.map(x=>`<button data-v="${x}" class="${x===cur?'on':''}">${ic(L[x].i)}<span>${L[x].n}<small>${L[x].h}</small></span></button>`).join(''):''}).join('')}</div>`;
@@ -825,7 +872,41 @@ function openPets(btn){const pop=$('pop');pop.innerHTML=`<p class="pt">挑一隻
 function openAvatars(btn){const pop=$('pop'),cur=S.spec.av|0;pop.innerHTML=`<p class="pt">挑一個人物頭像，對戰時會顯示在你的機器人旁邊</p><div class="grid" style="grid-template-columns:repeat(5,minmax(0,1fr));max-height:min(70vh,560px);overflow:auto"><button data-av="0" class="${cur?'':'on'}" style="flex-direction:column;align-items:center;justify-content:center;font-size:13px;padding:6px">${ic('del',32)}<b>不用頭像</b></button>${AVS.map((n,k)=>`<button data-av="${k+1}" class="${cur===k+1?'on':''}" style="flex-direction:column;align-items:center;text-align:center;font-size:12px;padding:5px">${avHTML(k+1,84)}<b>${n}</b></button>`).join('')}</div>`;
   pop.hidden=false;$('shade').hidden=false;const br=btn.getBoundingClientRect(),pw=pop.offsetWidth,ph=pop.offsetHeight;let sx=br.right+10,sy=br.top-40;if(sx+pw>innerWidth-8){sx=Math.max(8,(innerWidth-pw)/2);sy=br.bottom+6}pop.style.left=sx+'px';pop.style.top=Math.max(8,Math.min(innerHeight-ph-8,sy))+'px';
   pop.onclick=ev=>{const b=ev.target.closest('button[data-av]');if(!b)return;S.spec.av=+b.dataset.av;closePick();renderGarage()}}
-function closePick(){$('pop').hidden=true;$('shade').hidden=true}
+function closePick(){$('pop').hidden=true;$('shade').hidden=true;$('pop').style.width=''}
+/* ===== 大廳：三件事（我的戰車／單人遊戲／連線遊戲） ===== */
+function showView(v){VIEW=v;closePick();$('garage').classList.toggle('vh',v==='home');renderGarage();if(v==='home')renderHome();else setTimeout(showTip,300)}
+function useSlot(i){if(!S.slots[i])return;save();S.cur=i;S.spec=S.slots[i];save();renderGarage()}
+function slotInfo(x){return `${ic('b_'+x.body,22)}${ic('w_'+x.wep,22)}<span>${BODY[x.body].n}・${WEP[x.wep].n}・${x.prog.length} 條規則</span>`}
+function renderHome(){
+  $('slots').innerHTML=S.slots.map((x,i)=>x?`<button class="slot${i===S.cur?' on':''}" data-hs="${i}"><span class="sn">${i+1}</span><canvas width="128" height="128" data-sl="${i}"></canvas><span class="si"><b>${esc(x.name)}</b><span class="sd">${slotInfo(x)}</span></span>${i===S.cur?'<span class="go">出戰</span>':''}</button>`
+    :`<button class="slot emp" data-hs="${i}"><span class="sn">${i+1}</span><span class="pl">${ic('plus',34)}</span><span class="si"><b>空位</b><span class="sd">點這裡做新戰車</span></span></button>`).join('');
+  $('slots').querySelectorAll('canvas[data-sl]').forEach(c=>botThumb(c,{...S.slots[+c.dataset.sl],pet:0},COL.me));
+  const n=LV.length,d=Math.min(S.lv|0,n),k=Math.min(d,n-1),L0=LV[k];
+  $('hLv').innerHTML=`<div class="hlv"><canvas data-lv="${k}" width="84" height="84"></canvas><div><div class="t">${d>=n?'全部破關了！':`第 ${k+1} 關　${L0.n}`}</div><div class="pg"><i style="width:${d/n*100}%"></i></div><small>破了 ${d}/${n} 關・練習對手打贏 ${FOES.filter(f=>S.beat[f.id]).length}/${FOES.length}</small></div></div>`;
+  $('hLv').innerHTML+=`<div class="lvm">${LV.map((l,i)=>{const op=lvOpen(i);return `<button data-hl="${i}" class="${i<d?'ok':i===k&&d<n?'cur':''}" ${op?'':'disabled'}>${op?i+1:ic('lock',16)}</button>`}).join('')}</div>`;
+  $('hLevel').innerHTML=`${ic('play')}${d>=n?'選關卡':`闖關：第 ${k+1} 關`}`;
+  paintThumbs($('hLv'));renderNetbar()}
+function openSlot(btn,i){const x=S.slots[i],pop=$('pop');
+  pop.innerHTML=x?`<p class="pt">${i+1} 號　${esc(x.name)}</p><div class="grid" style="grid-template-columns:1fr">${i===S.cur?'':`<button data-so="use">${ic('play',30)}用這台出戰</button>`}<button data-so="edit">${ic('gear',30)}改裝・寫程式</button></div>`
+    :`<p class="pt">${i+1} 號　空位</p><div class="grid" style="grid-template-columns:1fr"><button data-so="new">${ic('plus',30)}做一台新的</button><button data-so="dup">${ic('code',30)}複製「${esc(S.spec.name)}」</button></div>`;
+  pop.style.width='280px';pop.hidden=false;$('shade').hidden=false;
+  const br=btn.getBoundingClientRect(),pw=pop.offsetWidth,ph=pop.offsetHeight;let sx=br.right+8,sy=br.top;if(sx+pw>innerWidth-8){sx=Math.max(8,Math.min(innerWidth-pw-8,br.left+br.width/2-pw/2));sy=br.bottom+6}
+  pop.style.left=sx+'px';pop.style.top=Math.max(8,Math.min(innerHeight-ph-8,sy))+'px';
+  pop.onclick=ev=>{const b=ev.target.closest('button[data-so]');if(!b)return;const o=b.dataset.so;closePick();
+    if(o==='new'){S.slots[i]=newSpec();useSlot(i);showView('build');return}
+    if(o==='dup'){const c=cleanSpec(JSON.parse(JSON.stringify(S.spec)));c.name=newSpec().name;S.slots[i]=c;useSlot(i);showView('build');return}
+    if(o==='use'){useSlot(i);return}
+    if(o==='edit'){useSlot(i);showView('build')}}}
+$('home').addEventListener('click',ev=>{const t=ev.target.closest('button');if(!t)return;
+  if(t.dataset.hs!==undefined){openSlot(t,+t.dataset.hs);return}
+  if(t.id==='hEdit'){showView('build');return}
+  if(t.dataset.hl!==undefined){openPractice(+t.dataset.hl,'lv');return}
+  if(t.id==='hLevel'){openPractice(undefined,'lv');return}
+  if(t.id==='hFree'){openPractice(undefined,'fp');return}
+  if(t.id==='hRoom'){openOnline();return}
+  if(t.id==='hReady'){netReady();return}
+  if(t.id==='hCodes'){openCodes();return}
+  if(t.id==='hGhost'){openGhosts();return}});
 $('shade').onclick=closePick;
 
 /* 對話框 */
@@ -842,7 +923,7 @@ function openPractice(sel,tab){const n=LV.length;sel=sel===undefined?Math.min(S.
   <div class="lvs">${LV.map((l,i)=>{const op=lvOpen(i);return `<button class="lvb${i===sel?' cur':''}${i<(S.lv|0)?' ok':''}" data-lv="${i}" ${op?'':'disabled'} title="${op?l.n:''}"><span class="no">${i+1}</span>${op?`<canvas data-lv="${i}" width="64" height="64"></canvas>`:`<span class="lk">${ic('lock',26)}</span>`}</button>`}).join('')}</div>
   <p class="lvtip">一關一關打，打贏就能用那台戰車的外觀。每一關的對手都不一樣，要看他的程式改你的程式！</p>`
   :`<p style="margin-top:0">不用解鎖，隨時可以挑地圖和對手練習。打贏練習對手也能拿到外觀。</p>${mapsHTML(S.map|0,true)}
-  <div class="foes fp">${FOES.map((f,i)=>foeBtn(f,i)).join('')}</div><p class="lvtip">有地圖標籤的對手只在那張地圖出現，要照地圖改程式才打得贏。點對手卡片就開打。</p>`)+`<div class="row"><button class="big s" data-x>回車庫</button></div>`);
+  <div class="foes fp">${FOES.map((f,i)=>foeBtn(f,i)).join('')}</div><p class="lvtip">有地圖標籤的對手只在那張地圖出現，要照地圖改程式才打得贏。點對手卡片就開打。</p>`)+`<div class="row"><button class="big s" data-x>關閉</button></div>`);
   $('mbox').onclick=ev=>{const b=ev.target.closest('button');if(!b)return;if(b.dataset.x!==undefined)return closeModal();
     if(b.dataset.tab){openPractice(sel,b.dataset.tab);return}
     if(b.dataset.tut!==undefined){tutStart(+b.dataset.tut);return}
@@ -868,7 +949,7 @@ function tutSteps(k){const T=TUT[k],st=T.steps.slice();if(T.r){const r=T.r,cn=CO
    {t:()=>{const i=tutHas(r);return document.querySelector(`#rules .rule:nth-child(${i+1}) .ggrip`)},x:'規則<b>從上往下看</b>，排在「永遠」下面的規則永遠輪不到！按住右邊的<b>把手</b>，把它拖到<b>最上面</b>。',ok:()=>tutHas(r)===0,help:'幫我搬上去',doHelp:()=>{const i=tutHas(r);if(i>0){const q=S.spec.prog.splice(i,1)[0];S.spec.prog.unshift(q)}}})}
   st.push({t:null,x:'準備好了！按「<b>開打</b>」。',go:1});return st}
 let TU=null;
-function tutStart(k){if($('garage').hidden)leaveBattle();closeModal();closePick();TU={k,st:tutSteps(k),i:0};tutShow()}
+function tutStart(k){if($('garage').hidden)leaveBattle();closeModal();closePick();showView('build');TU={k,st:tutSteps(k),i:0};tutShow()}
 function tutEnd(){TU=null;const c=$('coach');if(c)c.remove();const h=$('coachHi');if(h)h.remove()}
 function tutShow(){if(!TU)return;const s0=TU.st[TU.i];if(s0.pre&&!s0.did){s0.pre();s0.did=1}
   let c=$('coach');if(!c){c=document.createElement('div');c.id='coach';document.body.appendChild(c);const h=document.createElement('div');h.id='coachHi';document.body.appendChild(h)}
@@ -1144,7 +1225,7 @@ $('res').onclick=ev=>{const b=ev.target.closest('button');if(!b||!M)return;const
     (async()=>{try{if(navigator.share){await navigator.share({title:'齒輪擂台',text:txt,url});b.textContent='傳好了！'}else{await navigator.clipboard.writeText(txt+' '+url);b.textContent='複製好了，貼給朋友！'}}catch(e){if(e&&e.name!=='AbortError')b.textContent='沒辦法分享，請用「機器人代碼」傳'}})();return}
   if(k==='again'){const o=M;startMatch({a:S.spec,b:o.b,seed:(Math.random()*2**31)|0,me:0,mode:o.mode,foe:o.foe,fr:o.fr,gh:o.gh,lv:o.lv,map:o.map})}
   if(k==='next'){startLevel(M.lv+1);return}
-  if(k==='edit')leaveBattle();
+  if(k==='edit'){leaveBattle();showView('build')}
   if(k==='ready'){leaveBattle();if(NET.host&&NET.oppPid)openOnline();else netReady()}};
 
 /* ================= 機器人代碼：把整台機器人變成一串字，朋友隨時可以打，不用同時在線 =================
@@ -1173,7 +1254,7 @@ function addFriend(code){const sp=readCode(code);if(!sp)return null;const k=botC
 function openGhosts(){const ago=t=>{const m=Math.round((Date.now()-t)/60000);return m<1?'剛剛':m<60?m+' 分鐘前':m<1440?Math.round(m/60)+' 小時前':Math.round(m/1440)+' 天前'};
   modal(`<h2>${ic('replay',26)} 幻影對戰</h2><p>最近連線打過的對手，會留下他「那一場最後的程式」。跟幻影練習、改你的程式，下次就打得贏！</p>
   ${S.gh.length?`<div class="frl">${S.gh.map((f,i)=>`<div class="fr"><canvas data-spec="${JSON.stringify({s:f.spec}).replace(/"/g,'&quot;')}" width="48" height="48"></canvas><div class="nm2">${avHTML(f.spec.av,26)} ${esc(f.spec.name)}${f.beat?' '+ic('trophy',18):''} <span style="color:${f.w===1?'var(--y)':f.w===0?'var(--r)':'var(--mu)'};font-size:14px">上次${f.w===1?'贏':f.w===0?'輸':'平手'}</span><small>${BODY[f.spec.body].n}・${WEP[f.spec.wep].n}・${f.spec.prog.length} 條規則・${MAPS[f.map]?MAPS[f.map].n:''}・${ago(f.t)}</small></div><button class="big g" data-gh="${i}">${ic('play')}對戰</button></div>`).join('')}</div>`:'<p style="text-align:center">還沒有連線對戰的紀錄。<br>跟別人連線打完一場，對手就會留在這裡，最多記 10 場。</p>'}
-  <div class="row"><button class="big s" data-x>回車庫</button></div>`);
+  <div class="row"><button class="big s" data-x>關閉</button></div>`);
   $('mbox').onclick=ev=>{const b=ev.target.closest('button');if(!b)return;if(b.dataset.x!==undefined)return closeModal();
     if(b.dataset.gh!==undefined){const i=+b.dataset.gh,f=S.gh[i];closeModal();startMatch({a:S.spec,b:f.spec,seed:(Math.random()*2**31)|0,me:0,mode:'ghost',gh:i,map:f.map|0})}}}
 function codeLink(){return location.origin+location.pathname+'?bot='+botCode(S.spec).replace(/-/g,'')}
@@ -1183,7 +1264,7 @@ function openCodes(msg){const my=botCode(S.spec);NET.cmsg=msg||NET.cmsg||'';
   <h3>跟朋友的機器人打</h3><div class="cin"><input id="fcode" placeholder="輸入朋友的代碼" autocomplete="off" autocapitalize="characters" spellcheck="false"><button class="big y" data-c="add">加入</button></div>
   <p class="err" id="cerr">${esc(NET.cmsg)}</p>
   ${S.fr.length?`${mapsHTML(S.map|0,true)}<div class="frl">${S.fr.map((f,i)=>`<div class="fr"><canvas data-spec="${JSON.stringify({s:f.spec}).replace(/"/g,'&quot;')}" width="48" height="48"></canvas><div class="nm2">${avHTML(f.spec.av,26)} ${esc(f.spec.name)}${f.beat?' '+ic('trophy',18):''}<small>${BODY[f.spec.body].n}・${WEP[f.spec.wep].n}・${f.spec.prog.length} 條規則</small></div><button class="big g" data-fr="${i}">${ic('play')}對戰</button><button class="del" data-frd="${i}" aria-label="刪掉">${ic('del')}</button></div>`).join('')}</div>`:'<p style="text-align:center">還沒有朋友的機器人。請朋友按「機器人代碼」把代碼傳給你。</p>'}
-  <div class="row"><button class="big s" data-x>回車庫</button></div>`);
+  <div class="row"><button class="big s" data-x>關閉</button></div>`);
   const say=t=>{NET.cmsg=t;$('cerr').textContent=t};
   $('mbox').onclick=async ev=>{const b=ev.target.closest('button');if(!b)return;const c=b.dataset.c;
     if(b.dataset.x!==undefined){NET.cmsg='';return closeModal()}
@@ -1269,20 +1350,20 @@ function roomRender(){renderNetbar();if($('modal').hidden)return;const st=NET.st
     if(n==='codes'){openCodes();return}
     if(n==='ghost'){openGhosts();return}
     if(n==='host')netHost();if(n==='join'){NET.st='join';NET.inp='';NET.err='';roomRender()}
-    if(n==='close'){if(!NET.on)NET.st='';closeModal()}
+    if(n==='close'){if(!NET.on)NET.st='';closeModal();if(NET.on)showView('build')}
     if(n==='leave'){netClose();NET.st='';NET.err='';roomRender()}
     if(b.dataset.sp&&NET.host){NET.spd=+b.dataset.sp;if(NET.oppPid)sigPub({ty:'spd',to:NET.oppPid,v:NET.spd});roomRender()}
     if(b.dataset.mp!==undefined&&NET.host){NET.map=+b.dataset.mp;if(NET.oppPid)sigPub({ty:'map',to:NET.oppPid,v:NET.map});roomRender()}
     if(n==='go'){NET.meRdy=true;NET.opRdy=true;tryStart()}
     if(k!==undefined){if(k==='b')NET.inp=NET.inp.slice(0,-1);else if(k==='ok'){if(NET.inp.length===6)netJoin(NET.inp);else NET.err='密碼是 6 個數字'}else if(NET.inp.length<6)NET.inp+=k;roomRender()}}}
-function renderNetbar(){const on=NET.on;$('bReady').hidden=!(on&&NET.oppPid);$('bOnline').hidden=!!(on&&NET.oppPid);$('bCodes').hidden=!!(on&&NET.oppPid);
+function renderNetbar(){const on=NET.on,inR=!!(on&&NET.oppPid);$('bReady').hidden=!inR;$('hReady').hidden=!inR;$('hReady').disabled=!!NET.meRdy;$('hCodes').hidden=inR;$('hGhost').hidden=inR;$('hRoom').innerHTML=`${ic('link')}${on?(inR?(NET.host?'換地圖・速度':'看房間'):'回到房間'):'開房間・輸入密碼'}`;$('hOn').innerHTML=on?`<div class="hst on">${ic('link')} 連線中・密碼 <b>${NET.code}</b><br>${NET.opp?'對手：'+esc(NET.opp.name):'等朋友加入…'}${NET.meRdy?'<br>你準備好了':''}${NET.opRdy&&NET.oppPid?'<br>對手準備好了':''}</div>`:`<div class="hst">和朋友即時對戰，或挑戰朋友傳來的機器人。<br>連線 <b>${S.onW}</b> 勝 <b>${S.onL}</b> 敗・朋友代碼 <b>${S.fr.length}</b> 個・幽靈對手 <b>${S.gh.length}</b> 個</div>`;
   $('netbar').innerHTML=on?`${ic('link')} 連線中（密碼 ${NET.code}）${NET.opp?'對手：'+esc(NET.opp.name):'等朋友加入'}　速度 ${NET.spd}x　地圖 ${MAPS[NET.map].n}${NET.meRdy?'　你準備好了':''}${NET.opRdy&&NET.oppPid?'　對手準備好了':''}${NET.oppPid?`<button class="nbset" data-nb>${ic('map',20)}${NET.host?'換地圖・速度':'看房間'}</button>`:''}`:'';
   $('bReady').disabled=NET.meRdy}
 $('netbar').onclick=ev=>{if(ev.target.closest('[data-nb]'))openOnline()};
 addEventListener('beforeunload',()=>{if(NET.on)sigPub({ty:'bye'})});
 
 /* 第一次的小提示 */
-function showTip(){if(S.tip||$('garage').hidden)return;const ch=document.querySelector('.chip.a');if(!ch)return;const r=ch.getBoundingClientRect(),t=$('tip');t.textContent='點這些格子就能換條件和動作，排好後按「單人關卡」開始闖關！';t.style.left=Math.max(8,r.left-10)+'px';t.style.top=(r.bottom+10)+'px';t.hidden=false;
+function showTip(){if(S.tip||$('garage').hidden||VIEW!=='build'||TU)return;const ch=document.querySelector('.chip.a');if(!ch)return;const r=ch.getBoundingClientRect(),t=$('tip');t.textContent='點這些格子就能換條件和動作，排好後按「完成，去對戰」！';t.style.left=Math.max(8,r.left-10)+'px';t.style.top=(r.bottom+10)+'px';t.hidden=false;
   const off=()=>{t.hidden=true;S.tip=1;save();removeEventListener('pointerdown',off)};addEventListener('pointerdown',off)}
 /* ================= 聲音（全部用程式即時合成，不用音檔） ================= */
 const AU={ctx:null,mus:null,fx:null,eng:null,engF:null,nb:null,mode:'garage',step:0,next:0,timer:0,last:{}};
@@ -1338,7 +1419,7 @@ function musTick(){const c=AU.ctx;if(!c||c.state!=='running')return;const bat=AU
 function sndBtns(){for(const id of['sndG','sndB']){const b=$(id);b.innerHTML=ic(S.mute?'mute':'snd',24);b.title=S.mute?'目前靜音，點一下打開聲音':'點一下靜音'}}
 function toggleSnd(){S.mute=!S.mute;save();sndBtns();if(AU.ctx){const t=AU.ctx.currentTime;AU.mus.gain.setTargetAtTime(S.mute?0:.16,t,.05);AU.fx.gain.setTargetAtTime(S.mute?0:.5,t,.05)}}
 $('sndG').onclick=toggleSnd;$('sndB').onclick=toggleSnd;sndBtns();
-paintIcons(document);renderGarage();setTimeout(showTip,300);
+paintIcons(document);showView('home');
 if(QS.get('bot')){const i=addFriend(QS.get('bot'));try{history.replaceState(null,'',location.pathname)}catch(e){}openCodes(i===null?'這個連結的代碼不對':'收到朋友的機器人「'+S.fr[i].spec.name+'」！挑一張地圖，按「對戰」。')}
 window.__gb={BAL,LV,startLevel,openPractice,botCode,readCode,addFriend,diagnose,applyHint,WEP,BODY,MAPS,setMap,S,newGame,step,gHash,FOES,cleanSpec,get M(){return M},startMatch,NET};
 </script>
