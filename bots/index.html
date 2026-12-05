@@ -717,7 +717,7 @@ let M=null,raf=0,speed=1;
 const cv=$('cv'),g=cv.getContext('2d'),SC=960/AW;
 function startMatch(o){closePick();const a=cleanSpec(o.a),b=cleanSpec(o.b);
   M={...o,map:MAPS[o.map]?o.map:0,a,b,acc:0,last:performance.now(),parts:[],hd:[0,Math.PI],tu:[],rk:[0,0],fl:[false,true],ri:[-2,-2],done:false,shake:0,P0:[a.prog.slice(),b.prog.slice()],ord:[a.prog.map((_,i)=>i),b.prog.map((_,i)=>i)],inp:[],oppT:0,lastOpp:Date.now(),tkAt:0,fin:false};M.G=mkG();M.pets=[a,b].map((sp,i)=>sp.pet?{k:sp.pet,x:M.G.bots[i].x+(i?30:-30),y:M.G.bots[i].y+28,ph:0,vx:0,flip:!!i,bl:0,blT:1+Math.random()*3,ht:1.5+Math.random()*2,sc:0,jmp:0}:null);M.pets=[a,b].map((sp,i)=>sp.pet?{k:sp.pet,x:M.G.bots[i].x+(i?30:-30),y:M.G.bots[i].y+28,ph:0,vx:0,flip:!!i,bl:0,blT:1+Math.random()*3,ht:1.5+Math.random()*2,sc:0,jmp:0}:null);
-  $('garage').hidden=true;$('battle').hidden=false;$('res').hidden=true;$('rpw').hidden=true;$('rpPause').hidden=true;$('fogB').hidden=true;$('tip').hidden=true;
+  $('garage').hidden=true;$('battle').hidden=false;$('res').hidden=true;$('rpw').hidden=true;$('rpPause').hidden=true;$('fogB').hidden=true;$('quit').hidden=o.mode==='online';$('tip').hidden=true;
   sidePanel('sideA',a,0);sidePanel('sideB',b,1);
   for(const[k,s,i]of[['hpA',a,0],['hpB',b,1]]){const el=$(k);el.querySelector('.n').textContent=s.name+(o.me===i?'（你）':'');el.querySelector('.bg i').style.background=o.me===i?'var(--b)':'var(--r)'}
   if(o.mode==='online')speed=[1,2,4].includes(o.spd)?o.spd:1;$('spd').hidden=o.mode==='online';$('spd').textContent='速度 '+speed+'x';
@@ -876,7 +876,7 @@ function hud(){const G=M.G;G.bots.forEach((b,i)=>{const el=$(i?'hpB':'hpA');el.q
     const k=b.ri<0?-1:M.P0[i].indexOf(b.spec.prog[b.ri]);if(M.ri[i]!==k){M.ri[i]=k;const sd=$(i?'sideB':'sideA');sd.querySelectorAll('.br').forEach(x=>x.classList.toggle('on',+x.dataset.o===k))}});
   $('clock').textContent=Math.max(0,Math.ceil(DUR-G.t))}
 $('spd').onclick=()=>{speed=speed===1?2:speed===2?4:1;$('spd').textContent='速度 '+speed+'x'};
-$('quit').onclick=()=>{if(M&&M.mode==='online'&&!M.G.over){if(!confirmQuit())return}leaveBattle()};
+$('quit').onclick=()=>{if(M&&M.mode==='online'&&!M.G.over)return;/* 連線對戰打到結束前不能自己離開 */leaveBattle()};
 function confirmQuit(){return true}
 function leaveBattle(){cancelAnimationFrame(raf);engineOff();musicMode('garage');const on=M&&M.mode==='online';M=null;$('battle').hidden=true;$('garage').hidden=false;if(on&&NET.on&&(!NET.st||NET.st==='game'))NET.st='room';renderGarage()}
 function finish(){engineOff();jingle(M.G.over.w===M.me?1:M.G.over.w===-1?0:-1);const G=M.G,w=G.over.w,me=M.me,A=G.bots[0],B=G.bots[1],mine=G.bots[me],their=G.bots[1-me];
@@ -890,7 +890,7 @@ function finish(){engineOff();jingle(M.G.over.w===M.me?1:M.G.over.w===-1?0:-1);c
   M.res={w,ko:G.over.ko,dealt:Math.round(mine.dealt),hits:mine.hits,tdealt:Math.round(their.dealt)};
   M.hints=w!==me?diagnose(G,me,S.spec.prog):[];M.hi=0;M.hdone=0;
   setTimeout(()=>{if(M)showRes()},700)}
-function showRes(){const r=M.res,me=M.me,w=r.w;$('res').hidden=false;$('resT').textContent=w===-1?'平手！':w===me?'你贏了！':'輸了…';$('resT').style.color=w===me?'var(--y)':w===-1?'var(--tx)':'var(--r)';
+function showRes(){const r=M.res,me=M.me,w=r.w;$('res').hidden=false;$('quit').hidden=false;$('resT').textContent=w===-1?'平手！':w===me?'你贏了！':'輸了…';$('resT').style.color=w===me?'var(--y)':w===-1?'var(--tx)':'var(--r)';
   $('resP').innerHTML=`${r.ko?(w===me?'把對手打倒了':w===-1?'同時倒下':'被打倒了'):'時間到，比剩下的血'}<br>你造成 <b>${r.dealt}</b> 傷害，打中 ${r.hits} 次　對手造成 <b>${r.tdealt}</b>`+(M.saved?'<br><span style="font-size:13px">你在對戰中換的順序已經存回車庫了。</span>':'')+(M.newTrophy?`<br>${ic('trophy',20)} 拿到 ${esc(M.mode==='friend'?M.b.name:FOES[M.foe].sp.name)} 的獎盃！`:'')+(M.unl?`<div class="unl"><canvas id="unlC" width="72" height="72"></canvas><div>${M.unl>0?`解鎖新外觀：<b>${SKINS[M.unl]}</b><br><span style="font-size:13px">到車庫按「換外觀」就能用</span>`:'<b>你打贏全部關卡，拿到冠軍！</b>'}</div></div>`:'')+hintHTML();
   const nx=M.mode==='level'&&r.w===me&&M.lv+1<LV.length?`<button class="big g" data-b="next">${ic('play')}下一關</button>`:'';
   const again=M.mode==='online'?`<button class="big g" data-b="ready">${ic('play')}再打一場</button>`:`<button class="big y" data-b="again">${ic('play')}再打一次</button>`;
