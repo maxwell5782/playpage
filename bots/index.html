@@ -75,6 +75,7 @@ header .rec{margin-left:auto;display:flex;gap:10px;align-items:center;color:var(
 .tools button:disabled{opacity:.25}
 #addRule{margin-top:8px;padding:10px;border-radius:14px;border:2px dashed var(--ln);color:var(--mu);font-size:16px;display:flex;justify-content:center;align-items:center;gap:6px}
 footer{display:flex;gap:12px;padding:10px 18px 14px;align-items:center}
+.codeb{font-size:15px;line-height:1.25;padding:10px 16px;border-radius:16px;text-align:left;gap:8px}.codeb .ic{width:30px;height:30px}
 #netbar{flex:1;color:var(--mu);font-size:15px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .nbset{display:flex;align-items:center;gap:5px;background:var(--pn2);color:var(--tx);font-weight:900;padding:7px 12px;border-radius:12px;box-shadow:0 3px 0 #11182a}
 .big{padding:14px 26px;border-radius:16px;font-size:20px;font-weight:900;display:flex;align-items:center;gap:8px}
@@ -211,7 +212,7 @@ header .sndb{margin-left:auto}
 .rule{flex-wrap:wrap;gap:5px;padding:6px}
 .chip{font-size:14px;min-height:38px;padding:5px 8px 5px 5px}
 .kw{font-size:13px}
-footer{padding:8px 10px 12px;gap:8px;flex-wrap:wrap}
+footer{padding:8px 10px 12px;gap:8px;flex-wrap:wrap}.codeb{order:-1;flex-basis:100%;justify-content:center;padding:6px 10px;font-size:14px}.codeb .br{display:none}.codeb .ic{width:22px;height:22px}
 #netbar{flex-basis:100%;font-size:13px}
 .big{padding:12px 14px;font-size:17px;flex:1;justify-content:center}
 #battle{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:auto minmax(0,1fr);gap:8px;padding:8px}
@@ -277,6 +278,7 @@ footer{padding:8px 10px 12px;gap:8px;flex-wrap:wrap}
     </section>
   </div>
   <footer><div id="netbar"></div>
+    <button id="bCodes" class="big g codeb"><canvas class="ic" data-i="code"></canvas><span>挑戰朋友的<br class="br">機器人代碼</span></button>
     <button id="bPractice" class="gbtn" aria-label="單人關卡"><img src="ui/btn_level.png" alt="單人關卡"></button>
     <button id="bOnline" class="gbtn" aria-label="連線對戰"><img src="ui/btn_online.png" alt="連線對戰"></button>
     <button id="bReady" class="big g" hidden><canvas class="ic" data-i="play"></canvas>準備好了</button>
@@ -785,6 +787,7 @@ $('garage').addEventListener('click',ev=>{const t=ev.target.closest('button');if
   if(t.id==='rename'){sp.name=NAME_A[Math.floor(Math.random()*12)]+NAME_B[Math.floor(Math.random()*12)];renderGarage();return}
   if(t.id==='bPractice'){openPractice();return}
   if(t.id==='bOnline'){openOnline();return}
+  if(t.id==='bCodes'){openCodes();return}
   if(t.id==='bReady'){netReady();return}});
 function openPick(btn,i,k){const r=S.spec.prog[i],isA=k==='a',L=isA?ACT:COND,cur=isA?r.a:r.c[+k[1]];
   const pop=$('pop');pop.innerHTML=`<p class="pt">${isA?'<span class="pti">▶</span>機器人要做什麼？':'<span class="pti">◷</span>什麼時候？'}<i class="stripes"></i></p>${isA?'':'<canvas id="distC" width="560" height="150" style="width:100%;max-width:420px;height:auto;display:block;margin:0 auto 8px;border-radius:10px"></canvas>'}<div class="grid">${k==='c1'?`<button data-v=""><span>${ic('del')}</span><span>不用第二個條件</span></button>`:''}${(isA?ACT_G:COND_G).map(([g,ks])=>{const b=ks.filter(x=>L[x]&&!RETIRED.has(x)&&!(k==='c1'&&x==='always'));return b.length?`<p class="gh">${g}</p>`+b.map(x=>`<button data-v="${x}" class="${x===cur?'on':''}">${ic(L[x].i)}<span>${L[x].n}<small>${L[x].h}</small></span></button>`).join(''):''}).join('')}</div>`;
@@ -1101,8 +1104,9 @@ function finish(){engineOff();jingle(M.G.over.w===M.me?1:M.G.over.w===-1?0:-1);c
 function showRes(){const r=M.res,me=M.me,w=r.w;$('res').hidden=false;$('quit').hidden=false;$('resT').textContent=w===-1?'平手！':w===me?'你贏了！':'輸了…';$('resT').style.color=w===me?'var(--y)':w===-1?'var(--tx)':'var(--r)';
   $('resP').innerHTML=`${r.ko?(w===me?'把對手打倒了':w===-1?'同時倒下':'被打倒了'):'時間到，比剩下的血'}<br>你造成 <b>${r.dealt}</b> 傷害，打中 ${r.hits} 次　對手造成 <b>${r.tdealt}</b>`+(M.saved?'<br><span style="font-size:13px">你在對戰中換的順序已經存回車庫了。</span>':'')+(M.newTrophy?`<br>${ic('trophy',20)} 拿到 ${esc(M.mode==='friend'||M.mode==='ghost'?M.b.name:FOES[M.foe].sp.name)} 的獎盃！`:'')+(M.unl?`<div class="unl"><canvas id="unlC" width="72" height="72"></canvas><div>${M.unl>0?`解鎖新外觀：<b>${SKINS[M.unl]}</b><br><span style="font-size:13px">到車庫按「換外觀」就能用</span>`:'<b>你打贏全部關卡，拿到冠軍！</b>'}</div></div>`:'')+hintHTML();
   const nx=M.mode==='level'&&r.w===me&&M.lv+1<LV.length?`<button class="big g" data-b="next">${ic('play')}下一關</button>`:'';
+  const brag=M.mode==='friend'&&r.w===me?`<button class="big b" data-b="brag">${ic('share')}告訴朋友我贏了</button>`:'';
   const again=M.mode==='online'?`<button class="big g" data-b="ready">${ic('play')}再打一場</button>`:`<button class="big y" data-b="again">${ic('play')}再打一次</button>`;
-  $('resB').innerHTML=`<button class="big s" data-b="edit">改程式</button><button class="big s" data-b="replay">${ic('replay')}看重播</button>`+(nx?`<button class="big s" data-b="again">再一次</button>`+nx:again);
+  $('resB').innerHTML=`<button class="big s" data-b="edit">改程式</button><button class="big s" data-b="replay">${ic('replay')}看重播</button>`+(nx?`<button class="big s" data-b="again">再一次</button>`+nx:again)+brag;
   const uc=$('unlC');if(uc){const g2=uc.getContext('2d');if(M.unl>0)drawTank(g2,36,42,58,M.unl,-Math.PI/2,-Math.PI/2-.55,0,M.unl);else{g2.imageSmoothingEnabled=false;g2.drawImage(iconImg('trophy'),6,6,60,60)}}}
 /* 重播：用同樣的種子和換順序紀錄重算一次，標出每一刻用的規則 */
 function startReplay(){const T=mkG(),tr=[[],[]];while(!T.over){applyInp(T);step(T);if(T.tick%THINK===1)T.bots.forEach((b,s)=>tr[s].push(b.ri<0?-1:M.P0[s].indexOf(b.spec.prog[b.ri])))}
@@ -1129,6 +1133,8 @@ $('res').onclick=ev=>{const b=ev.target.closest('button');if(!b||!M)return;const
   if(k==='hint'){const h=M.hints[M.hi%M.hints.length];if(applyHint(S.spec,h)){M.hdone=1;S.spec=cleanSpec(S.spec);save();specChanged();showRes()}return}
   if(k==='hnext'){M.hi++;M.hdone=0;showRes();return}
   if(k==='replay'){startReplay();return}
+  if(k==='brag'){/* 打贏朋友的代碼：把「我贏了」和自己的代碼連結傳回去，換朋友來挑戰 */const url=codeLink(),txt=`我的「${S.spec.name}」打贏了你的「${M.b.name}」！換你來挑戰我的機器人：`;
+    (async()=>{try{if(navigator.share){await navigator.share({title:'齒輪擂台',text:txt,url});b.textContent='傳好了！'}else{await navigator.clipboard.writeText(txt+' '+url);b.textContent='複製好了，貼給朋友！'}}catch(e){if(e&&e.name!=='AbortError')b.textContent='沒辦法分享，請用「機器人代碼」傳'}})();return}
   if(k==='again'){const o=M;startMatch({a:S.spec,b:o.b,seed:(Math.random()*2**31)|0,me:0,mode:o.mode,foe:o.foe,fr:o.fr,gh:o.gh,lv:o.lv,map:o.map})}
   if(k==='next'){startLevel(M.lv+1);return}
   if(k==='edit')leaveBattle();
@@ -1189,14 +1195,18 @@ const QS=new URLSearchParams(location.search);
 const BROKERS=['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt','wss://test.mosquitto.org:8081'];
 const NET={on:false,host:false,pid:'',code:'',sig:null,st:'',err:'',inp:'',opp:null,oppPid:'',last:0,hb:0,meRdy:false,opRdy:false,spd:1,map:0};
 const rid=()=>Math.random().toString(36).slice(2,8);
-function loadMqtt(){return new Promise(res=>{if(window.mqtt)return res(true);const sc=document.createElement('script');sc.src='https://unpkg.com/mqtt@4.3.7/dist/mqtt.min.js';sc.onload=()=>res(true);sc.onerror=()=>res(false);document.head.appendChild(sc)})}
+function loadMqtt(){const L=['https://unpkg.com/mqtt@4.3.7/dist/mqtt.min.js','https://cdn.jsdelivr.net/npm/mqtt@4.3.7/dist/mqtt.min.js'];return new Promise(res=>{if(window.mqtt)return res(true);const go=i=>{if(i>=L.length)return res(false);const sc=document.createElement('script');sc.src=L[i];sc.onload=()=>res(true);sc.onerror=()=>go(i+1);document.head.appendChild(sc)};go(0)})}
 async function sigOpen(code,onMsg){const topic='gearbot/v1/'+code;
   if(QS.get('net')==='bc'){const bc=new BroadcastChannel('gearbot_'+code);bc.onmessage=e=>onMsg(e.data);return{pub:m=>bc.postMessage(JSON.parse(JSON.stringify(m))),close:()=>bc.close()}}
   if(!(await loadMqtt()))return null;
-  for(const u of BROKERS){const c=await new Promise(res=>{let done=false,cl;try{cl=mqtt.connect(u,{clientId:'gb_'+rid(),clean:true,connectTimeout:5000,reconnectPeriod:2000,keepalive:20})}catch(e){return res(null)}
-      const t=setTimeout(()=>{if(!done){done=true;try{cl.end(true)}catch(e){}res(null)}},6000);
-      cl.on('connect',()=>{if(done)return;done=true;clearTimeout(t);cl.subscribe(topic,{qos:1},()=>res(cl))});cl.on('error',()=>{})});
-    if(c){c.on('message',(tp,buf)=>{try{onMsg(JSON.parse(buf.toString()))}catch(e){}});return{pub:m=>c.publish(topic,JSON.stringify(m),{qos:1}),close:()=>{try{c.end(true)}catch(e){}}}}}
+  /* 同時連上所有伺服器，每則訊息每台都送；收到時用訊息編號去掉重複。只要兩邊有一台共同連得上的伺服器就能對戰 */
+  const cls=[],seen=new Set(),seenQ=[];let n=0;const mid=rid();
+  const onRaw=buf=>{try{const m=JSON.parse(buf.toString());if(m._i){if(seen.has(m._i))return;seen.add(m._i);seenQ.push(m._i);if(seenQ.length>400)seen.delete(seenQ.shift());delete m._i}onMsg(m)}catch(e){}};
+  const first=await new Promise(res=>{let left=BROKERS.length,ok=false;
+    BROKERS.forEach(u=>{let cl;try{cl=mqtt.connect(u,{clientId:'gb_'+rid(),clean:true,connectTimeout:5000,reconnectPeriod:2000,keepalive:20})}catch(e){if(--left===0&&!ok)res(false);return}
+      let sub=false;const t=setTimeout(()=>{if(!sub){try{cl.end(true)}catch(e){}if(--left===0&&!ok)res(false)}},6000);
+      cl.on('connect',()=>{if(sub)return;cl.subscribe(topic,{qos:1},()=>{sub=true;clearTimeout(t);cls.push(cl);if(!ok){ok=true;res(true)}})});cl.on('message',(tp,buf)=>onRaw(buf));cl.on('error',()=>{})})});
+  if(first)return{pub:m=>{const s2=JSON.stringify(Object.assign({_i:mid+'.'+(n++)},m));cls.forEach(c=>{try{c.publish(topic,s2,{qos:1})}catch(e){}})},close:()=>{cls.forEach(c=>{try{c.end(true)}catch(e){}})}};
   return null}
 function sigPub(m){if(NET.sig)NET.sig.pub(Object.assign({f:NET.pid},m))}
 function onSig(m){if(!NET.on||!m||m.f===NET.pid||(m.to&&m.to!==NET.pid))return;
@@ -1258,7 +1268,7 @@ function roomRender(){renderNetbar();if($('modal').hidden)return;const st=NET.st
     if(b.dataset.mp!==undefined&&NET.host){NET.map=+b.dataset.mp;if(NET.oppPid)sigPub({ty:'map',to:NET.oppPid,v:NET.map});roomRender()}
     if(n==='go'){NET.meRdy=true;NET.opRdy=true;tryStart()}
     if(k!==undefined){if(k==='b')NET.inp=NET.inp.slice(0,-1);else if(k==='ok'){if(NET.inp.length===6)netJoin(NET.inp);else NET.err='密碼是 6 個數字'}else if(NET.inp.length<6)NET.inp+=k;roomRender()}}}
-function renderNetbar(){const on=NET.on;$('bReady').hidden=!(on&&NET.oppPid);$('bOnline').hidden=!!(on&&NET.oppPid);
+function renderNetbar(){const on=NET.on;$('bReady').hidden=!(on&&NET.oppPid);$('bOnline').hidden=!!(on&&NET.oppPid);$('bCodes').hidden=!!(on&&NET.oppPid);
   $('netbar').innerHTML=on?`${ic('link')} 連線中（密碼 ${NET.code}）${NET.opp?'對手：'+esc(NET.opp.name):'等朋友加入'}　速度 ${NET.spd}x　地圖 ${MAPS[NET.map].n}${NET.meRdy?'　你準備好了':''}${NET.opRdy&&NET.oppPid?'　對手準備好了':''}${NET.oppPid?`<button class="nbset" data-nb>${ic('map',20)}${NET.host?'換地圖・速度':'看房間'}</button>`:''}`:'';
   $('bReady').disabled=NET.meRdy}
 $('netbar').onclick=ev=>{if(ev.target.closest('[data-nb]'))openOnline()};
