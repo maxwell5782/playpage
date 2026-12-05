@@ -16,6 +16,8 @@ canvas.ic,img.ic{image-rendering:pixelated;width:24px;height:24px;flex:none}
 header{display:flex;align-items:center;gap:14px;padding:10px 18px;background:#0f1422;border-bottom:2px solid var(--ln)}
 header h1{margin:0;font-size:24px;letter-spacing:.08em;display:flex;align-items:center;gap:8px}
 header .home{color:var(--mu);text-decoration:none;font-size:15px;padding:6px 10px;border-radius:10px;background:var(--pn)}
+header .sndb{width:44px;height:40px;border-radius:10px;background:var(--pn);display:grid;place-items:center}
+.bctl .sndb{padding:6px 12px;display:grid;place-items:center}
 header .rec{margin-left:auto;display:flex;gap:10px;align-items:center;color:var(--mu);font-size:15px}
 .gmain{flex:1;display:flex;gap:14px;padding:14px 18px;min-height:0}
 .bot{width:330px;flex:none;background:var(--pn);border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:8px;overflow:auto}
@@ -182,7 +184,7 @@ footer{padding:8px 10px 12px;gap:8px;flex-wrap:wrap}
 <body>
 
 <div id="garage" class="scr">
-  <header><a class="home" href="../">← 遊戲屋</a><h1><canvas class="ic" data-i="gear"></canvas>齒輪擂台</h1><div class="rec" id="rec"></div></header>
+  <header><a class="home" href="../">← 遊戲屋</a><h1><canvas class="ic" data-i="gear"></canvas>齒輪擂台</h1><div class="rec" id="rec"></div><button class="sndb" id="sndG" aria-label="聲音"></button></header>
   <div class="gmain">
     <section class="bot">
       <canvas id="prev" width="96" height="96"></canvas><button id="skinBtn" class="opt" style="flex-direction:row;justify-content:center;gap:6px;padding:8px">換外觀<span id="skinName" style="color:var(--mu)"></span></button>
@@ -215,7 +217,7 @@ footer{padding:8px 10px 12px;gap:8px;flex-wrap:wrap}
     <div id="cvw"><canvas id="cv" width="960" height="600"></canvas>
       <div id="res" hidden><div class="box"><h2 id="resT"></h2><p id="resP"></p><div class="row" style="justify-content:center" id="resB"></div></div></div>
     </div>
-    <div class="bctl"><span id="mapN" class="mapn"></span><button id="spd">速度 1x</button><button id="quit">離開</button></div>
+    <div class="bctl"><span id="mapN" class="mapn"></span><button class="sndb" id="sndB" aria-label="聲音"></button><button id="spd">速度 1x</button><button id="quit">離開</button></div>
   </div>
   <div class="bside" id="sideB"></div>
 </div>
@@ -279,6 +281,8 @@ ebridge:['.....rr.....','....rrrr....','.....rr.....','.nnnnnnnnnn.','.n.n.n.n.n
 center:['.....r......','.....rrr....','.....rrrr...','.....r......','.....r......','.....r......','...ggggg....','.gggggggggg.','gggggggggggg','.gggggggggg.','...ggggg....','............'],
 head:['............','..ss....ss..','..ssssssss..','..sddddds...','..sddddds...','..sddddds...','..ssssssss..','.nnnnnnnnnnn','bbbbbbbbbbbb','cbbbcbbbcbbb','bbbbbbbbbbbb','............'],
 map:['............','.gggbbbggg..','.gggbbbggg..','.ggnnnnngg..','.gggbbbggg..','.ggsbbbggg..','.ggsbbbsgg..','.gggbbbsgg..','.ggnnnnngg..','.gggbbbggg..','.gggbbbggg..','............'],
+snd:['............','.....w......','....ww......','.wwwww..w...','.wwwww...w..','.wwwww...w..','.wwwww...w..','.wwwww..w...','....ww......','.....w......','............','............'],
+mute:['............','.....w......','....ww......','.wwwww.r...r','.wwwww..r.r.','.wwwww...r..','.wwwww..r.r.','.wwwww.r...r','....ww......','.....w......','............','............'],
 fist:['............','............','...sssss....','..sswwwss...','..swwwwws...','..swwwwws...','..sswwwss...','...sssss....','....dd......','....dd......','............','............']};
 const icCache={};
 function iconCanvas(name,size){const c=document.createElement('canvas');c.width=c.height=12;c.className='ic';const g=c.getContext('2d');const a=ICONS[name]||ICONS.gear;
@@ -543,7 +547,7 @@ function startMatch(o){closePick();const a=cleanSpec(o.a),b=cleanSpec(o.b);
   for(const[k,s,i]of[['hpA',a,0],['hpB',b,1]]){const el=$(k);el.querySelector('.n').textContent=s.name+(o.me===i?'（你）':'');el.querySelector('.bg i').style.background=o.me===i?'var(--b)':'var(--r)'}
   if(o.mode==='online')speed=[1,2,4].includes(o.spd)?o.spd:1;$('spd').hidden=o.mode==='online';$('spd').textContent='速度 '+speed+'x';
   $('mapN').innerHTML=ic('map')+MAPS[M.map].n;
-  fitCanvas();cancelAnimationFrame(raf);raf=requestAnimationFrame(loop)}
+  musicMode('battle');fitCanvas();cancelAnimationFrame(raf);raf=requestAnimationFrame(loop)}
 function colOf(i){return M.me===i?COL.me:COL.foe}
 function sidePanel(id,s,i){const el=$(id),mine=M.me===i;el.innerHTML=`<div class="who"><canvas width="48" height="48"></canvas><div>${esc(s.name)}${mine?'（你）':''}<small>${BODY[s.body].n}・${WEP[s.wep].n}</small></div></div>`+
   (mine?'<p class="hint">按住規則上下拖拉，可以隨時換順序</p>':'')+`<div class="rl"></div><div class="br idle" data-o="-1">${ic('idle')}都不成立：發呆</div>`;
@@ -585,8 +589,8 @@ function loop(now){raf=requestAnimationFrame(loop);if(!M)return;let dt=Math.min(
   if(on&&now-M.tkAt>250&&NET.oppPid){M.tkAt=now;sigPub({ty:'tk',to:NET.oppPid,t:M.G.tick})}
   if(!M.G.over){const hold=on&&Date.now()-M.lastOpp<5000&&M.G.tick-M.oppT>45;if(hold)M.acc=0;else M.acc+=dt*speed;while(M.acc>=DT&&!M.G.over){applyInp(M.G);step(M.G);M.acc-=DT;eatFx(M.G)}}
   if(M.G.over&&!M.fin){M.overAt=M.overAt||now;if(!on||M.oppT>=M.G.tick||now-M.overAt>2500){M.fin=true;finish()}}
-  updParts(dt);draw(now/1000);hud()}
-function eatFx(G){for(const f of G.fx.splice(0)){const c=colOf(f.s),P=M.parts,r=Math.random;
+  engineUpd();updParts(dt);draw(now/1000);hud()}
+function eatFx(G){for(const f of G.fx.splice(0)){const c=colOf(f.s),P=M.parts,r=Math.random;sfx(f);
   if(f.k==='hit'){for(let i=0;i<6;i++)P.push({x:f.x,y:f.y,vx:(r()-.5)*220,vy:(r()-.5)*220,t:.35,c:f.sh?'#5ee0ff':'#ffd23f',s:3});P.push({x:f.x,y:f.y-20,vx:0,vy:-40,t:.7,txt:'-'+(Math.round(f.v)||f.v),c:f.sh?'#5ee0ff':'#fff'})}
   if(f.k==='boom'){M.shake=.2;for(let i=0;i<16;i++)P.push({x:f.x,y:f.y,vx:(r()-.5)*300,vy:(r()-.5)*300,t:.5,c:i%2?'#ff9a3c':'#ffd23f',s:5});P.push({x:f.x,y:f.y,ring:55,t:.3,c:'#ff9a3c'})}
   if(f.k==='spark')for(let i=0;i<3;i++)P.push({x:f.x,y:f.y,vx:(r()-.5)*120,vy:(r()-.5)*120,t:.2,c:'#ccd',s:2});
@@ -644,8 +648,8 @@ function hud(){const G=M.G;G.bots.forEach((b,i)=>{const el=$(i?'hpB':'hpA');el.q
 $('spd').onclick=()=>{speed=speed===1?2:speed===2?4:1;$('spd').textContent='速度 '+speed+'x'};
 $('quit').onclick=()=>{if(M&&M.mode==='online'&&!M.G.over){if(!confirmQuit())return}leaveBattle()};
 function confirmQuit(){return true}
-function leaveBattle(){cancelAnimationFrame(raf);const on=M&&M.mode==='online';M=null;$('battle').hidden=true;$('garage').hidden=false;if(on&&NET.on&&(!NET.st||NET.st==='game'))NET.st='room';renderGarage()}
-function finish(){const G=M.G,w=G.over.w,me=M.me,A=G.bots[0],B=G.bots[1],mine=G.bots[me],their=G.bots[1-me];
+function leaveBattle(){cancelAnimationFrame(raf);engineOff();musicMode('garage');const on=M&&M.mode==='online';M=null;$('battle').hidden=true;$('garage').hidden=false;if(on&&NET.on&&(!NET.st||NET.st==='game'))NET.st='room';renderGarage()}
+function finish(){engineOff();jingle(M.G.over.w===M.me?1:M.G.over.w===-1?0:-1);const G=M.G,w=G.over.w,me=M.me,A=G.bots[0],B=G.bots[1],mine=G.bots[me],their=G.bots[1-me];
   if(M.mode==='online'){if(NET.host)sigPub({ty:'res',h:gHash(G),w});M.myHash=gHash(G);if(M.hostRes)checkRes()}
   if(M.ord[me].some((k,j)=>k!==j)){S.spec.prog=M.ord[me].map(k=>({c:M.P0[me][k].c.slice(),a:M.P0[me][k].a}));M.saved=1}
   if(M.mode==='practice'&&w===me&&!S.beat[FOES[M.foe].id]){S.beat[FOES[M.foe].id]=1;M.newTrophy=1}
@@ -736,6 +740,57 @@ addEventListener('beforeunload',()=>{if(NET.on)sigPub({ty:'bye'})});
 /* 第一次的小提示 */
 function showTip(){if(S.tip)return;const ch=document.querySelector('.chip.a');if(!ch)return;const r=ch.getBoundingClientRect(),t=$('tip');t.textContent='點這些格子就能換條件和動作，排好後按「練習賽」試試看！';t.style.left=Math.max(8,r.left-10)+'px';t.style.top=(r.bottom+10)+'px';t.hidden=false;
   const off=()=>{t.hidden=true;S.tip=1;save();removeEventListener('pointerdown',off)};addEventListener('pointerdown',off)}
+/* ================= 聲音（全部用程式即時合成，不用音檔） ================= */
+const AU={ctx:null,mus:null,fx:null,eng:null,engF:null,nb:null,mode:'garage',step:0,next:0,timer:0,last:{}};
+function auInit(){if(AU.ctx){if(AU.ctx.state==='suspended')AU.ctx.resume();return}
+  let c;try{c=new (window.AudioContext||window.webkitAudioContext)()}catch(e){return}AU.ctx=c;
+  const out=c.createDynamicsCompressor();out.connect(c.destination);
+  AU.mus=c.createGain();AU.mus.gain.value=S.mute?0:.16;AU.mus.connect(out);AU.fx=c.createGain();AU.fx.gain.value=S.mute?0:.5;AU.fx.connect(out);
+  const n=c.createBuffer(1,c.sampleRate,c.sampleRate),d=n.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;AU.nb=n;
+  // 引擎聲：低沉鋸齒波 + 雜訊，經低通
+  const o=c.createOscillator();o.type='sawtooth';o.frequency.value=48;const ns=c.createBufferSource();ns.buffer=n;ns.loop=true;
+  const lp=c.createBiquadFilter();lp.type='lowpass';lp.frequency.value=260;const ng=c.createGain();ng.gain.value=.5;
+  AU.eng=c.createGain();AU.eng.gain.value=0;o.connect(lp);ns.connect(ng);ng.connect(lp);lp.connect(AU.eng);AU.eng.connect(AU.fx);o.start();ns.start();AU.engF=o;
+  AU.next=c.currentTime+.1;AU.timer=setInterval(musTick,80)}
+document.addEventListener('pointerdown',auInit,true);
+document.addEventListener('visibilitychange',()=>{if(!AU.ctx)return;if(document.hidden)AU.ctx.suspend();else AU.ctx.resume()});
+function tone(t,f,dur,type,vol,dest,f2){const c=AU.ctx,o=c.createOscillator(),g=c.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+dur);
+  g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0008,t+dur);o.connect(g);g.connect(dest||AU.fx);o.start(t);o.stop(t+dur+.02)}
+function noise(t,dur,vol,ft,f,f2,q,dest){const c=AU.ctx,s=c.createBufferSource(),fl=c.createBiquadFilter(),g=c.createGain();s.buffer=AU.nb;fl.type=ft;fl.frequency.setValueAtTime(f,t);if(f2)fl.frequency.exponentialRampToValueAtTime(f2,t+dur);fl.Q.value=q||1;
+  g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0008,t+dur);s.connect(fl);fl.connect(g);g.connect(dest||AU.fx);s.start(t,Math.random()*.5);s.stop(t+dur+.02)}
+function sfx(f){if(!AU.ctx||S.mute||AU.ctx.state!=='running')return;const t=AU.ctx.currentTime,k=f.k==='muzzle'?'m'+f.w:f.k,gap={hit:.05,spark:.06,mlaser:.04}[k]||.03;
+  if(t-(AU.last[k]||0)<gap)return;AU.last[k]=t;
+  switch(k){
+    case'mlaser':tone(t,1400,.09,'square',.07,0,320);break;
+    case'mshot':noise(t,.16,.5,'lowpass',2200,500);tone(t,140,.12,'sine',.4,0,60);break;
+    case'mrocket':noise(t,.35,.35,'bandpass',300,1600,2);tone(t,90,.2,'sawtooth',.12,0,200);break;
+    case'boom':noise(t,.6,.9,'lowpass',900,120);tone(t,110,.45,'sine',.7,0,35);break;
+    case'punch':tone(t,180,.14,'sine',.7,0,55);noise(t,.06,.4,'lowpass',1200);break;
+    case'hit':tone(t,260,.07,'square',.08,0,120);break;
+    case'spark':noise(t,.04,.12,'highpass',3000);break;
+    case'shield':tone(t,500,.3,'triangle',.25,0,1300);break;
+    case'super':tone(t,180,.45,'sawtooth',.25,0,900);tone(t,360,.45,'square',.08,0,1800);noise(t,.3,.3,'bandpass',800,3000,3);break;
+    case'heal':[660,880,1175].forEach((n,i)=>tone(t+i*.07,n,.16,'triangle',.25));break;
+    case'dash':noise(t,.25,.4,'highpass',600,4000);break}}
+function engineUpd(){if(!AU.ctx||!M)return;let m=0;for(const b of M.G.bots)if(b.mvx||b.mvy||b.dash>0)m++;const t=AU.ctx.currentTime;
+  AU.eng.gain.setTargetAtTime(S.mute||M.G.over?0:.05+.07*m,t,.08);AU.engF.frequency.setTargetAtTime(42+m*14+(speed-1)*6,t,.15)}
+function engineOff(){if(AU.ctx)AU.eng.gain.setTargetAtTime(0,AU.ctx.currentTime,.05)}
+function jingle(r){if(!AU.ctx||S.mute)return;const t=AU.ctx.currentTime+.1,N=r>0?[523,659,784,1047]:r<0?[392,330,262,196]:[440,440,523];N.forEach((n,i)=>tone(t+i*.13,n,.22,'square',.12));if(r>0)tone(t+.52,1047,.5,'triangle',.2)}
+/* 背景音樂：A 小調 8 小節迴圈；車庫輕鬆版、戰鬥加鼓 */
+const MN=n=>440*Math.pow(2,(n-69)/12);
+const PROG=[45,41,48,43,45,41,43,40],ARP=[0,7,12,15,12,7,3,7];
+function musicMode(m){AU.mode=m}
+function musTick(){const c=AU.ctx;if(!c||c.state!=='running')return;const bat=AU.mode==='battle',sp=bat?60/132/4:60/96/4;
+  while(AU.next<c.currentTime+.25){const st=AU.step,t=AU.next,bar=Math.floor(st/16)%8,i=st%16,root=PROG[bar];
+    if(!S.mute){
+      if(i%2===0)tone(t,MN(root-12+(i%4===2?12:0)),sp*1.8,'square',bat?.22:.14,AU.mus);
+      if(bat||i%2===0)tone(t,MN(root+24+ARP[(i+bar)%8]-(ARP[(i+bar)%8]===3&&(bar===2||bar===3)?-1:0)),sp*.9,'triangle',bat?.13:.1,AU.mus);
+      if(bat){if(i%4===0)tone(t,150,.12,'sine',.55,AU.mus,45);if(i===4||i===12)noise(t,.12,.3,'highpass',1500,0,1,AU.mus);if(i%2===1)noise(t,.03,.12,'highpass',7000,0,1,AU.mus)}
+      if(!bat&&i===0&&bar%2===0)tone(t,MN(root+31),sp*6,'sine',.06,AU.mus)}
+    AU.step++;AU.next+=sp}}
+function sndBtns(){for(const id of['sndG','sndB']){const b=$(id);b.innerHTML=ic(S.mute?'mute':'snd',24);b.title=S.mute?'目前靜音，點一下打開聲音':'點一下靜音'}}
+function toggleSnd(){S.mute=!S.mute;save();sndBtns();if(AU.ctx){const t=AU.ctx.currentTime;AU.mus.gain.setTargetAtTime(S.mute?0:.16,t,.05);AU.fx.gain.setTargetAtTime(S.mute?0:.5,t,.05)}}
+$('sndG').onclick=toggleSnd;$('sndB').onclick=toggleSnd;sndBtns();
 paintIcons(document);renderGarage();setTimeout(showTip,300);
 window.__gb={S,newGame,step,gHash,FOES,cleanSpec,get M(){return M},startMatch,NET};
 </script>
