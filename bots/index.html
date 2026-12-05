@@ -131,6 +131,46 @@ footer{display:flex;gap:12px;padding:10px 18px 14px;align-items:center}
 #tip{position:absolute;z-index:20;background:var(--y);color:#2a2000;font-size:14px;padding:8px 12px;border-radius:12px;max-width:260px;box-shadow:0 4px 12px #0007}
 #tip:after{content:'';position:absolute;left:24px;top:-8px;border:8px solid transparent;border-top:0;border-bottom-color:var(--y)}
 @media (max-width:900px){.bot{width:260px}.bside{width:170px}.foes{grid-template-columns:repeat(2,1fr)}}
+/* 手機直向 */
+@media (max-width:700px) and (orientation:portrait){
+header{padding:8px 10px;gap:8px;flex-wrap:wrap}
+header h1{font-size:19px}
+header .home{font-size:13px;padding:5px 8px}
+header .rec{font-size:12px;gap:4px;order:5;width:100%;margin-left:0}
+header .sndb{margin-left:auto}
+.gmain{flex-direction:column;overflow:auto;padding:8px 10px;gap:10px}
+.bot{width:auto;flex:none;display:grid;grid-template-columns:96px 1fr;gap:6px 10px;padding:10px;overflow:visible}
+.bot canvas#prev{width:96px;height:96px;grid-row:span 2}
+#skinBtn{align-self:end}
+.nm{justify-content:flex-start;font-size:17px;align-self:start}
+.bot h3,.opts,.stats{grid-column:1/-1}
+.opts{gap:5px}.opt{font-size:13px;padding:4px 2px;flex-direction:row;justify-content:center;gap:4px}.opt canvas,.opt .ic{width:22px;height:22px}
+.stats{display:none}.bot h3{margin:0;font-size:12px}
+.prog{flex:none;padding:10px}
+.ph p{font-size:12.5px}
+#rules{overflow:visible}
+.rule{flex-wrap:wrap;gap:5px;padding:6px}
+.chip{font-size:14px;min-height:38px;padding:5px 8px 5px 5px}
+.kw{font-size:13px}
+footer{padding:8px 10px 12px;gap:8px;flex-wrap:wrap}
+#netbar{flex-basis:100%;font-size:13px}
+.big{padding:12px 14px;font-size:17px;flex:1;justify-content:center}
+#battle{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:auto minmax(0,1fr);gap:8px;padding:8px}
+.bmid{grid-column:1/-1;grid-row:1;flex:none;gap:6px}
+#sideA{grid-row:2;grid-column:1}#sideB{grid-row:2;grid-column:2}
+.bside .hint{display:none}
+#cvw{flex:none;height:calc((100vw - 16px)*.625)}
+.bside{width:auto;min-height:0;overflow:auto;padding:8px;gap:4px}
+.bside .who{font-size:14px}.bside .who canvas{width:34px;height:34px}
+.br{font-size:12px;padding:4px 5px}.br .ic{width:16px;height:16px}
+.clock{font-size:22px;width:44px}
+.hp .t{font-size:12px}
+.bctl button{padding:7px 14px;font-size:15px}
+.box{padding:14px}
+.code{font-size:44px}
+.keys{grid-template-columns:repeat(3,72px)}
+.vs canvas{width:72px;height:72px}
+}
 </style>
 </head>
 <body>
@@ -441,9 +481,9 @@ function openPick(btn,i,k){const r=S.spec.prog[i],isA=k==='a',L=isA?ACT:COND,cur
   pop.onclick=ev=>{const b=ev.target.closest('button[data-v]');if(!b)return;const v=b.dataset.v;
     if(isA)r.a=v;else if(k==='c0')r.c[0]=v;else{if(v)r.c[1]=v;else r.c.length=1}
     if(r.c[0]==='always'&&r.c[1])r.c=[r.c[1]];closePick();renderGarage()}}
-function openSkins(btn){const pop=$('pop');pop.innerHTML=`<p class="pt">挑一台坦克的外觀（只是外觀，不影響能力）</p><div class="grid" style="grid-template-columns:repeat(5,1fr)">${SKINS.map((n,k)=>`<button data-sk="${k}" class="${S.spec.skin===k?'on':''}" style="flex-direction:column;align-items:center;text-align:center;font-size:12px;padding:5px"><canvas width="64" height="64" style="width:60px;height:60px;image-rendering:pixelated"></canvas>${n}</button>`).join('')}</div>`;
+function openSkins(btn){const pop=$('pop');pop.innerHTML=`<p class="pt">挑一台坦克的外觀（只是外觀，不影響能力）</p><div class="grid" style="grid-template-columns:repeat(5,minmax(0,1fr))">${SKINS.map((n,k)=>`<button data-sk="${k}" class="${S.spec.skin===k?'on':''}" style="flex-direction:column;align-items:center;text-align:center;font-size:12px;padding:5px"><canvas width="64" height="64" style="width:100%;max-width:60px;height:auto;aspect-ratio:1;image-rendering:pixelated"></canvas>${n}</button>`).join('')}</div>`;
   pop.querySelectorAll('canvas').forEach((c,k)=>{const g=c.getContext('2d');g.imageSmoothingEnabled=false;drawTank(g,32,32,62,k,false)});
-  pop.hidden=false;$('shade').hidden=false;const br=btn.getBoundingClientRect(),pw=pop.offsetWidth,ph=pop.offsetHeight;pop.style.left=Math.min(innerWidth-pw-8,br.right+10)+'px';pop.style.top=Math.max(8,Math.min(innerHeight-ph-8,br.top-40))+'px';
+  pop.hidden=false;$('shade').hidden=false;const br=btn.getBoundingClientRect(),pw=pop.offsetWidth,ph=pop.offsetHeight;let sx=br.right+10,sy=br.top-40;if(sx+pw>innerWidth-8){sx=Math.max(8,(innerWidth-pw)/2);sy=br.bottom+6}pop.style.left=sx+'px';pop.style.top=Math.max(8,Math.min(innerHeight-ph-8,sy))+'px';
   pop.onclick=ev=>{const b=ev.target.closest('button[data-sk]');if(!b)return;S.spec.skin=+b.dataset.sk;closePick();renderGarage()}}
 function closePick(){$('pop').hidden=true;$('shade').hidden=true}
 $('shade').onclick=closePick;
