@@ -260,6 +260,9 @@ footer{padding:8px 10px 12px;gap:8px;flex-wrap:wrap}.codeb{order:-1;flex-basis:1
 @media (max-width:700px){#weps .opt{flex-direction:column;font-size:12px;gap:2px}#weps .opt .ic.gi{width:28px!important;height:28px!important}#pop .grid{gap:5px}#pop .grid button{font-size:13px;padding:6px 5px;gap:4px}#pop .grid button small{font-size:10.5px}#pop .pt{font-size:17px}.gbtn img{height:56px}.opt .ic.gi{width:30px!important;height:30px!important}#pop .grid button .ic{width:30px;height:30px}}
 
 /* ===== 大廳 ===== */
+.nbub{position:relative;align-self:center;background:var(--y);color:#2a2000;font-weight:900;font-size:17px;padding:8px 14px;border-radius:14px;text-align:center;box-shadow:0 4px 14px #0008;animation:nbb .8s infinite alternate}.nbub small{display:block;font-weight:400;font-size:13px}
+.nbub:after{content:'';position:absolute;left:50%;bottom:-9px;margin-left:-9px;border:9px solid transparent;border-bottom:0;border-top-color:var(--y)}
+@keyframes nbb{to{transform:translateY(-5px)}}#hLevel.newb{animation:nbg 1s infinite alternate}@keyframes nbg{to{box-shadow:0 4px 0 #b8901a,0 0 22px #ffd23f}}
 .lvm{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}.lvm button{height:44px;border-radius:12px;background:#0f1830;border:2px solid #2a4580;font-weight:900;font-size:17px;display:grid;place-items:center;color:#fff}
 .lvm button.ok{background:linear-gradient(180deg,#5a4510,#3a2c08);border-color:#b8901a;color:var(--y)}.lvm button.cur{border-color:var(--y);box-shadow:0 0 12px #ffd23f99;animation:chp 1s infinite alternate}.lvm button:disabled{opacity:.45}
 #garage.vh .gmain,#garage.vh footer,#garage.vh #toHome{display:none}#garage:not(.vh) #home,#garage:not(.vh) a.home{display:none}
@@ -301,7 +304,7 @@ footer #netbar{flex:none;max-width:40%}
     <section class="mcard mc1"><h2><img src="ui/b_mid.png" alt="">我的戰車<small>最多 3 台，點一台選它出戰</small></h2><div class="slots" id="slots"></div>
       <button class="big y" id="hEdit"><canvas class="ic" data-i="gear"></canvas>改裝・寫程式</button></section>
     <section class="mcard mc2"><h2><img src="ui/btn_trophy.png" alt="">單人遊戲</h2><div id="hLv"></div>
-      <div class="hbtns"><button class="big y" id="hLevel"></button><button class="big s" id="hFree"><img class="ic gi" src="ui/a_fire.png" alt="">自由練習</button></div></section>
+      <div class="hbtns"><div id="nbub" class="nbub" hidden>新來的？從這裡開始！<small>第 1 關會教你怎麼寫程式</small></div><button class="big y" id="hLevel"></button><button class="big s" id="hFree"><img class="ic gi" src="ui/a_fire.png" alt="">自由練習</button></div></section>
     <section class="mcard mc3"><h2><img src="ui/btn_swords.png" alt="">連線遊戲</h2><div id="hOn"></div>
       <div class="hbtns"><button class="big b" id="hRoom"><canvas class="ic" data-i="link"></canvas>開房間・輸入密碼</button><button class="big g" id="hReady" hidden><canvas class="ic" data-i="play"></canvas>準備好了</button><button class="big s" id="hCodes"><canvas class="ic" data-i="code"></canvas>朋友的機器人代碼</button><button class="big s" id="hGhost"><canvas class="ic" data-i="replay"></canvas>幽靈對戰</button></div></section>
   </div>
@@ -885,6 +888,7 @@ function renderHome(){
   $('hLv').innerHTML=`<div class="hlv"><canvas data-lv="${k}" width="84" height="84"></canvas><div><div class="t">${d>=n?'全部破關了！':`第 ${k+1} 關　${L0.n}`}</div><div class="pg"><i style="width:${d/n*100}%"></i></div><small>破了 ${d}/${n} 關・練習對手打贏 ${FOES.filter(f=>S.beat[f.id]).length}/${FOES.length}</small></div></div>`;
   $('hLv').innerHTML+=`<div class="lvm">${LV.map((l,i)=>{const op=lvOpen(i);return `<button data-hl="${i}" class="${i<d?'ok':i===k&&d<n?'cur':''}" ${op?'':'disabled'}>${op?i+1:ic('lock',16)}</button>`}).join('')}</div>`;
   $('hLevel').innerHTML=`${ic('play')}${d>=n?'選關卡':`闖關：第 ${k+1} 關`}`;
+  {const nw=!(S.lv|0)&&!(S.tut&&S.tut[0]);$('hLevel').classList.toggle('newb',nw);$('nbub').hidden=!nw}
   paintThumbs($('hLv'));renderNetbar()}
 function openSlot(btn,i){const x=S.slots[i],pop=$('pop');
   pop.innerHTML=x?`<p class="pt">${i+1} 號　${esc(x.name)}</p><div class="grid" style="grid-template-columns:1fr">${i===S.cur?'':`<button data-so="use">${ic('play',30)}用這台出戰</button>`}<button data-so="edit">${ic('gear',30)}改裝・寫程式</button></div>`
