@@ -388,8 +388,11 @@ function drawTank(g,x,y,sz,skin,bodyAng,turAng,kick,tur){const k=TANKS.complete&
   g.save();g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';g.translate(x,y);g.save();g.rotate(bodyAng-Math.PI/2);g.drawImage(TANKS,(c+5)*TCELL,r*TCELL,TCELL,TCELL,-sz/2,-sz/2,sz,sz);g.restore();
   g.rotate(turAng-Math.PI/2);g.drawImage(TANKS,tc*TCELL,tr*TCELL,TCELL,TCELL,-sz/2,-sz/2-(kick||0),sz,sz);g.restore();return true}
 const NAME_A=['閃電','鋼鐵','火焰','冰霜','暴風','黃金','影子','雷霆','星光','重裝','螺絲','齒輪'],NAME_B=['號','戰士','小子','金剛','騎士','螃蟹','鯊魚','獵豹','巨熊','忍者','甲蟲','飛龍'];
+/* 地圖專用的積木已經拿掉（使用者 12-05）。名字還留在 COND/ACT 裡，因為機器人代碼靠它們的順序；舊程式裡用到的規則會被拿掉 */
+const RETIRED=new Set(['onbridge','ebridge','head']);
 function cleanSpec(s){s=s||{};const o={name:String(s.name||'機器人').slice(0,10),body:BODY[s.body]?s.body:'mid',wep:WEP[s.wep]?s.wep:'laser',skin:Number.isInteger(s.skin)&&s.skin>=0&&s.skin<SKINS.length?s.skin:0,tur:Number.isInteger(s.tur)&&s.tur>=0&&s.tur<SKINS.length?s.tur:(Number.isInteger(s.skin)&&s.skin>=0&&s.skin<SKINS.length?s.skin:0),pet:Number.isInteger(s.pet)&&s.pet>=0&&s.pet<PETS.length?s.pet:0,prog:[]};
-  for(const r of (Array.isArray(s.prog)?s.prog:[]).slice(0,MAXR)){if(!r||!ACT[r.a])continue;const c=(Array.isArray(r.c)?r.c:[]).slice(0,2).filter(x=>COND[x]);o.prog.push({c:c.length?c:['always'],a:r.a})}
+  for(const r of (Array.isArray(s.prog)?s.prog:[]).slice(0,MAXR)){if(!r||!ACT[r.a]||RETIRED.has(r.a))continue;const c0=(Array.isArray(r.c)?r.c:[]).slice(0,2);if(c0.some(x=>RETIRED.has(x)))continue;const c=c0.filter(x=>COND[x]);o.prog.push({c:c.length?c:['always'],a:r.a})}
+  if(!o.prog.length)o.prog=DEF_PROG.map(r=>({c:r.c.slice(),a:r.a}));
   if(!/^[一-鿿0-9A-Za-z ]+$/.test(o.name))o.name='機器人';return o}
 
 /* ================= 寵物：純外觀，不進對戰計算，只在畫面上跟著戰車 ================= */
@@ -418,7 +421,7 @@ const FOES=[
  {id:'zap',st:2,d:'衝刺貼過來，散彈貼臉打',sp:{name:'閃電小子',skin:16,pet:3,body:'light',wep:'shot',prog:[{c:['far','en40'],a:'dashin'},{c:['near'],a:'chase'},{c:['bullet'],a:'dodge'},{c:['always'],a:'chase'}]}},
  {id:'fort',st:3,d:'躲在牆邊開護盾，火箭很痛',sp:{name:'堡壘金剛',skin:14,body:'heavy',wep:'rocket',prog:[{c:['hit','en40'],a:'shield'},{c:['near'],a:'back'},{c:['see'],a:'fire'},{c:['always'],a:'roam'}]}},
  {id:'hawk',st:4,d:'會閃子彈、繞圈圈打，血少會去補',sp:{name:'獵鷹號',skin:15,pet:4,body:'mid',wep:'laser',prog:[{c:['hp30','pack'],a:'pack'},{c:['bullet'],a:'dodge'},{c:['near'],a:'back'},{c:['nosee'],a:'roam'},{c:['always'],a:'circle'}]}},
- {id:'c_bridge',st:2,map:1,d:'守在自己的橋頭，等你走上慢慢的橋就開火',sp:{name:'橋頭火箭兵',skin:11,body:'heavy',wep:'rocket',prog:[{c:['hit','en40'],a:'shield'},{c:['ebridge'],a:'fire'},{c:['near'],a:'back'},{c:['always'],a:'head'}]}},
+ {id:'c_bridge',st:2,map:1,d:'守在補血圈，等你走上慢慢的橋就用火箭轟',sp:{name:'橋頭火箭兵',skin:11,body:'heavy',wep:'rocket',prog:[{c:['hit','en40'],a:'shield'},{c:['see'],a:'fire'},{c:['near'],a:'back'},{c:['always'],a:'center'}]}},
  {id:'c_bridge2',st:3,map:2,d:'搶橋上的補血圈，邊補血邊打',sp:{name:'補血圈守衛',skin:9,pet:2,body:'mid',wep:'laser',prog:[{c:['bullet'],a:'dodge'},{c:['hp60'],a:'center'},{c:['see'],a:'fire'},{c:['always'],a:'center'}]}},
  {id:'c_maze',st:3,map:3,d:'躲在牆後面，你一靠近就衝出來',sp:{name:'倉庫伏擊手',skin:2,body:'light',wep:'shot',prog:[{c:['near'],a:'chase'},{c:['see','en40'],a:'dashin'},{c:['always'],a:'cover'}]}},
  {id:'c_sand',st:2,map:4,d:'輕型在沙地跑得快，一直跟你保持距離',sp:{name:'沙漠狙擊手',skin:7,pet:5,body:'light',wep:'laser',prog:[{c:['near','en40'],a:'dashout'},{c:['near'],a:'back'},{c:['see'],a:'fire'},{c:['always'],a:'roam'}]}},
@@ -430,17 +433,17 @@ const LV=[
  {n:'衝衝小子',map:0,d:'一直衝過來，離很遠還會衝刺貼近',b:'light',w:'shot',p:[[['far'],'dashin'],[['always'],'chase']]},
  {n:'黃蜂拳手',map:2,d:'輕型鐵拳，能量夠就衝刺貼臉，還會閃子彈',b:'light',w:'fist',p:[[['see','en40'],'dashin'],[['bullet'],'dodge'],[['always'],'chase']]},
  {n:'水晶砲台',map:3,d:'一看到你就衝刺逃開再打，平常守在補血圈',b:'heavy',w:'laser',p:[[['see'],'dashout'],[['see'],'fire'],[['pack'],'back'],[['always'],'center']]},
- {n:'銀盾守橋兵',map:1,d:'被打就開護盾，你離很遠時他守在橋頭',b:'heavy',w:'shot',p:[[['hit'],'shield'],[['far'],'head'],[['always'],'chase']]},
+ {n:'銀盾守橋兵',map:1,d:'被打就開護盾，你離很遠時他躲起來，靠近就衝過來',b:'heavy',w:'shot',p:[[['hit'],'shield'],[['far'],'cover'],[['always'],'chase']]},
  {n:'夜行火箭',map:4,d:'在沙地遠遠用火箭轟你，看不到就躲起來',b:'heavy',w:'rocket',p:[[['see'],'fire'],[['always'],'cover']]},
  {n:'沙漠堡壘',map:0,d:'火箭兵佔住補血圈，邊補血邊轟',b:'heavy',w:'rocket',p:[[['see'],'fire'],[['always'],'center']]},
  {n:'光環衝鋒手',map:4,d:'被打就開護盾，能量夠就衝刺貼過來',b:'mid',w:'shot',p:[[['hit'],'shield'],[['en40'],'dashin'],[['see'],'fire'],[['always'],'center']]},
  {n:'獠牙雷射',map:1,d:'雷射隔著河打你，快沒血就去補血圈',b:'heavy',w:'laser',p:[[['hp30'],'center'],[['see'],'fire'],[['always'],'chase']]},
- {n:'金冠火箭',map:2,d:'看到你就去搶補血圈，平常守在橋頭',b:'mid',w:'rocket',p:[[['see'],'center'],[['en40'],'pack'],[['always'],'head']]},
- {n:'粉貓鐵拳',map:1,d:'重型鐵拳，在橋上會衝刺過橋，被打就開護盾',b:'heavy',w:'fist',p:[[['onbridge','en40'],'dashin'],[['hit'],'shield'],[['always'],'chase']]},
+ {n:'金冠火箭',map:2,d:'看到你就去搶補血圈，平常到處找你',b:'mid',w:'rocket',p:[[['see'],'center'],[['en40'],'pack'],[['always'],'roam']]},
+ {n:'粉貓鐵拳',map:1,d:'重型鐵拳，被打就開護盾，離很遠會到處找你，靠近就衝過來',b:'heavy',w:'fist',p:[[['hit'],'shield'],[['far'],'roam'],[['always'],'chase']]},
  {n:'紫能火箭',map:3,d:'在倉庫裡找你，太近會後退，被打就開護盾',b:'mid',w:'rocket',p:[[['hit'],'shield'],[['near'],'back'],[['see'],'fire'],[['always'],'roam']]},
  {n:'冰晶獵手',map:4,d:'會閃子彈、會衝刺，快沒血會去撿補給包',b:'mid',w:'shot',p:[[['hp30'],'pack'],[['bullet'],'dodge'],[['far','en40'],'dashin'],[['always'],'chase']]},
  {n:'尖刺雷射',map:3,d:'在倉庫裡到處找你，被打就開護盾',b:'mid',w:'laser',p:[[['hit'],'shield'],[['see'],'fire'],[['always'],'roam']]},
- {n:'橋頭砲台',map:1,d:'守在橋頭用火箭等你過橋，被打就開護盾',b:'heavy',w:'rocket',p:[[['hit'],'shield'],[['always'],'head']]},
+ {n:'橋頭砲台',map:1,d:'守在補血圈用火箭等你過橋，被打就開護盾',b:'heavy',w:'rocket',p:[[['hit'],'shield'],[['see'],'fire'],[['always'],'center']]},
  {n:'火焰快腿',map:3,d:'很會閃子彈，你一靠近就衝刺逃走',b:'light',w:'laser',p:[[['near','en40'],'dashout'],[['bullet'],'dodge'],[['always'],'roam']]},
  {n:'雪翼狙擊手',map:4,d:'站著不動遠遠打，被打就回你一發超級砲',b:'mid',w:'laser',p:[[['hit'],'super'],[['see'],'fire']]},
  {n:'雷達閃避王',map:0,d:'一被打就往旁邊閃，能量夠就放超級砲',b:'mid',w:'shot',p:[[['hit'],'dodge'],[['en60'],'super'],[['always'],'roam']]},
@@ -597,8 +600,7 @@ function diagnose(G,me,prog){const b=G.bots[me],e=G.bots[1-me],T=b.st,E=e.st,t=M
   if(W.mel&&!has('chase')&&!has('dashin')&&T.far+T.nosee>t*.3)add(`鐵拳要貼身才打得到，可是敵人常常離你很遠。`,{c:['far'],a:'chase'},'top');
   if(W.mel&&T.hRng>b.max*.5&&!has('dashin'))add(`你還沒走到對手旁邊就被打掉 ${sec(T.hRng)} 血。離很遠又有能量時，用衝刺一下子貼過去。`,{c:['far','en40'],a:'dashin'},'top');
   if(W.mel&&MP.br.length&&T.hRng>b.max*.6)out.push({why:'這張地圖有河，鐵拳一定要走慢慢的橋，還沒打到就被打很多。這張地圖換成打得遠的「雷射槍」試試看。',wep:'laser'});
-  if(MP.br.length&&T.hBr>b.max*.2&&!W.mel)add(`你在橋上走很慢，被打掉 ${sec(T.hBr)} 血。打得遠的武器可以守在自己的橋頭，等敵人過來。`,{c:['far'],a:'head'},'top');
-  if(MP.br.length&&T.hBr>b.max*.2&&W.mel)add(`你在橋上走很慢，被打掉 ${sec(T.hBr)} 血。被打的時候先衝刺，快點過橋。`,{c:['onbridge','en40'],a:'dashin'},'top');
+  if(MP.br.length&&T.hBr>b.max*.2)add(`你在橋上走很慢，被打掉 ${sec(T.hBr)} 血。被打的時候先衝刺，快點過橋。`,{c:['hit','en40'],a:'dashin'},'top');
   if(e.spec.body!=='light'&&b.spec.body==='heavy'&&T.sand>t*.3&&T.hRng>b.max*.4)out.push({why:'重型在軟沙裡跑不動，一直被遠遠地打。這張地圖換成「輕型」車身試試看。',body:'light'});
   if(!EW.mel&&T.hStill>b.max*.35&&has('dodge','bullet')&&!W.mel)add(`你站著打的時候被瞄得很準，被打掉 ${sec(T.hStill)} 血。看得到敵人時改成邊繞圈邊打。`,{c:['see'],a:'circle'},'fire');
   if(!EW.mel&&T.hStill>b.max*.35)add(`你站著不動的時候被打掉 ${sec(T.hStill)} 血。看到子彈飛過來就先閃開。`,{c:['bullet'],a:'dodge'},'top');
@@ -678,7 +680,7 @@ $('garage').addEventListener('click',ev=>{const t=ev.target.closest('button');if
   if(t.id==='bOnline'){openOnline();return}
   if(t.id==='bReady'){netReady();return}});
 function openPick(btn,i,k){const r=S.spec.prog[i],isA=k==='a',L=isA?ACT:COND,cur=isA?r.a:r.c[+k[1]];
-  const pop=$('pop');pop.innerHTML=`<p class="pt">${isA?'機器人要做什麼？':'什麼時候？'}</p>${isA?'':'<canvas id="distC" width="560" height="150" style="width:100%;max-width:420px;height:auto;display:block;margin:0 auto 8px;border-radius:10px"></canvas>'}<div class="grid">${k==='c1'?`<button data-v=""><span>${ic('del')}</span><span>不用第二個條件</span></button>`:''}${Object.keys(L).filter(x=>!(k==='c1'&&x==='always')).map(x=>`<button data-v="${x}" class="${x===cur?'on':''}">${ic(L[x].i)}<span>${L[x].n}<small>${L[x].h}</small></span></button>`).join('')}</div>`;
+  const pop=$('pop');pop.innerHTML=`<p class="pt">${isA?'機器人要做什麼？':'什麼時候？'}</p>${isA?'':'<canvas id="distC" width="560" height="150" style="width:100%;max-width:420px;height:auto;display:block;margin:0 auto 8px;border-radius:10px"></canvas>'}<div class="grid">${k==='c1'?`<button data-v=""><span>${ic('del')}</span><span>不用第二個條件</span></button>`:''}${Object.keys(L).filter(x=>!RETIRED.has(x)&&!(k==='c1'&&x==='always')).map(x=>`<button data-v="${x}" class="${x===cur?'on':''}">${ic(L[x].i)}<span>${L[x].n}<small>${L[x].h}</small></span></button>`).join('')}</div>`;
   if(!isA)distDiag($('distC'));
   pop.hidden=false;$('shade').hidden=false;const br=btn.getBoundingClientRect(),pw=pop.offsetWidth,ph=pop.offsetHeight;
   let x=Math.min(innerWidth-pw-8,Math.max(8,br.left-20)),y=br.bottom+6;if(y+ph>innerHeight-8)y=Math.max(8,br.top-ph-6);pop.style.left=x+'px';pop.style.top=y+'px';
