@@ -320,7 +320,7 @@ function drawRamp(g,P,r){
 function drawTree(g,t){
   const n=['tree_round','tree_pine','tree_fruit'][t.v];const X=t.x*T,Y=t.y*T;
   g.fillStyle='rgba(0,0,0,.18)';g.beginPath();g.ellipse(X+8,Y+14,7,3,0,0,7);g.fill();
-  if(ART[n]){g.imageSmoothingEnabled=true;g.drawImage(ART[n],X-1,Y-8,18,22);g.imageSmoothingEnabled=false;return}
+  if(ART[n]){const A=ART[n],h=26,w=h*A.width/A.height;g.imageSmoothingEnabled=true;g.drawImage(A,X+8-w/2,Y+16-h,w,h);g.imageSmoothingEnabled=false;return}
   g.drawImage(TREES[t.v],X-1,Y-8);
 }
 let TREES=[];
