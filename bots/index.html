@@ -86,6 +86,8 @@ header .rec{margin-left:auto;display:flex;gap:10px;align-items:center;color:var(
 .negbar button[data-ng="1"] b{background:#e0314f;border-radius:6px;padding:0 5px}
 .negbar button:disabled{opacity:.45}
 .negbar span{font-size:13px;color:var(--mu)}
+.mdb{margin:4px 0 6px;padding:4px 8px;border-radius:9px;background:#7a2a22;color:#ffd2c4;font-weight:900;text-align:center;font-size:14px}
+.mdb.def{background:#1f4a7a;color:#cfe4ff}
 .numbar{display:flex;align-items:center;gap:8px;margin:0 4px 10px;padding:8px 10px;border-radius:12px;background:#3a1040;border:1px solid #ff5ad0}
 .numbar span{font-weight:900;color:#ffc4f0}
 .numbar input{flex:1;min-width:120px;accent-color:#ff5ad0;height:30px}
@@ -485,7 +487,14 @@ const COND={
  hpx:{n:'我的血少於 #',i:'c_hp60',h:'自己調幾 %',p:[10,90,10,50,'%']},
  ehpx:{n:'敵人血少於 #',i:'c_ehp30',h:'自己調幾 %',p:[10,90,10,30,'%']},
  enx:{n:'能量有 #',i:'c_en40',h:'自己調多少',p:[10,100,10,50,'']},
- dx:{n:'敵人距離不到 #',i:'c_near',h:'自己調多近',p:[50,500,50,200,'']}};
+ dx:{n:'敵人距離不到 #',i:'c_near',h:'自己調多近',p:[50,500,50,200,'']},
+ /* 第 17 關解鎖：看穿對手（看不到敵人時都不成立）＋模式 */
+ edash:{n:'敵人在衝刺',i:'a_dashin',h:'他正在衝過來或逃走'},
+ een60:{n:'敵人能量有 60',i:'c_en60',h:'他隨時會放必殺技'},
+ ecen:{n:'敵人在補血圈',i:'a_center',h:'他正在補血'},
+ eback:{n:'敵人在後退',i:'a_back',h:'他在逃跑或拉開距離'},
+ inatk:{n:'現在是進攻模式',i:'a_chase',h:'一開始就是進攻模式'},
+ indef:{n:'現在是防守模式',i:'a_shield',h:'要先切到防守模式'}};
 const ACT={
  circle:{n:'繞著敵人轉',i:'a_circle',h:'邊走邊打'},
  chase:{n:'衝向敵人',i:'a_chase',h:'邊走邊打'},
@@ -500,11 +509,15 @@ const ACT={
  shield:{n:'開護盾',i:'a_shield',h:'用 40 能量，擋 2 秒，用完要等 3 秒才能再開'},
  super:{n:'必殺技',i:'a_super',h:'用 60 能量，每種武器不一樣'},
  center:{n:'搶佔補血圈',i:'a_center',h:'站在綠色光圈裡會慢慢補血'},
- head:{n:'守在橋頭',i:'head',h:'沒有橋就跳過'}};
+ head:{n:'守在橋頭',i:'head',h:'沒有橋就跳過'},
+ /* 模式：切換不花時間，切完馬上從第 1 條重新看（一次最多切一次） */
+ toatk:{n:'切到進攻模式',i:'a_chase',h:'馬上重新從第 1 條看'},
+ todef:{n:'切到防守模式',i:'a_shield',h:'馬上重新從第 1 條看'}};
+const MODE_A={toatk:0,todef:1};
 /* 選單分類（只影響顯示順序，不影響機器人代碼） */
-const COND_G=[['距離',['near','mid','far']],['看不看得到',['see','nosee','detour']],['危險',['bullet','hit','eshield']],['血量',['hp30','hp60','ehp30']],['能量',['en40','en60','enfull']],['場上和時間',['always','pack','late']],['自己調數字',['hpx','ehpx','enx','dx']]];
-const ACT_G=[['進攻',['chase','circle','fire','dashin']],['閃躲',['back','dodge','cover','dashout']],['用能量',['shield','super']],['跑地圖',['roam','pack','center']]];
-const MAXR=8;
+const COND_G=[['距離',['near','mid','far']],['看不看得到',['see','nosee','detour']],['危險',['bullet','hit','eshield']],['血量',['hp30','hp60','ehp30']],['能量',['en40','en60','enfull']],['場上和時間',['always','pack','late']],['自己調數字',['hpx','ehpx','enx','dx']],['看穿對手',['edash','een60','ecen','eback']],['模式',['inatk','indef']]];
+const ACT_G=[['進攻',['chase','circle','fire','dashin']],['閃躲',['back','dodge','cover','dashout']],['用能量',['shield','super']],['跑地圖',['roam','pack','center']],['模式',['toatk','todef']]];
+const MAXR=10,MAXR0=8;/* 舊代碼規則數欄位是 8 進位；超過 8 條的代碼開頭是 2 */
 const SKINS=['粉紅貓','藍色光環','火焰','綠色星星','紫水晶','金色皇冠','冰晶','熊貓','黃蜂','紅色惡魔',
  '藍色翅膀','粉紅兔','黃色方塊','青色尖刺','櫻花','黑色齒輪','天使','鯊魚','粉紅肉球','藍色寶珠',
  '金色牛角','冰藍飛鏢','粉紅花朵','警示方塊','綠色四葉','紅十字','紫色雪花','金色翅膀','黃色小雞','黑色叉叉',
@@ -542,10 +555,13 @@ const condLabel=(k,v)=>{const p=PC(k);return p?COND[k].n.replace('#',v==null?'�
 const condTxt=(r,j)=>condLabel(r.c[j],r.v&&r.v[j]);
 const condName=(r,j)=>(isNeg(r,j)?'不是':'')+condTxt(r,j);
 const canNum=()=>myTier()>=2;
+/* 哪些積木要打到第幾階才能用（沒列的一開始就有） */
+const KEY_TIER={hpx:2,ehpx:2,enx:2,dx:2,edash:4,een60:4,ecen:4,eback:4,inatk:4,indef:4,toatk:4,todef:4};
+const keyOpen=k=>myTier()>=(KEY_TIER[k]||0);
 const ruleKey=r=>r.c.map((c,j)=>(isNeg(r,j)?'!':'')+c+(r.v&&r.v[j]!=null?'='+r.v[j]:'')).join('+')+'>'+r.a+(r.a2?'>'+r.a2:'')+(r.d?'~'+r.d:'');
 const sameRule=(a,b)=>ruleKey(a)===ruleKey(b);
 /* 分階解鎖：每 4 關一階，打到下一階的第一關就解鎖新的程式概念 */
-const TIER_SLOTS=[4,6,6,8,8],TIER_NEW=['','不是','自己調數字','連招和持續',''];
+const TIER_SLOTS=[4,6,6,8,10],TIER_NEW=['','不是','自己調數字','連招和持續','看穿對手和模式'];
 const tierOf=lv=>Math.min(TIER_SLOTS.length-1,Math.floor((lv|0)/4));
 const myTier=()=>tierOf(S.lv);
 const maxRules=()=>Math.min(MAXR,TIER_SLOTS[myTier()]);
@@ -605,11 +621,11 @@ const LV=[
  {n:'雪翼狙擊手',map:4,d:'站著不動遠遠打，被打就回你一招必殺技',b:'mid',w:'laser',p:[[['hit'],'super'],[['see'],'fire']]},
  {n:'雷達閃避王',map:0,d:'一被打就往旁邊閃，能量夠就放必殺技',b:'mid',w:'shot',p:[[['hit'],'dodge'],[['en60'],'super'],[['always'],'roam']]},
  {n:'粉貓鐵拳',map:1,d:'重型鐵拳，被打就開護盾，離很遠會到處找你，靠近就衝過來',b:'heavy',w:'fist',p:[[['hit'],'shield'],[['far'],'roam'],[['always'],'chase']]},
- {n:'紫能火箭',map:3,d:'在倉庫裡找你，太近會後退，被打就開護盾',b:'mid',w:'rocket',p:[[['hit'],'shield'],[['near'],'back'],[['see'],'fire'],[['always'],'roam']]},
+ {n:'紫能火箭',map:0,d:'會切換模式！血少了就切到防守模式回補血圈，補回 90% 才切回進攻模式出來轟你',b:'heavy',w:'rocket',p:[[['hpx'],'todef',{v:[60]}],[['indef','hpx'],'toatk',{n:2,v:[null,90]}],[['indef'],'center'],[['bullet'],'dodge'],[['see'],'fire'],[['always'],'roam']]},
  {n:'警示重砲',map:4,d:'重型火箭加必殺技，大廳裡打很遠',b:'heavy',w:'rocket',p:[[['en60'],'super'],[['see'],'fire'],[['always'],'roam']]},
  {n:'橋頭砲台',map:1,d:'守在補血圈用火箭等你過橋，血少了被打就開護盾',b:'mid',w:'rocket',p:[[['hit','hp60'],'shield'],[['see'],'fire'],[['always'],'center']]},
  {n:'冠軍・夜皇冠',map:2,d:'最後一關！離很遠會閃子彈、放必殺技，在雙橋等你',b:'mid',w:'laser',skin:20,tur:20,pet:8,p:[[['bullet','far'],'dodge'],[['en60'],'super'],[['always'],'roam']]}
-].map((l,i)=>({...l,st:Math.ceil((i+1)/4),sp:{name:l.n,body:l.b,wep:l.w,skin:l.skin!==undefined?l.skin:i+1,tur:l.tur!==undefined?l.tur:i+1,pet:l.pet||0,prog:l.p.map(r=>({c:r[0],a:r[1]}))}}));
+].map((l,i)=>({...l,st:Math.ceil((i+1)/4),sp:{name:l.n,body:l.b,wep:l.w,skin:l.skin!==undefined?l.skin:i+1,tur:l.tur!==undefined?l.tur:i+1,pet:l.pet||0,prog:l.p.map(r=>({c:r[0],a:r[1],...(r[2]||{})}))}}));
 const skinOpen=k=>k===0||k<=(S.lv|0)||(S.xs||[]).includes(k)||(k>20&&k<=20+FOES.length&&!!S.beat[FOES[k-21].id])||(k>=30&&k-30<(S.onW|0));
 const skinHow=k=>k<=20?`第 ${k} 關`:k<30?`練習 ${k-20}`:`連線贏 ${k-29} 場`;
 FOES.forEach((f,i)=>{f.sp.skin=f.sp.tur=21+i});/* 自由練習的對手就用打贏後會拿到的外觀 */
@@ -654,7 +670,9 @@ const CF={always:()=>true,bullet:(G,b)=>!!incoming(G,b),hit:(G,b)=>b.hitT<.6,nea
  see:(G,b)=>b.see,nosee:(G,b)=>!b.see,hp30:(G,b)=>b.hp<b.max*.3,hp60:(G,b)=>b.hp<b.max*.6,ehp30:(G,b,e)=>e.hp<e.max*.3,
  en40:(G,b)=>b.en>=40,en60:(G,b)=>b.en>=60,enfull:(G,b)=>b.en>=100,pack:G=>!!G.pack,eshield:(G,b,e)=>e.sh>0,late:G=>G.t>=DUR-20,
  detour:(G,b,e)=>pathLen(b.x,b.y,e.x,e.y)>dist(b,e)*1.5+40,onbridge:(G,b)=>inR(MP.br,b.x,b.y,0),ebridge:(G,b,e)=>inR(MP.br,e.x,e.y,0),
- hpx:(G,b,e,v)=>b.hp<b.max*v/100,ehpx:(G,b,e,v)=>e.hp<e.max*v/100,enx:(G,b,e,v)=>b.en>=v,dx:(G,b,e,v)=>dist(b,e)<v};
+ hpx:(G,b,e,v)=>b.hp<b.max*v/100,ehpx:(G,b,e,v)=>e.hp<e.max*v/100,enx:(G,b,e,v)=>b.en>=v,dx:(G,b,e,v)=>dist(b,e)<v,
+ edash:(G,b,e)=>!e.ghost&&e.dash>0,een60:(G,b,e)=>!e.ghost&&e.en>=60,ecen:(G,b,e)=>!e.ghost&&onCen(e),eback:(G,b,e)=>!e.ghost&&(e.act==='back'||e.act==='dashout'),
+ inatk:(G,b)=>!b.mode,indef:(G,b)=>b.mode===1};
 /* 平衡數字：護盾用完要等 shcd 秒才能再開、補給包補多少血 */
 const BAL={shcd:3,pack:60};
 /* 最順手距離：一般子彈打中時，看開火的人和目標的距離，比 n 近傷害 ×nf、比 f 遠傷害 ×ff（必殺技不算） */
@@ -663,10 +681,11 @@ const AOK={pack:G=>!!G.pack,dashin:(G,b)=>b.en>=30,dashout:(G,b)=>b.en>=30,shiel
 /* 連招和持續（第 13 關解鎖）：r.a2 = 「然後」接的第二個動作（0.2 秒後一定做），r.d = 最後那個動作「持續」幾秒（這段時間不看規則） */
 const HOLD_CY=d=>Math.round(d/(THINK*DT));
 function think(G,b,e){
-  if(b.q){const a=b.q,d=b.qd;b.q=null;if(!AOK[a]||AOK[a](G,b,e)){b.act=a;b.hold=d?HOLD_CY(d):0;start(G,b,e,a);return}}
+  if(b.q){const a=b.q,d=b.qd;b.q=null;if(MODE_A[a]!==undefined)b.mode=MODE_A[a];else if(!AOK[a]||AOK[a](G,b,e)){b.act=a;b.hold=d?HOLD_CY(d):0;start(G,b,e,a);return}}
   if(b.hold>0){b.hold--;return}
-  b.ri=-1;b.act=null;b.hold=0;const P=b.spec.prog;
-  for(let i=0;i<P.length;i++){const r=P[i],nn=r.n|0;let ok=true;for(let j=0;j<r.c.length;j++)if(!CF[r.c[j]](G,b,e,r.v&&r.v[j])!==!!(nn>>j&1)){ok=false;break}
+  b.ri=-1;b.act=null;b.hold=0;const P=b.spec.prog;let sw=false;
+  for(let i=0;i<P.length;i++){const r=P[i],nn=r.n|0;if(sw&&MODE_A[r.a]!==undefined)continue;let ok=true;for(let j=0;j<r.c.length;j++)if(!CF[r.c[j]](G,b,e,r.v&&r.v[j])!==!!(nn>>j&1)){ok=false;break}
+    if(ok&&MODE_A[r.a]!==undefined){const k=ruleKey(r);b.ru[k]=(b.ru[k]||0)+1;b.mode=MODE_A[r.a];sw=true;i=-1;continue}
     if(ok&&(!AOK[r.a]||AOK[r.a](G,b,e))){b.ri=i;b.act=r.a;const k=ruleKey(r);b.ru[k]=(b.ru[k]||0)+1;if(r.a2){b.q=r.a2;b.qd=r.d||0}else if(r.d)b.hold=HOLD_CY(r.d);start(G,b,e,r.a);return}}}
 function start(G,b,e,a){const d=dist(b,e)||1,tx=(e.x-b.x)/d,ty=(e.y-b.y)/d;
   if(a==='dashin'||a==='dashout'){b.en-=30;b.dash=.35;const s=a==='dashin'?1:-1;b.dx=tx*s;b.dy=ty*s;G.fx.push({k:'dash',x:b.x,y:b.y,s:b.side})}
@@ -790,7 +809,7 @@ function diagnose(G,me,prog){const b=G.bots[me],e=G.bots[1-me],T=b.st,E=e.st,t=M
   if(E.heal>80&&E.cen>6)add(`對手站在綠色補血圈補了 ${sec(E.heal)} 血。受傷的時候你也去搶補血圈。`,{c:['hp60'],a:'center'},'top',`對手站在綠色補血圈補了 ${sec(E.heal)} 血。`,'那個圈圈只有他能用嗎？');
   if(T.enF>15&&!has('super')&&!has('shield'))add(`你的能量滿了 ${sec(T.enF)} 秒都沒用。能量夠就放必殺技！`,{c:['en60','see'],a:'super'},'top',`你的能量滿了 ${sec(T.enF)} 秒都沒用。`,'能量是拿來用的！');
   if(T.hRng+T.hMel>b.max*.5&&!has('shield')&&!out.length)add(`被打的時候可以開護盾，擋掉大部分傷害。`,{c:['hit','en40'],a:'shield'},'top',`你被打掉 ${sec(T.hRng+T.hMel)} 血。`,'被打的時候，有沒有辦法擋一下？');
-  if(!out.length){let best=null,bc=0;for(const r of e.spec.prog){const k=ruleKey(r),n=e.ru[k]||0;if(n>bc&&!P.some(q=>sameRule(q,r))&&r.c[0]!=='always'&&(!r.n||canNeg())){bc=n;best=r}}
+  if(!out.length){let best=null,bc=0;for(const r of e.spec.prog){const k=ruleKey(r),n=e.ru[k]||0;if(n>bc&&!P.some(q=>sameRule(q,r))&&r.c[0]!=='always'&&(!r.n||canNeg())&&r.c.every(keyOpen)&&keyOpen(r.a)&&(!(r.a2||r.d)||canCombo())){bc=n;best=r}}
     if(best)out.push({why:`對手最常用的規則是 ${ruleTxt(best)}，你也可以學起來。`,r:cpRule(best),pos:'top',rs:'對手有一條規則用得特別多，你卻沒辦法對付。',tip:'看看對手的程式，哪一條讓你最頭痛？'})}
   const CT={laser:'shot',shot:'rocket',rocket:'shot',fist:'laser',mg:'shot'};
   if(P.length>=maxRules()){for(let i=out.length-1;i>=0;i--)if(out[i].r)out.splice(i,1)}
@@ -921,7 +940,7 @@ $('garage').addEventListener('click',ev=>{const t=ev.target.closest('button');if
   if(t.id==='bDone'||t.id==='toHome'){showView('home');return}
   if(t.id==='bReady'){netReady();return}});
 function openPick(btn,i,k){const r=S.spec.prog[i],isA=k[0]==='a',L=isA?ACT:COND,cur=isA?(k==='a2'?r.a2:r.a):r.c[+k[1]];
-  const pop=$('pop');pop.innerHTML=`<p class="pt">${isA?'<span class="pti">▶</span>'+(k==='a2'?'做完以後，0.2 秒後接著做什麼？':'機器人要做什麼？')+'':'<span class="pti">◷</span>什麼時候？'}<i class="stripes"></i></p>${isA?'':'<canvas id="distC" width="560" height="150" style="width:100%;max-width:420px;height:auto;display:block;margin:0 auto 8px;border-radius:10px"></canvas>'}${isA?'':negBar(r,+k[1])+numBar(r,+k[1])}<div class="grid">${k==='c1'?`<button data-v=""><span>${ic('del')}</span><span>不用第二個條件</span></button>`:k==='a2'?`<button data-v=""><span>${ic('del')}</span><span>不用第二個動作</span></button>`:''}${(isA?ACT_G:COND_G).map(([g,ks])=>{const b=ks.filter(x=>L[x]&&!RETIRED.has(x)&&!(k==='c1'&&x==='always'));const lk=!isA&&b.some(x=>PC(x))&&!canNum();return b.length?`<p class="gh">${g}${lk?`　${ic('lock',14)}<small>打到第 9 關解鎖</small>`:''}</p>`+b.map(x=>`<button data-v="${x}" class="${x===cur?'on':''}${lk?' lk':''}" ${lk?'disabled':''}>${ic(L[x].i)}<span>${isA?L[x].n:condLabel(x,x===cur&&r.v?r.v[+k[1]]:null)}<small>${L[x].h}</small></span></button>`).join(''):''}).join('')}</div>`;
+  const pop=$('pop');pop.innerHTML=`<p class="pt">${isA?'<span class="pti">▶</span>'+(k==='a2'?'做完以後，0.2 秒後接著做什麼？':'機器人要做什麼？')+'':'<span class="pti">◷</span>什麼時候？'}<i class="stripes"></i></p>${isA?'':'<canvas id="distC" width="560" height="150" style="width:100%;max-width:420px;height:auto;display:block;margin:0 auto 8px;border-radius:10px"></canvas>'}${isA?'':negBar(r,+k[1])+numBar(r,+k[1])}<div class="grid">${k==='c1'?`<button data-v=""><span>${ic('del')}</span><span>不用第二個條件</span></button>`:k==='a2'?`<button data-v=""><span>${ic('del')}</span><span>不用第二個動作</span></button>`:''}${(isA?ACT_G:COND_G).map(([g,ks])=>{const b=ks.filter(x=>L[x]&&!RETIRED.has(x)&&!(k==='c1'&&x==='always'));const lk=b.some(x=>!keyOpen(x));return b.length?`<p class="gh">${g}${lk?`　${ic('lock',14)}<small>打到第 ${(KEY_TIER[b[0]]||0)*4+1} 關解鎖</small>`:''}</p>`+b.map(x=>`<button data-v="${x}" class="${x===cur?'on':''}${lk?' lk':''}" ${lk?'disabled':''}>${ic(L[x].i)}<span>${isA?L[x].n:condLabel(x,x===cur&&r.v?r.v[+k[1]]:null)}<small>${L[x].h}</small></span></button>`).join(''):''}).join('')}</div>`;
   const dv=()=>!isA&&r.c[+k[1]]==='dx'&&r.v?r.v[+k[1]]:0;if(!isA)distDiag($('distC'),dv());
   pop.hidden=false;$('shade').hidden=false;const br=btn.getBoundingClientRect?btn.getBoundingClientRect():btn,pw=pop.offsetWidth,ph=pop.offsetHeight;
   let x=Math.min(innerWidth-pw-8,Math.max(8,br.left-20)),y=br.bottom+6;if(y+ph>innerHeight-8)y=Math.max(8,br.top-ph-6);pop.style.left=x+'px';pop.style.top=y+'px';
@@ -1059,13 +1078,20 @@ TUT[8]={r:{c:['dx'],a:'circle',v:[400]},why:'沙漠堡壘的火箭飛得慢，�
 TUT[12]={r:{c:['see'],a:'dodge',a2:'super'},why:'火焰快腿很會閃，必殺技直接放會被閃掉。加一條「看得到敵人 → 往旁邊閃 然後 必殺技」，放在最上面。',
   steps:[{t:null,x:'<b>新本領：連招和持續！</b><br>動作後面多了兩個格子：「<b>然後</b>」可以接第二個動作，「<b>持續</b>」可以讓動作做久一點、不要一直換。'},
    {t:null,x:'火焰快腿<b>很會閃子彈</b>，必殺技直接放常常被他閃掉。<br>這關要學：<b>先往旁邊閃，然後馬上放必殺技</b>，一條規則做兩件事！'}]};
-const tutHas=r=>S.spec.prog.findIndex(q=>q.c[0]===r.c[0]&&!q.c[1]&&q.a===r.a&&(q.n|0)===(r.n|0)&&(!r.v||q.v&&q.v[0]>=r.v[0])&&(q.a2||'')===(r.a2||''));
+/* 第 17 關：第五階的教學關，介紹「看穿對手」和「模式」。紫能火箭自己就用模式（對戰時右邊會顯示他現在的模式），讓玩家看懂模式怎麼運作。
+   這一階沒有指定要加的規則：模擬找不到「只有新積木才打得贏」的對手（單一條護盾／閃避／繞圈規則就很強），所以只介紹不強制 */
+TUT[16]={why:'紫能火箭血少了會切到防守模式回去補血。看懂他的模式，趁他在補血圈的時候打他！',
+  steps:[{t:null,x:'<b>新本領：看穿對手和模式！</b><br>條件多了「<b>看穿對手</b>」：敵人在衝刺、能量有 60、在補血圈、在後退。'},
+   {t:null,x:'還有「<b>模式</b>」：動作可以「<b>切到防守模式</b>」，條件可以用「<b>現在是防守模式</b>」。<br>切模式不花時間，切完馬上從第 1 條重新看。規則最多也變成 <b>10 條</b>！'},
+   {t:null,x:'紫能火箭<b>自己就會切模式</b>：血少於 60% 切到防守模式回去補血，補回 90% 才出來。對戰時右邊會顯示他<b>現在是什麼模式</b>。<br>想想看：<b>他在補血圈的時候</b>，你要做什麼？'}]};
+const tutHas=r=>S.spec.prog.findIndex(q=>q.c[0]===r.c[0]&&!q.c[1]&&q.a===r.a&&(q.n|0)===(r.n|0)&&(!r.v||q.v&&q.v[0]>=r.v[0])&&(q.a2||'')===(r.a2||'')&&(q.d|0)===(r.d|0));
 function tutSteps(k){const T=TUT[k],st=T.steps.map(x=>({...x}));if(T.r){const r=T.r,cn=condTxt(r,0),an=ACT[r.a].n;let base=0;
   st.push({t:'#addRule',x:'按「<b>新增規則</b>」加一條。',pre:()=>{base=S.spec.prog.length},ok:()=>S.spec.prog.length>base||tutHas(r)>=0},
    {t:()=>{const p=$('pop');if(!p.hidden)return p.querySelector(`button[data-v="${r.c[0]}"]`);const i=S.spec.prog.length-1;return document.querySelector(`#rules .rule:nth-child(${i+1}) [data-k="c0"]`)},x:`點「如果」後面的格子，選「<b>${r.v?condLabel(r.c[0]):cn}</b>」。`,ok:()=>tutHas(r)>=0||S.spec.prog.some(q=>q.c[0]===r.c[0])},
    ...(r.v?[{t:()=>{const p=$('pop');if(!p.hidden&&p.querySelector('.numbar'))return p.querySelector('.numbar input');const i=S.spec.prog.findIndex(q=>q.c[0]===r.c[0]);return document.querySelector(`#rules .rule:nth-child(${(i>=0?i:S.spec.prog.length-1)+1}) [data-k="c0"]`)},x:`拖拉滑桿（或按 ＋），把數字調到 <b>${r.v[0]}</b>${r.c[0]==='dx'?'：粉紅色的線會跟白色虛線（武器射程）疊在一起':''}。調好按「好了」。`,ok:()=>tutHas(r)>=0||S.spec.prog.some(q=>q.c[0]===r.c[0]&&q.v&&q.v[0]>=r.v[0])}]:[]),
    ...(r.n?[{t:()=>{const p=$('pop');if(!p.hidden)return p.querySelector('button[data-ng="1"]');const i=S.spec.prog.findIndex(q=>q.c[0]===r.c[0]&&!(q.n&1));return document.querySelector(`#rules .rule:nth-child(${(i>=0?i:S.spec.prog.length-1)+1}) [data-k="c0"]`)},x:`再點一次「<b>${cn}</b>」，按上面的「<b>不是</b>」，把它翻成相反。`,ok:()=>tutHas(r)>=0||S.spec.prog.some(q=>q.c[0]===r.c[0]&&q.n&1)}]:[]),
-   {t:()=>{const p=$('pop');if(!p.hidden)return p.querySelector(`button[data-v="${r.a}"]`)||p.querySelector('button[data-ok]');const i=S.spec.prog.findLastIndex(q=>q.c[0]===r.c[0]&&q.a!==r.a&&!q.c[1]);const j=i>=0?i:S.spec.prog.length-1;return document.querySelector(`#rules .rule:nth-child(${j+1}) [data-k="a"]`)},x:`再點「就」後面的格子，選「<b>${an}</b>」。`,ok:()=>tutHas(r)>=0||!!r.a2&&S.spec.prog.some(q=>q.c[0]===r.c[0]&&q.a===r.a)},
+   {t:()=>{const p=$('pop');if(!p.hidden)return p.querySelector(`button[data-v="${r.a}"]`)||p.querySelector('button[data-ok]');const i=S.spec.prog.findLastIndex(q=>q.c[0]===r.c[0]&&q.a!==r.a&&!q.c[1]);const j=i>=0?i:S.spec.prog.length-1;return document.querySelector(`#rules .rule:nth-child(${j+1}) [data-k="a"]`)},x:`再點「就」後面的格子，選「<b>${an}</b>」。`,ok:()=>tutHas(r)>=0||!!(r.a2||r.d)&&S.spec.prog.some(q=>q.c[0]===r.c[0]&&q.a===r.a)},
+   ...(r.d?[{t:()=>{const i=S.spec.prog.findLastIndex(q=>q.c[0]===r.c[0]&&q.a===r.a);return document.querySelector(`#rules .rule:nth-child(${(i>=0?i:S.spec.prog.length-1)+1}) [data-hold]`)},x:`點「<b>＋持續…</b>」，按到「<b>持續 ${r.d} 秒</b>」。這樣他放必殺技的時候，你會一直繞、不會停下來！`,ok:()=>tutHas(r)>=0}]:[]),
    ...(r.a2?[{t:()=>{const p=$('pop');if(!p.hidden)return p.querySelector(`button[data-v="${r.a2}"]`);const i=S.spec.prog.findLastIndex(q=>q.c[0]===r.c[0]&&q.a===r.a);return document.querySelector(`#rules .rule:nth-child(${(i>=0?i:S.spec.prog.length-1)+1}) [data-k="a2"]`)},x:`點「<b>＋然後…</b>」，選「<b>${ACT[r.a2].n}</b>」。做完「${an}」0.2 秒後，就會接著「${ACT[r.a2].n}」！`,ok:()=>tutHas(r)>=0}]:[]),
    {t:()=>{const i=tutHas(r);return document.querySelector(`#rules .rule:nth-child(${i+1}) .ggrip`)},x:'規則<b>從上往下看</b>，排在「永遠」下面的規則永遠輪不到！按住右邊的<b>把手</b>，把它拖到<b>最上面</b>。',ok:()=>tutHas(r)===0,help:'幫我搬上去',doHelp:()=>{const i=tutHas(r);if(i>0){const q=S.spec.prog.splice(i,1)[0];S.spec.prog.unshift(q)}}})}
   st.push({t:null,x:'準備好了！按「<b>開打</b>」。',go:1});return st}
@@ -1101,7 +1127,8 @@ function startMatch(o){closePick();const a=cleanSpec(o.a),b=cleanSpec(o.b);
   $('mapN').innerHTML=ic('map')+MAPS[M.map].n;
   musicMode('battle');fitCanvas();cancelAnimationFrame(raf);raf=requestAnimationFrame(loop)}
 function colOf(i){return M.me===i?COL.me:COL.foe}
-function sidePanel(id,s,i){const el=$(id),mine=M.me===i;el.innerHTML=`<div class="who">${avHTML(s.av,50)}<canvas width="48" height="48"></canvas><div>${esc(s.name)}${mine?'（你）':''}<small>${BODY[s.body].n}・${WEP[s.wep].n}</small></div></div>`+
+const usesMode=s=>s.prog.some(r=>MODE_A[r.a]!==undefined||MODE_A[r.a2]!==undefined||r.c.some(c=>c==='inatk'||c==='indef'));
+function sidePanel(id,s,i){const el=$(id),mine=M.me===i;el.innerHTML=`<div class="who">${avHTML(s.av,50)}<canvas width="48" height="48"></canvas><div>${esc(s.name)}${mine?'（你）':''}<small>${BODY[s.body].n}・${WEP[s.wep].n}</small></div></div>`+(usesMode(s)?'<div class="mdb">進攻模式</div>':'')+
   (mine?'<p class="hint">按住規則上下拖拉，可以隨時換順序</p>':'')+`<div class="rl"></div><div class="br idle" data-o="-1">${ic('idle')}都不成立：停住（照樣自動開火）</div>`;
   botThumb(el.querySelector('canvas'),s,colOf(i));renderRules(i)}
 const RC=['#ff6b6b','#ffa94d','#ffd43b','#69db7c','#38d9a9','#4dabf7','#9775fa','#f783ac'],RC_IDLE='#4a5570';
@@ -1295,7 +1322,8 @@ function drawZone(g,G,t){const z=zoneOf(G.t);if(z.f<=0)return;g.save();g.fillSty
   g.restore()}
 const imgCache={};function iconImg(n){return imgCache[n]||(imgCache[n]=GI.has(n)?AIMG('ui/'+n+'.png'):iconCanvas(n))}
 function hud(){const G=M.G;G.bots.forEach((b,i)=>{const el=$(i?'hpB':'hpA');el.querySelector('.v').textContent=Math.max(0,Math.ceil(b.hp))+' / '+b.max;el.querySelector('.bg i').style.width=Math.max(0,b.hp/b.max*100)+'%';el.querySelector('.en i').style.width=b.en+'%';
-    const k=b.ri<0?-1:M.P0[i].indexOf(b.spec.prog[b.ri]);if(M.ri[i]!==k){M.ri[i]=k;const sd=$(i?'sideB':'sideA');sd.querySelectorAll('.br').forEach(x=>x.classList.toggle('on',+x.dataset.o===k))}});
+    const k=b.ri<0?-1:M.P0[i].indexOf(b.spec.prog[b.ri]);if(M.ri[i]!==k){M.ri[i]=k;const sd=$(i?'sideB':'sideA');sd.querySelectorAll('.br').forEach(x=>x.classList.toggle('on',+x.dataset.o===k))}
+    const md=b.mode|0;M.md=M.md||[];if(M.md[i]!==md){M.md[i]=md;const x=$(i?'sideB':'sideA').querySelector('.mdb');if(x){x.textContent=md?'防守模式':'進攻模式';x.classList.toggle('def',!!md)}}});
   $('clock').textContent=Math.max(0,Math.ceil(DUR-G.t))}
 $('spd').onclick=()=>{speed=speed===1?2:speed===2?4:1;$('spd').textContent='速度 '+speed+'x'};
 $('quit').onclick=()=>{if(M&&M.mode==='online'&&!M.G.over)return;/* 連線對戰打到結束前不能自己離開 */leaveBattle()};
@@ -1360,6 +1388,7 @@ $('res').onclick=ev=>{const b=ev.target.closest('button');if(!b||!M)return;const
 /* ================= 機器人代碼：把整台機器人變成一串字，朋友隨時可以打，不用同時在線 =================
    注意：COND / ACT / BODY / WEP 的順序就是代碼的一部分，以後只能「加在最後面」，不能刪或換順序。 */
 /* 舊代碼的條件欄位固定 20 種（NC0）；第 21 種以後的條件放在延伸欄位（hi） */
+const NA0=14,actHi=r=>{const x=AK.indexOf(r.a);return x>=NA0?x-NA0+1:0};
 const NC0=20,condHi=(r,j)=>{const x=CK.indexOf(r.c[j]);return x>=NC0?x-NC0+1:0};
 const B32='0123456789ABCDEFGHJKMNPQRSTVWXYZ',CK=Object.keys(COND),AK=Object.keys(ACT),BK=Object.keys(BODY),WK=Object.keys(WEP),WR=4;
 const PET_RADIX=32;/* 寵物放在最前面（最後解出來），舊代碼沒有寵物也能讀 */
@@ -1368,23 +1397,26 @@ function botCode(sp){sp=cleanSpec(sp);let V=0n;const push=(v,r)=>{V=V*BigInt(r)+
   /* 外觀 20 號以後、砲塔 31 號以後：多一個延伸欄位放在最前面（ext = 底盤/20 + 3×(砲塔/31)） */const ext=Math.floor(sp.skin/SKR)+3*Math.floor(sp.tur/31);
   /* 「不是」：每條規則 2 位元（4 進位），放在最前面；有的話頭像欄位一定要寫（0 也寫） */const nv=sp.prog.reduce((a,r,i)=>a+(r.n|0)*4**i,0);
   /* 延伸欄位：每條規則一個 30976 進位 = 數字（兩個條件各 0~10，0 = 沒有數字）＋ 第 21 種以後的條件（兩個各 0~15），放在「不是」前面 */const hv=sp.prog.some(r=>r.v||condHi(r,0)||condHi(r,1));
-  /* 連招和持續：每條規則一個 128 進位（然後的動作 +1，持續秒數 ×32），放在最前面 */const hc=sp.prog.some(r=>r.a2||r.d);
+  /* 連招和持續：每條規則一個 128 進位（然後的動作 +1，持續秒數 ×32），放在最前面 */const ha=sp.prog.some(r=>actHi(r));
+  /* 第 15 種以後的動作（模式）：每條規則一個 16 進位，放在最前面 */if(ha)for(let i=sp.prog.length-1;i>=0;i--)push(actHi(sp.prog[i]),16);
+  const hc=ha||sp.prog.some(r=>r.a2||r.d);
   if(hc)for(let i=sp.prog.length-1;i>=0;i--){const r=sp.prog[i];push((r.a2?AK.indexOf(r.a2)+1:0)+32*(r.d||0),128)}
   if(hv||hc)for(let i=sp.prog.length-1;i>=0;i--){const r=sp.prog[i],vi=j=>{const p=PC(r.c[j]);return p&&r.v&&r.v[j]!=null?(r.v[j]-p[0])/p[2]+1:0};push(vi(0)+11*vi(1)+121*(condHi(r,0)+16*condHi(r,1)),30976)}
   if(nv||hv||hc)push(nv,4**sp.prog.length);
   if(sp.av||nv||hv||hc){push(sp.av,32);push(ext,8);push(wi>=WR?wi:0,32);push(sp.tur%31+1,32);push(sp.pet,PET_RADIX)}else if(ext){push(ext,8);push(wi>=WR?wi:0,32);push(sp.tur%31+1,32);push(sp.pet,PET_RADIX)}else if(wi>=WR){push(wi,32);push(sp.tur+1,32);push(sp.pet,PET_RADIX)}else if(sp.tur!==sp.skin){push(sp.tur+1,32);push(sp.pet,PET_RADIX)}else if(sp.pet)push(sp.pet,PET_RADIX);
-  for(let i=sp.prog.length-1;i>=0;i--){const r=sp.prog[i],lo=j=>{const x=CK.indexOf(r.c[j]);return x<NC0?x:0};push(AK.indexOf(r.a),AK.length);push(r.c[1]?lo(1)+1:0,NC0+1);push(lo(0),NC0)}
+  for(let i=sp.prog.length-1;i>=0;i--){const r=sp.prog[i],lo=j=>{const x=CK.indexOf(r.c[j]);return x<NC0?x:0};push(actHi(r)?0:AK.indexOf(r.a),NA0);push(r.c[1]?lo(1)+1:0,NC0+1);push(lo(0),NC0)}
   let na=12,nb=12;NAME_A.forEach((a,i)=>{if(sp.name.startsWith(a)){const j=NAME_B.indexOf(sp.name.slice(a.length));if(j>=0){na=i;nb=j}}});
-  push(sp.prog.length-1,MAXR);push(nb,13);push(na,13);push(sp.skin%SKR,SKR);push(wi>=WR?0:wi,WR);push(BK.indexOf(sp.body),BK.length);
-  let d='';do{d=B32[Number(V%32n)]+d;V/=32n}while(V>0n);d='1'+d;let c=0;for(let i=0;i<d.length;i++)c+=B32.indexOf(d[i])*(i+1);d+=B32[c%32];return d.replace(/(.{4})(?=.)/g,'$1-')}
-function readCode(str){let d=String(str||'').toUpperCase().replace(/[IL]/g,'1').replace(/O/g,'0').replace(/[^0-9A-Z]/g,'');if(d.length<4||d[0]!=='1')return null;
+  const ver=sp.prog.length>MAXR0?2:1;push(sp.prog.length-1,ver===2?MAXR:MAXR0);push(nb,13);push(na,13);push(sp.skin%SKR,SKR);push(wi>=WR?0:wi,WR);push(BK.indexOf(sp.body),BK.length);
+  let d='';do{d=B32[Number(V%32n)]+d;V/=32n}while(V>0n);d=ver+d;let c=0;for(let i=0;i<d.length;i++)c+=B32.indexOf(d[i])*(i+1);d+=B32[c%32];return d.replace(/(.{4})(?=.)/g,'$1-')}
+function readCode(str){let d=String(str||'').toUpperCase().replace(/[IL]/g,'1').replace(/O/g,'0').replace(/[^0-9A-Z]/g,'');if(d.length<4||(d[0]!=='1'&&d[0]!=='2'))return null;
   let c=0;for(let i=0;i<d.length-1;i++){const k=B32.indexOf(d[i]);if(k<0)return null;c+=k*(i+1)}if(B32[c%32]!==d[d.length-1])return null;
   let V=0n;for(const ch of d.slice(1,-1))V=V*32n+BigInt(B32.indexOf(ch));const pop=r=>{const v=Number(V%BigInt(r));V/=BigInt(r);return v};
-  const body=BK[pop(BK.length)];let wep=WK[pop(WR)];let skin=pop(SKR);const na=pop(13),nb=pop(13),n=pop(MAXR)+1,prog=[];
-  for(let i=0;i<n;i++){const c0=CK[pop(NC0)],c1=pop(NC0+1),a=AK[pop(AK.length)];if(!c0||!a)return null;prog.push({c:c1?[c0,CK[c1-1]]:[c0],a})}
+  const body=BK[pop(BK.length)];let wep=WK[pop(WR)];let skin=pop(SKR);const na=pop(13),nb=pop(13),n=pop(d[0]==='2'?MAXR:MAXR0)+1,prog=[];
+  for(let i=0;i<n;i++){const c0=CK[pop(NC0)],c1=pop(NC0+1),a=AK[pop(NA0)];if(!c0||!a)return null;prog.push({c:c1?[c0,CK[c1-1]]:[c0],a})}
   let pet=0,t=-1,ext=0;if(V>0n){pet=pop(PET_RADIX);if(pet>=PETS.length)pet=0}if(V>0n)t=pop(32)-1;if(V>0n){const w=pop(32);if(w>=WR&&w<WK.length)wep=WK[w]}if(V>0n)ext=pop(8);let av=0;if(V>0n){av=pop(32);if(av>AVS.length)av=0}if(V>0n){const nv=pop(4**n);prog.forEach((r,i)=>{const m=Math.floor(nv/4**i)%4;if(m)r.n=m})}
   if(V>0n)prog.forEach(r=>{const y=pop(30976),x=y%121,h=Math.floor(y/121);[h%16,h>>4].forEach((k,j)=>{if(k&&j<r.c.length)r.c[j]=CK[NC0+k-1]});if(r.c.some(c=>!c))r.c=['always'];const v=[x%11,Math.floor(x/11)].slice(0,r.c.length).map((k,j)=>{const p=PC(r.c[j]);return p&&k?p[0]+(k-1)*p[2]:null});if(v.some(y=>y!=null))r.v=v});
   if(V>0n)prog.forEach(r=>{const y=pop(128),a=y%32;if(a)r.a2=AK[a-1];if(y>>5)r.d=y>>5});
+  if(V>0n)prog.forEach(r=>{const h=pop(16);if(h)r.a=AK[NA0+h-1]||r.a});
   skin+=SKR*(ext%3);if(t>=0)t+=31*Math.floor(ext/3);const tur=t>=0&&t<SKINS.length?t:skin;
   if(V!==0n)return null;return cleanSpec({name:na<12&&nb<12?NAME_A[na]+NAME_B[nb]:'機器人',body,wep,skin,tur,pet,av,prog})}
 function addFriend(code){const sp=readCode(code);if(!sp)return null;const k=botCode(sp);let i=S.fr.findIndex(f=>f.code===k);
@@ -1466,7 +1498,7 @@ async function sigOpen(code,onMsg){const topic='gearbot/v1/'+code;
   if(first)return{pub:m=>{const s2=JSON.stringify(Object.assign({_i:mid+'.'+(n++)},m));cls.forEach(c=>{try{c.publish(topic,s2,{qos:1})}catch(e){}})},close:()=>{cls.forEach(c=>{try{c.end(true)}catch(e){}})}};
   return null}
 /* 規則版本：兩邊程式不一樣會算出不同結果，版本不同就不讓開房（加了新的程式概念就 +1） */
-const PV=4,PV_MSG='對方的遊戲版本跟你不一樣，請兩邊都重新整理網頁再試一次';
+const PV=5,PV_MSG='對方的遊戲版本跟你不一樣，請兩邊都重新整理網頁再試一次';
 function sigPub(m){if(NET.sig)NET.sig.pub(Object.assign({f:NET.pid},m))}
 function onSig(m){if(!NET.on||!m||m.f===NET.pid||(m.to&&m.to!==NET.pid))return;
   if(NET.host){
