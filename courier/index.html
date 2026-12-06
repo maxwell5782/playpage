@@ -477,14 +477,14 @@ const rankOf=n=>{let r=RANKS[0][1];for(const[k,v]of RANKS)if(n>=k)r=v;return r};
 
 /* ---------- shift (work day) ---------- */
 const EVENTS=[{k:'fair',name:'園遊會',d:'小鎮園遊會！要送好多小東西去攤位，每件多 5 金幣',items:['氣球','棉花糖','彩帶','獎品','汽水'],extra:4,pay:5},{k:'typhoon',name:'颱風天',d:'颱風來了！風會把車吹歪，有些路被倒下的樹擋住，物資運費加倍',items:['礦泉水','手電筒','泡麵','電池'],extra:0,pay:0,mult:2},{k:'xmas',name:'聖誕節大單',d:'聖誕節！全部都是禮物，送完全部有 150 金幣獎金',items:['聖誕禮物','禮物盒','聖誕襪','薑餅人'],extra:3,pay:3}];
-const NEWS={5:'急件（閃電）裝車後 1 小時內要送到',8:'今天開始一天跑三個地區',13:'下雨天會路滑，煞車要提早',15:'搬家大件，一件就佔 4 格',25:'夜班：有些日子要在晚上送貨，夜班運費多 2 成',20:'準時簽收，客人只在家 1 小時'};
+const NEWS={5:'急件（閃電）裝車後 1 小時內要送到',8:'今天開始一天跑三個地區',13:'下雨天會路滑，煞車要提早',15:'搬家大件，一件就佔 4 格',25:'晚班：有些日子下午才上班，送到天黑，晚班運費多 2 成',20:'準時簽收，客人只在家 1 小時'};
 const sharePrice=()=>500+150*(S.shares||0);const coldMax=()=>150+30*ulv('cool');const RATE=3,DAY_END=600,EXP_MAX=60,LIMIT=50,KMH=.45;
 let DISTS=['楓葉里','齒輪里','海風里','花園里'],DLAB=[['楓葉里',0,0,5.5],['海風里',2,0,5.5],['花園里',2,2,5.5],['齒輪里',2,1,8]],PLAZA={x:24,y:20};
-const fmtT=m=>{const t=Math.max(0,Math.floor(m)),h=(8+Math.floor(t/60)+(shift&&shift.night?10:0))%24,mm=t%60;return h+':'+(mm<10?'0':'')+mm};
+const fmtT=m=>{const t=Math.max(0,Math.floor(m)),h=(8+Math.floor(t/60)+(shift&&shift.night?5:0))%24,mm=t%60;return h+':'+(mm<10?'0':'')+mm};
 const ITEMS={n:['包裹','書','衣服','玩具','鞋子','文具'],big:['電視','大箱零食','電風扇','書櫃'],cold:['冰淇淋','生日蛋糕','鮮奶','冷凍水餃'],val:['手機','手錶','相機','項鍊'],move:['沙發','衣櫃','鋼琴','雙人床']};
 let phase='title',shift=null;
 const PKCOL=['#e8443a','#3b82e0','#4cbb4a','#9b5de5','#f08a24','#e85a9b','#2bb3a8','#d9a404','#5b6b82','#a3242e','#1f56a8','#6e4022','#ff8fb0','#7fb8ff','#8ad06a','#c08aff'];
-const nightT=t=>t.replace('早上 8-12','晚上 18-22').replace('下午 1-6','深夜 23-4').replace(/(只有|簽收) (\d+)-(\d+)/,(m,a,x,y)=>`${a} ${(+x+10)%24}-${(+y+10)%24}`);
+const nightT=t=>t.replace('早上 8-12','下午 13-17').replace('下午 1-6','晚上 18-23').replace(/(只有|簽收) (\d+)-(\d+)/,(m,a,x,y)=>`${a} ${+x+5}-${+y+5}`);
 function winOf(dn,k){if(dn>=20&&R()<.25){const s=ri(1,8)*60;return{w:[s,s+60],t:`準時簽收 ${8+s/60}-${9+s/60} 點`,ic:'clock'}}if(dn===1)return k===2?{w:[0,240],t:'早上 8-12 點在家',ic:'sun'}:{w:[0,DAY_END],t:'隨時都在家',ic:'house'};
   const r=R();if(r<.4)return{w:[0,DAY_END],t:'隨時都在家',ic:'house'};if(r<.65)return{w:[0,240],t:'早上 8-12 點在家',ic:'sun'};if(r<.85||dn<4)return{w:[300,DAY_END],t:'下午 1-6 點在家',ic:'moon'};
   const s=ri(1,6)*60;if(dn>=20&&R()<.6)return{w:[s,s+60],t:`準時簽收 ${8+s/60}-${9+s/60} 點`,ic:'clock'};return{w:[s,s+120],t:`只有 ${8+s/60}-${10+s/60} 點在家`,ic:'clock'}}
@@ -509,7 +509,7 @@ const sheet=()=>$('sheet');
 function sizeIcons(n){return Array.from({length:n},()=>`<img src="${iurl('box',2)}" alt="">`).join('')}
 function openLoad(){if(shift.dn===1){autoLoad();return}phase='load';const v=VEH[S.veh],[u,c]=used();const el=sheet();
   const first=shift.clock===0;
-  let h=`<div class="sh-head"><div><h2>第 ${shift.dn} 天・${fmtT(shift.clock)}</h2><p>${shift.night?`<b style="color:#3b4fb0;font-size:18px">今天是夜班（18:00 到半夜 4:00）</b><br class="evd"><b class="evd" style="color:#3b4fb0">天很黑，看車燈照到的地方騎。夜班運費多 2 成，走丟的貓咪也比較多。</b><br>`:''}${shift.ev?`<b style="color:#d0347a;font-size:18px">小鎮大事件：${shift.ev.name}</b><br class="evd"><b class="evd" style="color:#d0347a">${shift.ev.d}</b><br>`:''}${shift.clock===0&&NEWS[shift.dn]?`<b style="color:#e8443a">新挑戰：${NEWS[shift.dn]}</b><br>`:''}${shift.task?`<b style="color:#2b8a3e">今日任務：${TASKS.find(t=>t.k===shift.task).t}（+50）</b><br>`:''}${shift.rain?'<b style="color:#3b82e0">下雨天，路很滑，要提早煞車！</b> ':''}${shift.big?'<b style="color:#e8443a">週末大單！</b>':''}今天跑：<b>${shift.dists.join('、')}</b>${first?'':'・回到郵局裝下一批'}</p></div>
+  let h=`<div class="sh-head"><div><h2>第 ${shift.dn} 天・${fmtT(shift.clock)}</h2><p>${shift.night?`<b style="color:#3b4fb0;font-size:18px">今天是晚班（13:00 到 23:00）</b><br class="evd"><b class="evd" style="color:#3b4fb0">傍晚 5 點後天會慢慢變黑，看車燈照到的地方騎。晚班運費多 2 成，走丟的貓咪也比較多。</b><br>`:''}${shift.ev?`<b style="color:#d0347a;font-size:18px">小鎮大事件：${shift.ev.name}</b><br class="evd"><b class="evd" style="color:#d0347a">${shift.ev.d}</b><br>`:''}${shift.clock===0&&NEWS[shift.dn]?`<b style="color:#e8443a">新挑戰：${NEWS[shift.dn]}</b><br>`:''}${shift.task?`<b style="color:#2b8a3e">今日任務：${TASKS.find(t=>t.k===shift.task).t}（+50）</b><br>`:''}${shift.rain?'<b style="color:#3b82e0">下雨天，路很滑，要提早煞車！</b> ':''}${shift.big?'<b style="color:#e8443a">週末大單！</b>':''}今天跑：<b>${shift.dists.join('、')}</b>${first?'':'・回到郵局裝下一批'}</p></div>
   <div class="cap"><div>空間 <b>${u}/${capOf(S.veh)}</b> 格<i><u style="width:${u/capOf(S.veh)*100}%"></u></i></div><div><img src="${iurl('snow',2)}" alt="">冷藏 <b>${c}/${coolOf(S.veh)}</b> 格</div></div></div>
   ${c>=2?`<p style="color:#2b5ab0;font-weight:700;margin:4px 0"><img src="${iurl('snow',2)}" style="width:14px;vertical-align:-2px" alt=""> 車上有 ${c} 件冷藏品，裝車後 ${coldMax()/60} 小時內都要送到，不然會融化！</p>`:''}<p class="tip">${first&&shift.dn===2?'<b>今天開始自己裝貨！</b>':''}${first&&shift.dn===1?'點包裹裝上車。車子放不下的，送完再回郵局載。':'點包裹裝上車或拿下來。'}有雪花的要冷藏、快點送；有寶石的是貴重物品，不能撞車。${shift.dn>=5?'有閃電的是急件，裝車後 1 小時內要送到。':''}</p><div class="cards">`;
   for(const p of shift.pkgs){if(p.state!=='depot'&&p.state!=='car')continue;const on=p.state==='car';const fit=on||(u+p.size<=capOf(S.veh)&&(!p.cold||c<coolOf(S.veh)));
@@ -650,7 +650,7 @@ function openPop(b){popB=b;let h='';const ic=k=>`<img src="${iurl(k)}" alt="">`;
     h+=`<p>車子升級（每台車都有效）</p>`;UPG.forEach(u=>{const l=ulv(u.k),mx=l>=u.cost.length,c=u.cost[l];h+=`<div class="row"><img src="${iurl(u.ic,4)}" alt=""><div class="t"><b>${u.name}${u.cost.length>1?` ${l}/${u.cost.length}`:''}</b>${u.d}</div>${mx?'<button class="btn on" disabled>裝好了</button>':`<button class="btn" data-upg="${u.k}" ${S.coins<c?'disabled':''}><img src="${iurl('coin',2)}" alt="">${c}</button>`}</div>`});
     if(ART[VEH[S.veh].art]&&PBAND[VEH[S.veh].art]){const vi=S.veh;h+=`<p>${VEH[vi].name}的塗裝（買過就能隨時換）</p><div class="pj">${PAINTS.map((p,i)=>{const own=!p.c||(S.po||{})[vi+':'+i],cur=pjOf(vi)===i;return `<button class="${cur?'on':''}" data-pj="${i}" ${!own&&S.coins<p.c?'disabled':''}><i style="background:${p.h==null?'linear-gradient(135deg,#f08a24 50%,#3b82e0 50%)':`hsl(${p.h},75%,${p.h===46?55:50}%)`}"></i>${p.n}<small>${cur?'使用中':own?'換上':`<img src="${iurl('coin',2)}" alt="">${p.c}`}</small></button>`}).join('')}</div>`}
     if(!ART[VEH[S.veh].art])h+=`<p>換顏色（免費）</p><div class="sw">${PAINT.map((c,i)=>`<button style="background:${c}" class="${S.paint===i?'on':''}" data-paint="${i}" aria-label="顏色${i+1}"></button>`).join('')}</div>`}
-  else if(b.kind==='post'){const left=shift?shift.pkgs.filter(p=>p.state==='depot').length:0;h=`<h3>${ic('letter')}郵局（公司）</h3><p>第 ${shift?shift.dn:S.dayN} 天・還有 <b>${left}</b> 件在公司等你載</p><p>騎到門口就能裝貨。${fmtT(DAY_END)} 下班。</p>${shift&&shift.pkgs.every(p=>p.state!=='depot'&&p.state!=='car')?'<button class="btn go" data-off="1">提早下班</button>':''}${S.br1?'':`<div class="row"><div class="t"><b>開海港分店</b>新地圖、新居民和新故事</div><button class="btn" data-branch="buy" ${S.coins<2000?'disabled':''}><img src="${iurl('coin',2)}" alt="">2000</button></div>`}${S.br1&&!S.br2?`<div class="row"><div class="t"><b>開山城分店</b>${S.dayN>=35?'森林、山中湖、茶園和新居民':'第 35 天才開放'}</div><button class="btn" data-branch="buy2" ${S.coins<4000||S.dayN<35?'disabled':''}><img src="${iurl('coin',2)}" alt="">4000</button></div>`:''}<div class="row"><div class="t"><b>快遞公司股份（${S.shares||0} 股）</b>每股每天分紅 8 金幣</div><button class="btn" data-share="1" ${S.coins<sharePrice()?'disabled':''}><img src="${iurl('coin',2)}" alt="">${sharePrice()}</button></div><p>布置快遞站（${DECO.filter(d=>S.deco[d.k]).length}/${DECO.length}）</p>`;DECO.forEach(d=>{const own=S.deco[d.k];h+=`<div class="row"><div class="t"><b>${d.name}</b></div>${own?'<button class="btn on" disabled>擺好了</button>':`<button class="btn" data-deco="${d.k}" ${S.coins<d.cost?'disabled':''}><img src="${iurl('coin',2)}" alt="">${d.cost}</button>`}</div>`})}
+  else if(b.kind==='post'){const left=shift?shift.pkgs.filter(p=>p.state==='depot').length:0;h=`<h3>${ic('letter')}郵局（公司）</h3><p>第 ${shift?shift.dn:S.dayN} 天・還有 <b>${left}</b> 件在公司等你載</p><p>騎到門口就能裝貨。${fmtT(DAY_END)} 下班。</p>${shift&&shift.pkgs.every(p=>p.state!=='depot'&&p.state!=='car')?'<button class="btn go" data-off="1">提早下班</button>':''}${S.br1?'':`<div class="row"><div class="t"><b>開海港分店</b>新地圖、新居民和新故事</div><button class="btn" data-branch="buy" ${S.coins<2000?'disabled':''}><img src="${iurl('coin',2)}" alt="">2000</button></div>`}${S.br1&&!S.br2?`<div class="row"><div class="t"><b>開山城分店</b>${S.dayN<35?'第 35 天才開放':S.coins>=3000?'森林、山中湖、茶園和新居民':`森林、山中湖、茶園和新居民<br><span style="color:#d0347a">再存 ${3000-S.coins} 金幣就能開！</span>`}</div><button class="btn" data-branch="buy2" ${S.coins<3000||S.dayN<35?'disabled':''}><img src="${iurl('coin',2)}" alt="">3000</button></div>`:''}<div class="row"><div class="t"><b>快遞公司股份（${S.shares||0} 股）</b>每股每天分紅 8 金幣</div><button class="btn" data-share="1" ${S.coins<sharePrice()?'disabled':''}><img src="${iurl('coin',2)}" alt="">${sharePrice()}</button></div><p>布置快遞站（${DECO.filter(d=>S.deco[d.k]).length}/${DECO.length}）</p>`;DECO.forEach(d=>{const own=S.deco[d.k];h+=`<div class="row"><div class="t"><b>${d.name}</b></div>${own?'<button class="btn on" disabled>擺好了</button>':`<button class="btn" data-deco="${d.k}" ${S.coins<d.cost?'disabled':''}><img src="${iurl('coin',2)}" alt="">${d.cost}</button>`}</div>`})}
   else if(b.kind==='house'){const n=S.houses[b.name]||0;const mine=shift?shift.pkgs.filter(p=>p.to===b&&(p.state==='car'||p.state==='depot')):[];h=`<h3>${ic('house')}${b.name}</h3><p>${b.dist} ${b.no} 號</p>${mine.map(p=>`<p><img src="${iurl(p.wic,2)}" style="width:16px;vertical-align:-2px" alt=""> ${p.item}：${p.wt}</p>`).join('')}<p>${n?`你送過 ${n} 次包裹到這裡`:'還沒送過包裹到這裡'}</p>`}
   else if(b.items){h=`<h3>${ic(b.icon)}${b.name}</h3><p>有時候也要送貨到這裡</p>`}
   else if(b.kind==='school'){h=`<h3>${ic('bell')}小學</h3><p>有時候會有包裹要送來這裡</p>`}
@@ -665,7 +665,7 @@ pop.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return
   if(t.dataset.off){closePop();endDay();return}
   if(t.dataset.buy){const i=+t.dataset.buy;if(S.coins>=VEH[i].cost){S.coins-=VEH[i].cost;S.own[i]=1;S.veh=i;save();SND.chest();toast('買到 '+VEH[i].name+'！可以載 '+VEH[i].cap+' 格','star');burst(pl.x,pl.y,['#ffd23f','#fff','#ff6fa8'],24,80)}}
   if(t.dataset.share){const c=sharePrice();if(S.coins>=c){S.coins-=c;S.shares=(S.shares||0)+1;save();SND.chest();toast(`買了 1 股！現在有 ${S.shares} 股`,'coin');openPop(popB)}return}
-  if(t.dataset.branch==='buy2'){if(!S.br2&&S.br1&&S.dayN>=35&&S.coins>=4000){S.coins-=4000;S.br2=1;save();SND.chest();toast('開了山城分店！下班時可以選明天去哪裡上班','star');openPop(popB)}return}
+  if(t.dataset.branch==='buy2'){if(!S.br2&&S.br1&&S.dayN>=35&&S.coins>=3000){S.coins-=3000;S.br2=1;save();SND.chest();toast('開了山城分店！下班時可以選明天去哪裡上班','star');openPop(popB)}return}
   if(t.dataset.branch==='buy'){if(!S.br1&&S.coins>=2000){S.coins-=2000;S.br1=1;save();SND.chest();toast('開了海港分店！下班時可以選明天去哪裡上班','star');openPop(popB)}return}
   if(t.dataset.branch==='go'||/^to/.test(t.dataset.branch||'')){S.branch=t.dataset.branch==='go'?(S.branch?0:1):+t.dataset.branch[2];save();location.reload();return}
   if(t.dataset.deco){const d=DECO.find(x=>x.k===t.dataset.deco);if(!S.deco[d.k]&&S.coins>=d.cost){S.coins-=d.cost;S.deco[d.k]=1;save();SND.chest();toast('快遞站多了 '+d.name+'！','star');openPop(popB)}return}
@@ -850,17 +850,20 @@ function render(){
   if(phase==='plan')drawBigMap(true);
   if(phase==='load'||phase==='report'||phase==='title'){ctx.fillStyle='rgba(20,30,60,.35)';ctx.fillRect(0,0,VW,VH)}
 }
-let NC=null;function drawNight(S2){if(!NC)NC=document.createElement('canvas');if(NC.width!==cv.width||NC.height!==cv.height){NC.width=cv.width;NC.height=cv.height}
-  const g=NC.getContext('2d');g.setTransform(DPR,0,0,DPR,0,0);g.globalCompositeOperation='source-over';g.clearRect(0,0,VW,VH);g.fillStyle='rgba(10,14,46,.8)';g.fillRect(0,0,VW,VH);g.globalCompositeOperation='destination-out';
-  const hole=(x,y,r,a)=>{if(x<-r||y<-r||x>VW+r||y>VH+r)return;const gr=g.createRadialGradient(x,y,0,x,y,r);gr.addColorStop(0,`rgba(0,0,0,${a})`);gr.addColorStop(.6,`rgba(0,0,0,${a*.6})`);gr.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=gr;g.beginPath();g.arc(x,y,r,0,7);g.fill()};
+let NC=null,LSPR=null,WSPR=null;function nightK(){const h=13+shift.clock/60;return Math.max(0,Math.min(1,(h-17)/2))}
+function drawNight(S2){const K=nightK();if(K<=0)return;const Q=4;
+  if(!LSPR){const mkS=(c0,c1)=>{const c=mk(64,64),g=c.getContext('2d'),gr=g.createRadialGradient(32,32,0,32,32,32);gr.addColorStop(0,c0);gr.addColorStop(.6,c1);gr.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=gr;g.fillRect(0,0,64,64);return c};LSPR=mkS('rgba(0,0,0,1)','rgba(0,0,0,.6)');WSPR=mkS('rgba(255,200,90,.5)','rgba(255,200,90,.2)')}
+  const W=Math.ceil(VW/Q),H=Math.ceil(VH/Q);if(!NC)NC=mk(W,H);if(NC.width!==W||NC.height!==H){NC.width=W;NC.height=H}
+  const g=NC.getContext('2d');g.setTransform(1/Q,0,0,1/Q,0,0);g.globalCompositeOperation='source-over';g.globalAlpha=1;g.clearRect(0,0,VW,VH);g.fillStyle=`rgba(10,14,46,${.8*K})`;g.fillRect(0,0,VW,VH);g.globalCompositeOperation='destination-out';
+  const hole=(x,y,r,a)=>{if(x<-r||y<-r||x>VW+r||y>VH+r)return;g.globalAlpha=a;g.drawImage(LSPR,x-r,y-r,r*2,r*2)};
   const[px,py]=S2(pl.x,pl.y),c=Math.cos(pl.ang),sn=Math.sin(pl.ang);hole(px,py,26*Z,.95);for(let i=1;i<=3;i++)hole(px+c*i*20*Z,py+sn*i*20*Z,(14+i*7)*Z,.9);
   for(const L of LIGHTS){const[x,y]=S2(L.cx,L.cy);hole(x,y,22*Z,.75)}
   for(const b of B){const[x,y]=S2(b.dx,b.dy-10);hole(x,y,12*Z,.65)}
   for(const k of cars){const[x,y]=S2(k.x,k.y),a=k.ang||0;hole(x+Math.cos(a)*14*Z,y+Math.sin(a)*14*Z,12*Z,.7)}
   if(lostCat){const[x,y]=S2(lostCat.x,lostCat.y);hole(x,y,9*Z,.8)}
-  ctx.drawImage(NC,0,0,VW,VH);
-  ctx.globalCompositeOperation='lighter';for(const b of B){const[x,y]=S2(b.dx,b.dy-10);if(x<-40||y<-40||x>VW+40||y>VH+40)continue;const gr=ctx.createRadialGradient(x,y,0,x,y,10*Z);gr.addColorStop(0,'rgba(255,200,90,.28)');gr.addColorStop(1,'rgba(255,200,90,0)');ctx.fillStyle=gr;ctx.fillRect(x-10*Z,y-10*Z,20*Z,20*Z)}ctx.globalCompositeOperation='source-over';
-  if(lostCat){const[x,y]=S2(lostCat.x,lostCat.y);ctx.fillStyle='#ffe95a';ctx.fillRect(x-4,y-3,2.5,2.5);ctx.fillRect(x+2,y-3,2.5,2.5)}}
+  g.globalAlpha=1;g.globalCompositeOperation='source-over';const sm=ctx.imageSmoothingEnabled;ctx.imageSmoothingEnabled=true;ctx.drawImage(NC,0,0,W,H,0,0,W*Q,H*Q);
+  ctx.globalCompositeOperation='lighter';ctx.globalAlpha=K;for(const b of B){const[x,y]=S2(b.dx,b.dy-10),r=10*Z;if(x<-r||y<-r||x>VW+r||y>VH+r)continue;ctx.drawImage(WSPR,x-r,y-r,r*2,r*2)}ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';ctx.imageSmoothingEnabled=sm;
+  if(lostCat&&K>.5){const[x,y]=S2(lostCat.x,lostCat.y);ctx.fillStyle='#ffe95a';ctx.fillRect(x-4,y-3,2.5,2.5);ctx.fillRect(x+2,y-3,2.5,2.5)}}
 function drawPin(x,y,col,ic,big){const b=Math.sin(time*5)*3,s=big?1:.7;ctx.beginPath();ctx.arc(x,y-44*s+b,15*s,0,7);ctx.fillStyle='#fff6d8';ctx.fill();ctx.lineWidth=3;ctx.strokeStyle=col;ctx.stroke();icon(ic,x,y-44*s+b,1.6*s);
   ctx.beginPath();ctx.moveTo(x-6*s,y-30*s+b);ctx.lineTo(x+6*s,y-30*s+b);ctx.lineTo(x,y-22*s+b);ctx.closePath();ctx.fillStyle=col;ctx.fill()}
 function drawHUD(v){
@@ -910,14 +913,15 @@ function drawBigMap(plan){ctx.fillStyle='rgba(20,30,60,.75)';ctx.fillRect(0,0,VW
   for(const a of ACC){const[x,y]=P(a.cx,a.cy);icon('cone',x,y,1.6)}
   const[px,py]=P(pl.x,pl.y);
   if(shift){const eta=plan?planETA():[];let lx=px,ly=py;ctx.lineWidth=4;ctx.strokeStyle='#ffd23f';ctx.setLineDash([8,6]);ctx.beginPath();ctx.moveTo(lx,ly);for(const e of eta){const[x,y]=P(e.p.to.dx,e.p.to.dy);ctx.lineTo(x,y)}ctx.stroke();ctx.setLineDash([]);
-    const grp=new Map();for(const p of shift.pkgs){if(p.state!=='car')continue;if(!grp.has(p.to))grp.set(p.to,[]);grp.get(p.to).push(p)}
+    const LR=[];const grp=new Map();for(const p of shift.pkgs){if(p.state!=='car')continue;if(!grp.has(p.to))grp.set(p.to,[]);grp.get(p.to).push(p)}
     for(const[to,ps]of grp){const[x,y]=P(to.dx,to.dy);const ois=ps.map(p=>shift.order.indexOf(p.id)).filter(i=>i>=0).sort((a,b)=>a-b),p=ps[0],rr=small?10:15;
       ctx.beginPath();ctx.arc(x,y,rr,0,7);ctx.fillStyle=ois.length?p.col:'#fff6d8';ctx.fill();ctx.lineWidth=3;ctx.strokeStyle=ois.length?INK:p.col;ctx.stroke();
       if(ois.length)txt(String(ois[0]+1),x,y+1,small?13:16,'#fff','center',null);else icon(p.cold?'snow':p.val?'gem':p.exp?'bolt':'box',x,y,small?1.1:1.4);
       if(ps.length>1){ctx.beginPath();ctx.arc(x+rr*.8,y-rr*.8,small?7:9,0,7);ctx.fillStyle='#ffd23f';ctx.fill();ctx.lineWidth=2;ctx.strokeStyle=INK;ctx.stroke();txt(ps.length+'件',x+rr*.8,y-rr*.8+1,small?8:10,INK,'center',null)}
       const es=eta.filter(e=>e.to===to||ps.includes(e.p)),bad=es.find(e=>e.bad),e=bad||es[0];
-      const lab=e?fmtT(e.t)+(e.bad==='early'?' 太早':e.bad==='late'?' 太晚':e.bad==='cold'?' 會融化':e.bad==='exp'?' 急件遲到':''):p.wt.replace('在家','').replace('都','');
-      if(!small||(e&&e.bad)||!e)txt(lab,x,y+rr+(small?8:10),small?10:13,e&&e.bad?'#ff6b6b':'#fff')}}
+      const lab=e?fmtT(e.t)+(e.bad==='early'?' 太早':e.bad==='late'?' 太晚':e.bad==='cold'?' 會融化':e.bad==='exp'?' 急件遲到':''):p.wt.replace(/在家|開門|都|準時簽收 |只有 /g,'').replace(' 點','');
+      LR.push({x,y:y+rr+(small?9:11),lab,bad:!!(e&&e.bad),o:ois.length?ois[0]:99})}
+    const fs=small?10:13;LR.sort((a,b)=>(b.bad-a.bad)||(a.o-b.o));const put=[];ctx.font=`900 ${fs}px ${FONT}`;for(const l of LR){const w=ctx.measureText(l.lab).width+8,hh=fs+5,r={x0:l.x-w/2,x1:l.x+w/2,y0:l.y-hh/2,y1:l.y+hh/2};if(put.some(q=>r.x0<q.x1&&r.x1>q.x0&&r.y0<q.y1&&r.y1>q.y0))continue;put.push(r);rrect(r.x0,r.y0,w,hh,hh/2,l.bad?'#7a1f1f':'rgba(20,30,60,.85)',null);txt(l.lab,l.x,l.y+1,fs,l.bad?'#ffd0d0':'#fff')}}
   ctx.beginPath();ctx.arc(px,py,9,0,7);ctx.fillStyle='#fff';ctx.fill();ctx.lineWidth=3;ctx.strokeStyle=INK;ctx.stroke();
   if(!plan)txt('點一下關閉地圖',VW/2,Math.min(VH-14,y0+h+20),15,'#fff')}
 
