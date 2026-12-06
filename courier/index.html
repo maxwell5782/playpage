@@ -239,9 +239,9 @@ function reachAll(){const seen=new Uint8Array(MW*MH),q=[(YS[1])*MW+XS[1]];seen[q
 const SS=2;let SL,MM;
 function drawStatic(){
   SL=mk(MW*T*SS,MH*T*SS);const g=SL.getContext('2d');g.imageSmoothingEnabled=false;g.scale(SS,SS);const P=painter(g);const vr=mulberry(99);
-  const useTile=(n,x,y)=>{if(!ART[n])return false;g.imageSmoothingEnabled=true;g.drawImage(ART[n],x*T,y*T,T,T);g.imageSmoothingEnabled=false;return true};
+  const useTile=(n,x,y)=>{const im=ART[n];if(!im)return false;const k=n==='tile_road'?1:2,sw=im.width/k,sh=im.height/k;const hh=Math.abs(Math.sin((x>>1)*12.9898+(y>>1)*78.233)*43758.5453)%1,fx=k>1&&hh<.5,fy=k>1&&(hh*4%1)<.5;const qx=fx?1-(x&1):(x&1)*(k>1),qy=fy?1-(y&1):(y&1)*(k>1);g.save();g.translate((x+.5)*T,(y+.5)*T);g.scale(fx?-1:1,fy?-1:1);g.imageSmoothingEnabled=true;g.drawImage(im,qx*sw,qy*sh,sw,sh,-T/2,-T/2,T,T);g.restore();g.imageSmoothingEnabled=false;return true};
   for(let y=0;y<MH;y++)for(let x=0;x<MW;x++){const t=tAt(x,y),X=x*T,Y=y*T;
-    if(t===GRASS){if(!useTile(vr()<.15&&ART.tile_grass2?'tile_grass2':'tile_grass',x,y)){
+    if(t===GRASS){if(!useTile(ART.tile_grass2&&gnoise(Math.floor(x/2)*.9,Math.floor(y/2)*.9)>.35?'tile_grass2':'tile_grass',x,y)){
       for(let py=0;py<T;py+=2)for(let px=0;px<T;px+=2){const n=gnoise((X+px)/22,(Y+py)/22)+gnoise((X+px)/7,(Y+py)/7)*.35;P.rect(X+px,Y+py,2,2,n<-.25?'#5bb342':n<.2?'#67c04b':n<.55?'#74ca55':'#82d35f')}
       for(let i=0;i<4;i++){const tx=X+1+Math.floor(vr()*13),ty=Y+3+Math.floor(vr()*12);P.px(tx,ty,'#4a9a36');P.px(tx+2,ty,'#4a9a36');P.px(tx+1,ty-1,'#4a9a36');P.px(tx+1,ty-2,'#9be274')}
       if(vr()<.05){for(let i=0;i<5;i++){const cx=X+3+Math.floor(vr()*10),cy=Y+3+Math.floor(vr()*10);P.rect(cx,cy,2,2,'#3f8f31');P.px(cx,cy,'#5fb848')}}
