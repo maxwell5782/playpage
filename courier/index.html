@@ -177,7 +177,7 @@ const ROOFS=['#e8574a','#3b82e0','#4cbb4a','#9b5de5','#f08a24','#e85a9b','#2bb3a
 const NAMES=['小美','阿傑','王奶奶','林爺爺','小雨','阿寶','陳叔叔','豆豆','莉莉','阿凱','小安','花花','大樹','米米'];
 function addB(o){o.id=B.length;o.door=o.door||{x:o.x+(o.w>>1),y:o.y+o.h};o.dx=(o.door.x+.5)*T;o.dy=(o.door.y+.5)*T;B.push(o);for(let y=o.y;y<o.y+o.h;y++)for(let x=o.x;x<o.x+o.w;x++)solid[y*MW+x]=1;return o}
 let houseN=0;
-const distN={};function addHouse(x,y,dist){const n=houseN++;distN[dist]=(distN[dist]||0)+1;return addB({x,y,w:5,h:4,kind:'house',dist,no:distN[dist]*2+1,name:NAMES[n]+'家',roof:ROOFS[n%ROOFS.length],art:['house_red','house_blue','house_green','house_purple'][n%4]})}
+const distN={};function addHouse(x,y,dist){const n=houseN++;distN[dist]=(distN[dist]||0)+1;return addB({x,y,w:5,h:4,kind:'house',dist,no:distN[dist]*2+1,name:NAMES[n]+'家',roof:['#e8574a','#3b82e0','#4cbb4a','#9b5de5'][n%4],art:['house_red','house_blue','house_green','house_purple'][n%4]})}
 function buildMap(){
   for(let y=0;y<MH;y++)for(let x=0;x<MW;x++){let t=GRASS;if(x<3||y<3||x>=MW-3||y>=MH-3)t=WATER;else if(x===3||y===3||x===MW-4||y===MH-4)t=SAND;tiles[y*MW+x]=t}
   for(const xi of XS)for(let y=YS[0];y<=YS[3]+1;y++){setT(xi,y,ROAD);setT(xi+1,y,ROAD)}
