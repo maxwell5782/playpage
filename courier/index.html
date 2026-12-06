@@ -107,7 +107,7 @@ function mk(w,h){const c=document.createElement('canvas');c.width=w;c.height=h;c
 const ART={};
 const ART_NAMES=['veh_bike','veh_scooter','veh_truck','veh_bike_front','veh_bike_back','veh_scooter_front','veh_scooter_back','veh_truck_front','veh_truck_back','car_red','car_blue','car_yellow','car_green','car_bus','chicken','cat',
 'house_red','house_blue','house_green','house_purple','shop_bakery','shop_flower','shop_toy','shop_book','shop_ramen','post_office','garage','school','barn','fountain',
-'tile_grass','tile_grass2','tile_road','road_line_h','road_line_v','crosswalk_h','crosswalk_v','btn_boost','btn_horn','tile_sand','tile_water','tile_path','tile_field','ramp_h','tree_round','tree_pine','tree_fruit','chest',
+'tile_grass','tile_grass2','tile_road','road_line_h','road_line_v','curb','crosswalk_h','crosswalk_v','btn_boost','btn_horn','tile_sand','tile_water','tile_path','tile_field','ramp_h','tree_round','tree_pine','tree_fruit','chest',
 'ped_kid_a','ped_kid_b','ped_grandma','ped_grandpa','ped_uncle','ped_aunt'];
 async function loadArt(){let have=[];try{const r=await fetch('art/list.json',{cache:'no-cache'});if(r.ok)have=await r.json()}catch(e){}
   return Promise.all(ART_NAMES.filter(n=>have.includes(n)).map(n=>new Promise(res=>{const im=new Image();im.onload=()=>{ART[n]=im;try{const c=mk(im.width,im.height),g=c.getContext('2d');g.drawImage(im,0,0);const d=g.getImageData(0,0,im.width,im.height).data;let x0=im.width,x1=0;for(let y=Math.floor(im.height*.6);y<im.height;y++)for(let x=0;x<im.width;x++)if(d[(y*im.width+x)*4+3]>128){if(x<x0)x0=x;if(x>x1)x1=x}im.cx0=x0/im.width;im.cx1=(x1+1)/im.width}catch(e){}res()};im.onerror=()=>res();im.src='art/'+n+'.png'})))}
@@ -261,6 +261,10 @@ function drawStatic(){
     if(cw){for(const y of[yi,yi+1])if(ART.crosswalk_h){g.imageSmoothingEnabled=true;g.drawImage(ART.crosswalk_h,x*T,y*T,T,T);g.imageSmoothingEnabled=false}else for(let k=0;k<4;k++)P.rect(x*T+3,y*T+1+k*4,10,2,'#ececec')}else if(ART.road_line_h){g.imageSmoothingEnabled=true;g.drawImage(ART.road_line_h,0,24,64,16,x*T,(yi+1)*T-4,T,4);g.imageSmoothingEnabled=false}else P.rect(x*T+3,(yi+1)*T-1,10,2,'#f2d14b')}
   for(const xi of XS)for(let y=YS[0];y<=YS[3]+1;y++){if(inH(y))continue;const cw=YS.some(yi=>y===yi-1||y===yi+2);
     if(cw){for(const x of[xi,xi+1])if(ART.crosswalk_v){g.imageSmoothingEnabled=true;g.drawImage(ART.crosswalk_v,x*T,y*T,T,T);g.imageSmoothingEnabled=false}else for(let k=0;k<4;k++)P.rect(x*T+1+k*4,y*T+3,2,10,'#ececec')}else if(ART.road_line_v){g.imageSmoothingEnabled=true;g.drawImage(ART.road_line_v,24,0,16,64,(xi+1)*T-4,y*T,4,T);g.imageSmoothingEnabled=false}else P.rect((xi+1)*T-1,y*T+3,2,10,'#f2d14b')}
+  if(ART.curb){g.imageSmoothingEnabled=true;const cb=ART.curb,sy=Math.round(cb.height*.5),sh=cb.height-sy,bw=6;
+    for(let y=0;y<MH;y++)for(let x=0;x<MW;x++){const t=tAt(x,y);if(t===ROAD||t===WATER)continue;
+      for(const[dx,dy,rot]of[[0,-1,0],[0,1,Math.PI],[-1,0,-Math.PI/2],[1,0,Math.PI/2]]){if(tAt(x+dx,y+dy)!==ROAD)continue;g.save();g.translate((x+.5)*T,(y+.5)*T);g.rotate(rot);g.drawImage(cb,0,sy,cb.width,sh,-T/2,-T/2,T,bw);g.restore()}}
+    g.imageSmoothingEnabled=false}
   for(const r of ramps)drawRamp(g,P,r);
   // buildings + trees sorted
   const dr=[...B.map(b=>({y:(b.y+b.h)*T,f:()=>drawBuilding(g,P,b)})),...trees.map(t=>({y:(t.y+1)*T,f:()=>drawTree(g,t)}))];
