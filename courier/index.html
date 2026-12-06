@@ -230,7 +230,8 @@ function buildMap(){
 let farmYard=null;
 function doorPath(b){const st=b.door.y*MW+b.door.x,prev=new Int32Array(MW*MH).fill(-1);prev[st]=st;const q=[st];let end=-1;
   for(let qi=0;qi<q.length;qi++){const k=q[qi],x=k%MW,y=(k/MW)|0;if(tiles[k]===ROAD){end=k;break}for(const[dx,dy]of[[0,1],[0,-1],[1,0],[-1,0]]){const nx=x+dx,ny=y+dy,nk=ny*MW+nx;if(nx<0||ny<0||nx>=MW||ny>=MH||prev[nk]>=0||solid[nk]||tiles[nk]===WATER)continue;prev[nk]=k;q.push(nk)}}
-  if(end<0)return;let k=prev[end];while(true){if(tiles[k]===GRASS||tiles[k]===SAND)tiles[k]=PATH;if(k===st)break;k=prev[k]}}
+  if(end<0)return;let k=prev[end];while(true){if(tiles[k]===GRASS||tiles[k]===SAND)TRAIL.add(k);if(k===st)break;k=prev[k]}}
+const TRAIL=new Set();
 function reachAll(){const seen=new Uint8Array(MW*MH),q=[(YS[1])*MW+XS[1]];seen[q[0]]=1;
   while(q.length){const k=q.pop(),x=k%MW,y=(k/MW)|0;for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){const nx=x+dx,ny=y+dy,nk=ny*MW+nx;if(nx<0||ny<0||nx>=MW||ny>=MH||seen[nk])continue;if(tiles[nk]===WATER||solid[nk])continue;seen[nk]=1;q.push(nk)}}
   for(const b of B)if(!seen[b.door.y*MW+b.door.x])return false;for(const[x,y]of chestSpots)if(!seen[y*MW+x])return false;return true}
@@ -261,6 +262,9 @@ function drawStatic(){
     if(cw){for(const y of[yi,yi+1])if(ART.crosswalk_h){g.imageSmoothingEnabled=true;g.drawImage(ART.crosswalk_h,x*T,y*T,T,T);g.imageSmoothingEnabled=false}else for(let k=0;k<4;k++)P.rect(x*T+3,y*T+1+k*4,10,2,'#ececec')}else if(ART.road_line_h){g.imageSmoothingEnabled=true;g.drawImage(ART.road_line_h,0,24,64,16,x*T,(yi+1)*T-4,T,4);g.imageSmoothingEnabled=false}else P.rect(x*T+3,(yi+1)*T-1,10,2,'#f2d14b')}
   for(const xi of XS)for(let y=YS[0];y<=YS[3]+1;y++){if(inH(y))continue;const cw=YS.some(yi=>y===yi-1||y===yi+2);
     if(cw){for(const x of[xi,xi+1])if(ART.crosswalk_v){g.imageSmoothingEnabled=true;g.drawImage(ART.crosswalk_v,x*T,y*T,T,T);g.imageSmoothingEnabled=false}else for(let k=0;k<4;k++)P.rect(x*T+1+k*4,y*T+3,2,10,'#ececec')}else if(ART.road_line_v){g.imageSmoothingEnabled=true;g.drawImage(ART.road_line_v,24,0,16,64,(xi+1)*T-4,y*T,4,T);g.imageSmoothingEnabled=false}else P.rect((xi+1)*T-1,y*T+3,2,10,'#f2d14b')}
+  for(const k of TRAIL){const x=k%MW,y=(k/MW)|0,cx=x*T+T/2,cy=y*T+T/2,w=4;const nb=(dx,dy)=>{const n=(y+dy)*MW+x+dx;return TRAIL.has(n)||tAt(x+dx,y+dy)===ROAD||B.some(b=>b.door.x===x&&b.door.y===y&&dy===-1)};
+    for(const[c,o]of[['#b89a68',1],['#d9c49a',0]]){g.fillStyle=c;g.fillRect(cx-w-o,cy-w-o,2*(w+o),2*(w+o));if(nb(0,-1))g.fillRect(cx-w-o,y*T,2*(w+o),T/2);if(nb(0,1))g.fillRect(cx-w-o,cy,2*(w+o),T/2);if(nb(-1,0))g.fillRect(x*T,cy-w-o,T/2,2*(w+o));if(nb(1,0))g.fillRect(cx,cy-w-o,T/2,2*(w+o))}
+    g.fillStyle='#c9b080';for(let i=0;i<3;i++)g.fillRect(cx-3+Math.floor(vr()*6),cy-3+Math.floor(vr()*6),1,1)}
   if(ART.curb){g.imageSmoothingEnabled=true;const cb=ART.curb,sy=Math.round(cb.height*.5),sh=cb.height-sy,bw=6;
     for(let y=0;y<MH;y++)for(let x=0;x<MW;x++){const t=tAt(x,y);if(t===ROAD||t===WATER)continue;
       for(const[dx,dy,rot]of[[0,-1,0],[0,1,Math.PI],[-1,0,-Math.PI/2],[1,0,Math.PI/2]]){if(tAt(x+dx,y+dy)!==ROAD)continue;g.save();g.translate((x+.5)*T,(y+.5)*T);g.rotate(rot);g.drawImage(cb,0,sy,cb.width,sh,-T/2,-T/2,T,bw);g.restore()}}
