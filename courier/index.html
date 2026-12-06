@@ -105,7 +105,7 @@ function mk(w,h){const c=document.createElement('canvas');c.width=w;c.height=h;c
 
 /* ---------- real art (optional PNGs in art/) ---------- */
 const ART={};
-const ART_NAMES=['ui_panel','icon_coin','icon_clock','icon_box','icon_snow','icon_gem','icon_letter','veh_bike','veh_scooter','veh_truck','veh_bike_front','veh_bike_back','veh_scooter_front','veh_scooter_back','veh_truck_front','veh_truck_back','car_red','car_blue','car_yellow','car_green','car_bus','chicken','cat',
+const ART_NAMES=['ui_panel','icon_coin','icon_clock','icon_box','icon_snow','icon_gem','icon_letter','veh_bike','veh_scooter','veh_truck','veh_bike_front','veh_bike_back','veh_scooter_front','veh_scooter_back','veh_truck_front','veh_truck_back','car_red','car_blue','car_yellow','car_green','car_bus','car_sanbao','car_orange','car_purple','chicken','cat',
 'house_red','house_blue','house_green','house_purple','shop_bakery','shop_flower','shop_toy','shop_book','shop_ramen','post_office','garage','school','barn','fountain',
 'tile_grass','tile_grass2','tile_grass3','tile_grass4','tile_grass5','tile_grass6','tile_road','road_line_h','road_line_v','curb','crosswalk_h','crosswalk_v','btn_boost','btn_horn','tile_sand','tile_water','tile_path','tile_field','ramp_h','tree_round','tree_pine','tree_fruit','chest',
 'ped_kid_a','ped_kid_b','ped_grandma','ped_grandpa','ped_uncle','ped_aunt','chicken_flap'];
@@ -471,7 +471,7 @@ function spawnAcc(){for(let n=0;n<20;n++){let tiles,cx,cy;if(R()<.5){const yi=pi
     if(Math.hypot(cx-pl.x,cy-pl.y)<6*T||Math.hypot(cx-postB.dx,cy-postB.dy)<5*T)continue;if(tiles.some(([x,y])=>solid[y*MW+x]||ramps.some(r=>Math.abs(r.x-x)<2&&Math.abs(r.y-y)<2)))continue;
     const kind=R()<.6?'crash':'work';for(const[x,y]of tiles)solid[y*MW+x]=3;const a={tiles,cx,cy,kind,until:shift.clock+ri(100,180),col:pick(['#e8443a','#3b82e0','#ffd23f'])};ACC.push(a);
     toast(kind==='crash'?`${nearName(cx,cy)}附近發生車禍，路封住了！`:`${nearName(cx,cy)}附近在修路，請繞路`,'cone');return}}
-function spawnSanbao(){const r=pick(ROUTES);const pts=mkRoute(...r);const c={pts,seg:ri(0,3),d:0,x:0,y:0,ang:0,col:'#ff4fd8',bus:false,spd:88,stopT:0,ghost:0,honk:0,say:null,sb:true,life:45,art:null};c.d=R()*segLen(c);carPos(c);c.ang=c.tang;
+function spawnSanbao(){const r=pick(ROUTES);const pts=mkRoute(...r);const c={pts,seg:ri(0,3),d:0,x:0,y:0,ang:0,col:'#ff4fd8',bus:false,spd:88,stopT:0,ghost:0,honk:0,say:null,sb:true,life:45,art:'car_sanbao'};c.d=R()*segLen(c);carPos(c);c.ang=c.tang;
   if(Math.hypot(c.x-pl.x,c.y-pl.y)<8*T){c.seg=(c.seg+2)%4;carPos(c)}cars.push(c);toast(`小心！${nearName(c.x,c.y)}附近有三寶車亂開`,'warn')}
 
 /* ---------- entities ---------- */
@@ -485,7 +485,7 @@ function spawn(){
   postB=B.find(b=>b.kind==='post');pl.x=postB.dx;pl.y=postB.dy+6;pl.ang=Math.PI/2;
   ROUTES=[[0,0,3,3,1],[0,0,3,3,0],[0,0,1,1,1],[1,1,3,3,0],[0,1,2,3,1],[2,0,3,2,0],[1,0,2,2,1],[0,2,2,3,0],[1,0,3,1,1]];
   const cc=['#e8443a','#3b82e0','#ffd23f','#4cbb4a','#ffffff','#f08a24','#9b5de5','#2bb3a8','#ff8fb0'];
-  cars=ROUTES.map((r,i)=>{const pts=mkRoute(...r);const c={pts,seg:ri(0,3),d:0,x:0,y:0,ang:0,col:cc[i],bus:i===4,spd:i===4?42:52+ri(0,10),stopT:0,ghost:0,honk:0,say:null,art:i===4?'car_bus':['car_red','car_blue','car_yellow','car_green'][i%4]};c.d=R()*segLen(c);carPos(c);c.ang=c.tang;return c});
+  cars=ROUTES.map((r,i)=>{const pts=mkRoute(...r);const c={pts,seg:ri(0,3),d:0,x:0,y:0,ang:0,col:cc[i],bus:i===4,spd:i===4?42:52+ri(0,10),stopT:0,ghost:0,honk:0,say:null,art:['car_red','car_blue','car_yellow','car_green','car_bus','car_orange','car_purple','car_blue','car_red'][i]||'car_red'};c.d=R()*segLen(c);carPos(c);c.ang=c.tang;return c});
   const pals=[{skin:SKIN,hair:'#3a2a1a',shirt:'#3b82e0',pants:'#2b3a6a'},{skin:SKIN,hair:'#7a3a1a',shirt:'#ff6fa8',pants:'#6a4a8a',long:1},{skin:'#f0c090',hair:'#ddd',shirt:'#9b5de5',pants:'#5b5e6b',long:1},
     {skin:'#e8b888',hair:'#888',shirt:'#4cbb4a',pants:'#6e4022',hat:'#8a5a2b'},{skin:SKIN,hair:'#222',shirt:'#e8443a',pants:'#2b2b33'},{skin:'#d9a070',hair:'#5a3a1a',shirt:'#ffd23f',pants:'#3b82e0',long:1}];
   pals.forEach((p,i)=>{p.id='p'+i;p.art=['ped_kid_a','ped_kid_b','ped_grandma','ped_grandpa','ped_uncle','ped_aunt'][i]});
