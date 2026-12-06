@@ -335,8 +335,7 @@ function drawStatic(){
     g.imageSmoothingEnabled=false}
   for(const r of ramps)drawRamp(g,P,r);
   // buildings + trees sorted
-  for(const d of DECO)if((S.deco||{})[d.k]&&(d.k==='carpet'))for(const[x,y]of d.at)drawDeco(g,d,x-24+PLAZA.x,y-20+PLAZA.y);
-  const dr=[...DECO.filter(d=>(S.deco||{})[d.k]&&d.k!=='carpet').flatMap(d=>d.at.map(([x0,y0])=>{const x=x0-24+PLAZA.x,y=y0-20+PLAZA.y;return{y:d.k==='flag'?0:(y+1)*T,f:()=>drawDeco(g,d,x,y)}})),...B.map(b=>({y:(b.y+b.h)*T,f:()=>drawBuilding(g,P,b)})),...trees.map(t=>({y:(t.y+1)*T,f:()=>drawTree(g,t)}))];
+  const dr=[...B.map(b=>({y:(b.y+b.h)*T,f:()=>drawBuilding(g,P,b)})),...trees.map(t=>({y:(t.y+1)*T,f:()=>drawTree(g,t)}))];
   dr.sort((a,b)=>a.y-b.y);for(const d of dr)d.f();
   // minimap
   MM=mk(MW,MH);const mg=MM.getContext('2d');const col=['#6cc24a','#8a8d99','#3a8fd6','#f0d9a0','#dccfb2','#9a6a3e'];
@@ -437,7 +436,7 @@ function mkAnimals(){CHK=[0,1].map(f=>art(9,8,p=>{p.ell(4,4.6,3.6,2.8,'#fff');p.
 const SKEY='courier-v1';
 let S={upg:{},deco:{},story:{},coins:0,veh:0,own:[1,0,0],paint:0,total:0,dayN:1,chests:[],cats:0,stunts:0,houses:{},best:0,fines:0};
 function load(){try{Object.assign(S,JSON.parse(localStorage.getItem(SKEY)||'{}'))}catch(e){}if(!S.dayN)S.dayN=1;if(!S.upg)S.upg={};if(!S.deco)S.deco={};if(!S.story)S.story={}}
-const UPG=[{k:'rack',ic:'box',name:'加大貨架',d:'每台車多載 2 格',cost:[250,450,700]},{k:'cool',ic:'snow',name:'保冷箱',d:'多 1 格冷藏',cost:[200,400]},{k:'soft',ic:'gem',name:'防撞軟墊',d:'貴重物品多撐 2 次撞擊',cost:[300]},{k:'turbo',ic:'bolt',name:'渦輪衝刺',d:'衝刺冷卻 4 秒 → 2.5 秒',cost:[250]}];
+const UPG=[{k:'rack',ic:'box',name:'加大貨架',d:'每台車多載 2 格',cost:[250,450,700]},{k:'cool',ic:'snow',name:'保冷箱',d:'多 1 格冷藏，融化時間多 30 分鐘',cost:[200,400]},{k:'soft',ic:'gem',name:'防撞軟墊',d:'貴重物品多撐 2 次撞擊',cost:[300]},{k:'turbo',ic:'bolt',name:'渦輪衝刺',d:'衝刺冷卻 4 秒 → 2.5 秒',cost:[250]}];
 const DECO=[{k:'flower',name:'花圃',cost:100,at:[[25,22],[36,22]]},{k:'bench',name:'長椅',cost:150,at:[[25,27],[36,27]]},{k:'lamp',name:'路燈',cost:200,at:[[27,25],[35,25]]},{k:'flag',name:'彩旗串',cost:300,at:[[24,20]]},{k:'vend',name:'自動販賣機',cost:400,at:[[37,24]]},{k:'pot',name:'盆栽樹',cost:500,at:[[28,26],[34,26]]},{k:'carpet',name:'紅地毯',cost:600,at:[[31,25]]},{k:'statue',name:'快遞員雕像',cost:900,at:[[25,29]]},{k:'gold',name:'金色郵筒',cost:1200,at:[[33,25]]},{k:'clock',name:'大時鐘塔',cost:1500,at:[[37,29]]}];
 const STORY2={"阿海家": ["阿海想當船長，每天都在看海圖。", "阿海第一次自己划小船，划到港口另一邊！", "阿海說以後要開船載你去環島。"], "小魚家": ["小魚的魚缸裡有一條金魚叫「泡泡」。", "泡泡生了好多小寶寶，小魚忙著幫牠們取名字。", "小魚送你一條小金魚的照片。"], "珊珊家": ["珊珊在收集漂亮的貝殼。", "珊珊找到一顆會發亮的海螺。", "珊珊把海螺放在你耳邊：你聽到海浪聲了嗎？"], "船長爺爺家": ["船長爺爺以前開過大船，去過好多國家。", "爺爺講了一個遇到鯨魚的故事。", "爺爺送你一頂舊舊的船長帽。"], "貝貝家": ["貝貝是一隻愛游泳的黃金獵犬。", "貝貝今天把一隻螃蟹叼回家，全家嚇一跳。", "貝貝游到碼頭來接你下班。"], "浪浪家": ["浪浪在學衝浪，常常摔進海裡。", "浪浪終於站在浪上十秒鐘了！", "浪浪說下次教你衝浪。"], "小帆家": ["小帆在做一艘紙船。", "紙船放進港灣，漂了好遠好遠。", "小帆做了一艘寫著你名字的小船。"], "燈塔奶奶家": ["燈塔奶奶每天晚上都會檢查燈塔。", "颱風夜燈塔一直亮著，所有的船都平安回來。", "奶奶讓你上燈塔頂看夕陽。"], "蝦米家": ["蝦米是港口最小的小朋友，才四歲。", "蝦米會自己說「謝謝快遞叔叔阿姨」了。", "蝦米送你一顆有點融化的糖果。"], "海鷗阿姨家": ["海鷗阿姨會餵港口所有的海鷗。", "有一隻海鷗每天都跟著阿姨的腳踏車飛。", "阿姨說那隻海鷗也開始跟著你了。"], "阿潮家": ["阿潮每天都記錄漲潮和退潮的時間。", "阿潮的潮汐日記被老師拿去全班看。", "阿潮告訴你退潮時可以走到小島上。"], "小藍家": ["小藍最喜歡藍色，連房間都是藍的。", "小藍畫了一整面牆的海底世界。", "小藍在牆上畫了一個騎車的快遞員。"], "漁夫叔叔家": ["漁夫叔叔天還沒亮就出海了。", "叔叔今天抓到一條跟他一樣大的魚！", "叔叔送你一盒剛做好的魚丸。"], "星星家": ["星星晚上都在陽台看星星。", "星星看到流星，許了一個秘密願望。", "星星說她的願望跟你有關（但不能說）。"], "港口麵包": ["港口麵包的老闆會做魚形狀的麵包。", "魚麵包上了電視，大家排隊排到碼頭。", "老闆幫你留了一個最大的魚麵包。"], "貝殼花店": ["貝殼花店用貝殼當花盆。", "有人訂了一百朵花要送給燈塔奶奶過生日。", "花店姐姐送你一個貝殼小盆栽。"], "海灘玩具": ["海灘玩具賣最多的是水桶和鏟子。", "夏天到了，沙灘上都是你送來的游泳圈。", "老闆送你一個會噴水的小鯨魚。"], "燈塔書屋": ["燈塔書屋在一個很小的閣樓裡。", "書屋辦了一場海盜故事會，小朋友擠滿了閣樓。", "老闆送你一張藏寶圖書籤。"], "海產拉麵": ["海產拉麵的湯是用蝦頭熬的。", "師傅研發了一碗「快遞員特製拉麵」。", "你的名字被寫在菜單上了！"], "海洋小學": ["海洋小學的教室看得到海。", "全校在沙灘上排出一個大大的「謝謝」。", "校長頒給你一張「最佳送貨員」獎狀。"], "漁市倉庫": ["漁市倉庫每天早上都好熱鬧。", "倉庫的貓咪「鹹魚」最喜歡睡在紙箱裡。", "鹹魚今天睡在你的車籃裡不肯走。"]};const STORY={"小美家": ["小美在學畫畫，她說下次要畫你的車。", "小美把你畫進作業本了，老師給她一個大大的甲！", "小美送你一張畫：「最快的快遞員」。"], "阿傑家": ["阿傑每天都在等新的球鞋。", "阿傑的足球隊贏了！他說你的球鞋是幸運鞋。", "阿傑請你吃一根冰棒。"], "王奶奶家": ["王奶奶的孫子住很遠，她常常寄東西給他。", "孫子打電話來說收到了，王奶奶笑得好開心。", "王奶奶做了一盒鳳梨酥要給你。"], "林爺爺家": ["林爺爺喜歡種花，常常買種子。", "林爺爺的向日葵開花了，比他還高！", "林爺爺送你一朵向日葵。"], "小雨家": ["小雨養了一隻小烏龜叫「慢慢」。", "慢慢今天爬出了牠的盒子，全家找了一個下午。", "小雨說慢慢最喜歡你的喇叭聲。"], "阿寶家": ["阿寶在組一台很大的模型火車。", "火車終於可以跑了！繞了客廳一整圈。", "阿寶讓你按下火車的開關。"], "陳叔叔家": ["陳叔叔在家工作，常常訂文具。", "陳叔叔說你比他的鬧鐘還準時。", "陳叔叔送你一支會發光的筆。"], "豆豆家": ["豆豆是一隻柴犬，每次都對你叫。", "豆豆今天沒有叫，還對你搖尾巴！", "豆豆把牠最愛的球借你玩一下。"], "莉莉家": ["莉莉在學鋼琴，常常買樂譜。", "莉莉的鋼琴比賽拿到第二名。", "莉莉彈了一首「快遞員之歌」給你聽。"], "阿凱家": ["阿凱是電玩高手，等新遊戲等不及了。", "阿凱說你送貨的路線比他打遊戲還厲害。", "阿凱教你一個隱藏的捷徑（他自己說的）。"], "小安家": ["小安剛搬來小鎮，還不認識路。", "小安說你是她在小鎮的第一個朋友。", "小安的媽媽烤了餅乾要給你。"], "花花家": ["花花是一隻很胖的橘貓。", "花花今天躺在你的包裹上不肯下來。", "花花的主人說牠只讓你摸肚子。"], "大樹家": ["大樹家門口有一棵很老的大榕樹。", "樹上有鳥媽媽生了三顆蛋。", "小鳥孵出來了！大樹叫你一起看。"], "米米家": ["米米很愛吃，常常訂零食。", "米米說吃零食要配卡通才對。", "米米分你一包她最愛的洋芋片。"], "麵包店": ["麵包店老闆每天四點就起床。", "老闆說你送的奶油是最新鮮的。", "老闆送你一個剛出爐的菠蘿麵包。"], "花店": ["花店姐姐說每束花都有一個故事。", "有人用你送的花跟女朋友求婚成功了！", "花店姐姐送你一個小小的花圈。"], "玩具店": ["玩具店的熊熊玩偶都是你送來的。", "有個小朋友抱著熊熊開心得哭了。", "老闆說你是玩具店的榮譽店員。"], "書店": ["書店老闆每本書都看過。", "老闆推薦你一本冒險小說。", "老闆說你可以免費借書一年。"], "拉麵店": ["拉麵店的湯要熬十二個小時。", "師傅說你送的蔥是全鎮最綠的。", "師傅請你吃一碗加蛋的拉麵。"], "小學": ["小學的老師常常訂教具。", "全班小朋友畫了一張謝謝卡給快遞員。", "校長請你在早會上跟大家揮揮手。"], "牧場": ["牧場的雞每天都會亂跑。", "牧場主人說他的雞好像很喜歡你。", "牧場送你一盒剛撿的雞蛋。"]};Object.assign(STORY,STORY2);const STORY_AT=[3,6,10],STORY_GIFT=[20,40,80];
 const TASKS=[{k:'safe',t:'今天 0 張交通罰單，而且全部送完'},{k:'jump',t:'從跳台飛起來 3 次'},{k:'coin',t:'在路上撿 8 枚金幣'},{k:'ontime',t:'沒有任何一件遲到或送不到'},{k:'am',t:'中午 12 點前送完所有早上的件'}];
@@ -449,7 +448,7 @@ const rankOf=n=>{let r=RANKS[0][1];for(const[k,v]of RANKS)if(n>=k)r=v;return r};
 
 /* ---------- shift (work day) ---------- */
 const NEWS={5:'急件（閃電）裝車後 1 小時內要送到',8:'今天開始一天跑三個地區',10:'下雨天會路滑，煞車要提早',15:'搬家大件，一件就佔 4 格',20:'準時簽收，客人只在家 1 小時'};
-const RATE=3,DAY_END=600,COLD_MAX=120,EXP_MAX=60,LIMIT=50,KMH=.45;
+const sharePrice=()=>500+150*(S.shares||0);const coldMax=()=>120+30*ulv('cool');const RATE=3,DAY_END=600,EXP_MAX=60,LIMIT=50,KMH=.45;
 let DISTS=['楓葉里','齒輪里','海風里','花園里'],DLAB=[['楓葉里',0,0,5.5],['海風里',2,0,5.5],['花園里',2,2,5.5],['齒輪里',2,1,8]],PLAZA={x:24,y:20};
 const fmtT=m=>{const t=Math.max(0,Math.floor(m)),h=8+Math.floor(t/60),mm=t%60;return h+':'+(mm<10?'0':'')+mm};
 const ITEMS={n:['包裹','書','衣服','玩具','鞋子','文具'],big:['電視','大箱零食','電風扇','書櫃'],cold:['冰淇淋','生日蛋糕','鮮奶','冷凍水餃'],val:['手機','手錶','相機','項鍊'],move:['沙發','衣櫃','鋼琴','雙人床']};
@@ -461,7 +460,7 @@ function winOf(dn,k){if(dn>=20&&R()<.25){const s=ri(1,8)*60;return{w:[s,s+60],t:
 function makeDay(dn){
   const d1=DISTS[(dn-1)%4],d2=DISTS[dn%4],three=dn>=8,dists=three?[d1,d2,DISTS[(dn+1)%4]]:[d1,d2],big=dn>=7&&dn%7===0;
   const pool=B.filter(b=>b.kind==='house'&&dists.includes(b.dist)),extra=B.filter(b=>b.kind==='school'||b.kind==='barn'||(b.kind==='shop'));
-  const base=Math.min(4+dn,10+Math.max(0,Math.floor((dn-6)/2)),14),byCap=dn>=6?Math.round(capOf(S.veh)*.95):0,n=Math.min(big?24:20,Math.round(Math.max(base,byCap)*(big?1.25:1))),mv=dn>=15?(R()<.5?1:2):0,pk=[],cnt=new Map();
+  const base=Math.min(4+dn,10+Math.max(0,Math.floor((dn-6)/2)),14),byCap=dn>=6?Math.round(capOf(S.veh)*.95):0,n=Math.min(big?18:15,Math.round(Math.max(base,byCap)*(big?1.25:1))),mv=dn>=15?(R()<.5?1:2):0,pk=[],cnt=new Map();
   for(let k=0;k<n;k++){let to;for(let t=0;t<40;t++){to=R()<.2?pick(extra):pick(pool);if((cnt.get(to)||0)<(dn<3?1:2))break}cnt.set(to,(cnt.get(to)||0)+1);
     let size=R()<.55?1:R()<.7?2:3;if(dn===1)size=k<3?1:2;const move=k<mv;if(move)size=4;
     const cold=!move&&dn>=2&&R()<.28,val=!move&&!cold&&dn>=3&&R()<.22,exp=!move&&!cold&&!val&&dn>=5&&R()<.2;if(cold||val)size=1;if(exp)size=Math.min(size,2);
@@ -475,11 +474,11 @@ function startDay(){closePop();shift=makeDay(S.dayN);pl.x=postB.dx;pl.y=postB.dy
 const used=()=>{let s=0,c=0;for(const p of shift.pkgs)if(p.state==='car'){s+=p.size;if(p.cold)c++}return[s,c]};
 const sheet=()=>$('sheet');
 function sizeIcons(n){return Array.from({length:n},()=>`<img src="${iurl('box',2)}" alt="">`).join('')}
-function openLoad(){phase='load';const v=VEH[S.veh],[u,c]=used();const el=sheet();
+function openLoad(){if(shift.dn===1){autoLoad();return}phase='load';const v=VEH[S.veh],[u,c]=used();const el=sheet();
   const first=shift.clock===0;
   let h=`<div class="sh-head"><div><h2>第 ${shift.dn} 天・${fmtT(shift.clock)}</h2><p>${shift.clock===0&&NEWS[shift.dn]?`<b style="color:#e8443a">新挑戰：${NEWS[shift.dn]}</b><br>`:''}${shift.task?`<b style="color:#2b8a3e">今日任務：${TASKS.find(t=>t.k===shift.task).t}（+50）</b><br>`:''}${shift.rain?'<b style="color:#3b82e0">下雨天，路很滑，要提早煞車！</b> ':''}${shift.big?'<b style="color:#e8443a">週末大單！</b>':''}今天跑：<b>${shift.dists.join('、')}</b>${first?'':'・回到郵局裝下一批'}</p></div>
   <div class="cap"><div>空間 <b>${u}/${capOf(S.veh)}</b> 格<i><u style="width:${u/capOf(S.veh)*100}%"></u></i></div><div><img src="${iurl('snow',2)}" alt="">冷藏 <b>${c}/${coolOf(S.veh)}</b> 格</div></div></div>
-  <p class="tip">${first&&shift.dn===1?'點包裹裝上車。車子放不下的，送完再回郵局載。':'點包裹裝上車或拿下來。'}有雪花的要冷藏、快點送；有寶石的是貴重物品，不能撞車。${shift.dn>=5?'有閃電的是急件，裝車後 1 小時內要送到。':''}</p><div class="cards">`;
+  ${c>=2?`<p style="color:#2b5ab0;font-weight:700;margin:4px 0"><img src="${iurl('snow',2)}" style="width:14px;vertical-align:-2px" alt=""> 車上有 ${c} 件冷藏品，裝車後 ${coldMax()/60} 小時內都要送到，不然會融化！</p>`:''}<p class="tip">${first&&shift.dn===2?'<b>今天開始自己裝貨！</b>':''}${first&&shift.dn===1?'點包裹裝上車。車子放不下的，送完再回郵局載。':'點包裹裝上車或拿下來。'}有雪花的要冷藏、快點送；有寶石的是貴重物品，不能撞車。${shift.dn>=5?'有閃電的是急件，裝車後 1 小時內要送到。':''}</p><div class="cards">`;
   for(const p of shift.pkgs){if(p.state!=='depot'&&p.state!=='car')continue;const on=p.state==='car';const fit=on||(u+p.size<=capOf(S.veh)&&(!p.cold||c<coolOf(S.veh)));
     h+=`<button class="card ${on?'on':''}" data-pk="${p.id}" ${fit?'':'disabled'}><span class="sz">${sizeIcons(p.size)}</span><b>${p.item}</b><span class="to">${p.to.name}<small>${p.to.dist||''}</small></span>
     <span class="tags">${p.move?`<img src="${iurl('box',2)}" alt="">搬家大件`:''}${p.exp?`<img src="${iurl('bolt',2)}" alt="">急件`:''}${p.cold?`<img src="${iurl('snow',2)}" alt="">冷藏`:''}${p.val?`<img src="${iurl('gem',2)}" alt="">貴重`:''}</span><span class="win"><img src="${iurl(p.wic,2)}" alt="">${p.wt}</span>${on?'<span class="ck">已裝車</span>':fit?'':'<span class="ck no">放不下</span>'}</button>`}
@@ -494,20 +493,24 @@ document.addEventListener('click',e=>{const t=e.target.closest('#sheet button');
   if(t.id==='planClear'){shift.order=[];return}
   if(t.id==='planGo'){const car=shift.pkgs.filter(p=>p.state==='car');for(const p of car)if(!shift.order.includes(p.id))shift.order.push(p.id);$('planbar').hidden=true;phase='drive';pl.depotLock=true;
     if(shift.clock===0&&shift.dn===1)toast('出發！照箭頭騎，路口要看紅綠燈','light');return}});
+function autoLoad(){let[u,c]=used();for(const p of [...shift.pkgs].sort((a,b)=>a.win[1]-b.win[1])){if(p.state!=='depot')continue;if(u+p.size>capOf(S.veh)||(p.cold&&c>=coolOf(S.veh)))continue;p.state='car';p.loadT=shift.clock;p.hp=3+2*ulv('soft');u+=p.size;if(p.cold)c++}
+  shift.order=shift.pkgs.filter(p=>p.state==='car').sort((a,b)=>a.win[1]-b.win[1]||Math.hypot(a.to.dx-pl.x,a.to.dy-pl.y)-Math.hypot(b.to.dx-pl.x,b.to.dy-pl.y)).map(p=>p.id);
+  sheet().hidden=true;phase='drive';pl.depotLock=true;const left=shift.pkgs.filter(p=>p.state==='depot').length;
+  toast(shift.clock<5?'第一天主管幫你裝好貨了！照箭頭騎去送':`又幫你裝好了${left?`，還有 ${left} 件下次再載`:''}`,'letter')}
 function showPlanBar(){const el=$('planbar');el.hidden=false;el.innerHTML=`<p>照你想要的順序，點地圖上的包裹。時間變紅色就是那時候沒人在家。</p><button class="btn" id="planClear">重排</button><button class="btn go" id="planGo">出發！</button>`;}
 $('planbar').addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;if(t.id==='planClear')shift.order=[];if(t.id==='planGo'){const car=shift.pkgs.filter(p=>p.state==='car');for(const p of car)if(!shift.order.includes(p.id))shift.order.push(p.id);$('planbar').hidden=true;phase='drive';pl.depotLock=true;if(shift.clock===0&&shift.dn===1)toast('出發！照箭頭騎，路口要看紅綠燈','light')}});
 function planETA(){const v=VEH[S.veh];let x=pl.x,y=pl.y,t=shift.clock;const out=[];
-  for(const id of shift.order){const p=shift.pkgs[id];const d=(Math.abs(p.to.dx-x)+Math.abs(p.to.dy-y))*1.15;t+=d/(v.speed*.85)*RATE+1;if(t<p.win[0])t=t;out.push({p,t,bad:t<p.win[0]?'early':t>p.win[1]?'late':p.cold&&t-p.loadT>COLD_MAX?'cold':p.exp&&t-(p.loadT??shift.clock)>EXP_MAX?'exp':''});x=p.to.dx;y=p.to.dy}return out}
+  for(const id of shift.order){const p=shift.pkgs[id];const d=(Math.abs(p.to.dx-x)+Math.abs(p.to.dy-y))*1.15;t+=d/(v.speed*.85)*RATE+1;if(t<p.win[0])t=t;out.push({p,t,bad:t<p.win[0]?'early':t>p.win[1]?'late':p.cold&&t-p.loadT>coldMax()?'cold':p.exp&&t-(p.loadT??shift.clock)>EXP_MAX?'exp':''});x=p.to.dx;y=p.to.dy}return out}
 function endDay(){phase='report';closePop();const P=shift.pkgs;const ok=P.filter(p=>p.state==='done'&&!p.spoiled&&!p.broken).length;const miss=P.filter(p=>p.state!=='done').length;
   const tk=shift.tk||0,am=P.filter(p=>p.win[1]<=240),tdone=shift.task==='safe'?!tk&&!miss:shift.task==='jump'?S.stunts-shift.t0.jump>=3:shift.task==='coin'?shift.t0.coin>=8:shift.task==='ontime'?!miss&&!P.some(p=>p.late):shift.task==='am'?am.every(p=>p.state==='done'&&p.doneT<=240):false,tb=tdone?50:0,safe=!tk&&!miss?40:0;
-  const fine=shift.fines.reduce((s,f)=>s+f.amt,0),bonus=ok===P.length?(shift.big?100:30):0,early=!miss?Math.floor(Math.max(0,DAY_END-shift.clock)/60)*10:0,inc=shift.earn+bonus+early+tb+safe-fine;let stars=ok===P.length&&!shift.fines.length?3:ok>=P.length*.7?2:1;if(tk>=3)stars=1;
+  const fine=shift.fines.reduce((s,f)=>s+f.amt,0),bonus=ok===P.length?(shift.big?100:30):0,early=!miss?Math.floor(Math.max(0,DAY_END-shift.clock)/60)*10:0,div=8*(S.shares||0),inc=shift.earn+bonus+early+tb+safe+div-fine;let stars=ok===P.length&&!shift.fines.length?3:ok>=P.length*.7?2:1;if(tk>=3)stars=1;
   S.coins=Math.max(0,S.coins+inc);S.fines+=shift.fines.length;S.dayN++;save();SND.chest();
   const g={};for(const f of shift.fines)g[f.kind]=(g[f.kind]||0)+f.amt;
   let h=`<div class="report"><h2>第 ${shift.dn} 天 下班了！</h2><div class="stars">${[0,1,2].map(i=>`<img src="${iurl('star',6)}" alt="" class="${i<stars?'':'dim'}">`).join('')}</div>
   <table><tr><td>送到</td><td><b>${ok}</b> / ${P.length} 件</td></tr>${miss?`<tr><td>沒送到</td><td>${miss} 件</td></tr>`:''}${P.some(p=>p.spoiled)?`<tr><td>冷藏品壞掉</td><td>${P.filter(p=>p.spoiled).length} 件</td></tr>`:''}${P.some(p=>p.broken)?`<tr><td>貴重物品摔壞</td><td>${P.filter(p=>p.broken).length} 件</td></tr>`:''}
-  <tr><td>運費</td><td>+${shift.earn}</td></tr>${bonus?`<tr><td>${shift.big?'週末大單獎金':'全部送到獎金'}</td><td>+${bonus}</td></tr>`:''}${safe?`<tr><td>安全駕駛獎金（0 張罰單）</td><td>+${safe}</td></tr>`:''}${shift.task?`<tr${tdone?'':' class="bad"'}><td>今日任務：${TASKS.find(t=>t.k===shift.task).t}</td><td>${tdone?'+50':'沒完成'}</td></tr>`:''}${tk>=3?`<tr class="bad"><td>主管約談：今天 ${tk} 張交通罰單，星星只剩 1 顆</td><td></td></tr>`:''}${early?`<tr><td>提早下班獎金（${fmtT(shift.clock)} 下班）</td><td>+${early}</td></tr>`:''}${Object.entries(g).map(([k,a])=>`<tr class="bad"><td>${k}</td><td>-${a}</td></tr>`).join('')}
+  <tr><td>運費</td><td>+${shift.earn}</td></tr>${bonus?`<tr><td>${shift.big?'週末大單獎金':'全部送到獎金'}</td><td>+${bonus}</td></tr>`:''}${div?`<tr><td>股份分紅（${S.shares} 股）</td><td>+${div}</td></tr>`:''}${safe?`<tr><td>安全駕駛獎金（0 張罰單）</td><td>+${safe}</td></tr>`:''}${shift.task?`<tr${tdone?'':' class="bad"'}><td>今日任務：${TASKS.find(t=>t.k===shift.task).t}</td><td>${tdone?'+50':'沒完成'}</td></tr>`:''}${tk>=3?`<tr class="bad"><td>主管約談：今天 ${tk} 張交通罰單，星星只剩 1 顆</td><td></td></tr>`:''}${early?`<tr><td>提早下班獎金（${fmtT(shift.clock)} 下班）</td><td>+${early}</td></tr>`:''}${Object.entries(g).map(([k,a])=>`<tr class="bad"><td>${k}</td><td>-${a}</td></tr>`).join('')}
   <tr class="sum"><td>今天收入</td><td><img src="${iurl('coin',2)}" alt="">${inc>=0?'+':''}${inc}</td></tr></table>
-  <p class="tip">${stars===3?'完美的一天！':shift.fines.length?'下次記得看紅綠燈、注意速限，不要被開罰單喔。':miss?'先排好路線，早上要送的先送，就不會錯過時間。':'很棒！'}明天要跑：<b>${DISTS[S.dayN%4]==shift.dists[1]?'':''}${DISTS[(S.dayN-1)%4]}、${DISTS[S.dayN%4]}</b></p>
+  <p class="tip">${stars===3?'完美的一天！':shift.fines.length?'下次記得看紅綠燈、注意速限，不要被開罰單喔。':miss?'先排好路線，早上要送的先送，就不會錯過時間。':'很棒！'}明天要跑（${S.branch?'海港分店':'總店'}）：<b>${DISTS[S.dayN%4]==shift.dists[1]?'':''}${DISTS[(S.dayN-1)%4]}、${DISTS[S.dayN%4]}</b></p>
   ${S.br1?`<button class="btn" data-branch="go" style="margin-right:8px">明天改去${S.branch?'總店':'海港分店'}</button>`:''}<button class="btn go" id="nextDay">開始第 ${S.dayN} 天${S.branch?'（海港分店）':''}</button></div>`;
   const el=sheet();el.innerHTML=h;el.hidden=false}
 
@@ -603,7 +606,7 @@ function openPop(b){popB=b;let h='';const ic=k=>`<img src="${iurl(k)}" alt="">`;
   else if(b.kind==='garage'){h=`<h3>${ic('wrench')}修車廠</h3>`;VEH.forEach((v,i)=>{const own=S.own[i],cur=S.veh===i;h+=`<div class="row"><img src="${vehURL(i)}" alt=""><div class="t"><b>${v.name}</b>載 ${capOf(i)} 格・冷藏 ${coolOf(i)} 格</div>${cur?'<button class="btn on" disabled>騎著</button>':own?`<button class="btn" data-use="${i}">換這台</button>`:`<button class="btn" data-buy="${i}" ${S.coins<v.cost?'disabled':''}><img src="${iurl('coin',2)}" alt="">${v.cost}</button>`}</div>`});
     h+=`<p>車子升級（每台車都有效）</p>`;UPG.forEach(u=>{const l=ulv(u.k),mx=l>=u.cost.length,c=u.cost[l];h+=`<div class="row"><img src="${iurl(u.ic,4)}" alt=""><div class="t"><b>${u.name}${u.cost.length>1?` ${l}/${u.cost.length}`:''}</b>${u.d}</div>${mx?'<button class="btn on" disabled>裝好了</button>':`<button class="btn" data-upg="${u.k}" ${S.coins<c?'disabled':''}><img src="${iurl('coin',2)}" alt="">${c}</button>`}</div>`});
     if(!ART[VEH[S.veh].art])h+=`<p>換顏色（免費）</p><div class="sw">${PAINT.map((c,i)=>`<button style="background:${c}" class="${S.paint===i?'on':''}" data-paint="${i}" aria-label="顏色${i+1}"></button>`).join('')}</div>`}
-  else if(b.kind==='post'){const left=shift?shift.pkgs.filter(p=>p.state==='depot').length:0;h=`<h3>${ic('letter')}郵局（公司）</h3><p>第 ${shift?shift.dn:S.dayN} 天・還有 <b>${left}</b> 件在公司等你載</p><p>騎到門口就能裝貨。18:00 下班。</p>${shift&&shift.pkgs.every(p=>p.state!=='depot'&&p.state!=='car')?'<button class="btn go" data-off="1">提早下班</button>':''}${S.br1?'':`<div class="row"><div class="t"><b>開海港分店</b>新地圖、新居民和新故事</div><button class="btn" data-branch="buy" ${S.coins<3000?'disabled':''}><img src="${iurl('coin',2)}" alt="">3000</button></div>`}<p>布置快遞站（${DECO.filter(d=>S.deco[d.k]).length}/${DECO.length}）</p>`;DECO.forEach(d=>{const own=S.deco[d.k];h+=`<div class="row"><div class="t"><b>${d.name}</b></div>${own?'<button class="btn on" disabled>擺好了</button>':`<button class="btn" data-deco="${d.k}" ${S.coins<d.cost?'disabled':''}><img src="${iurl('coin',2)}" alt="">${d.cost}</button>`}</div>`})}
+  else if(b.kind==='post'){const left=shift?shift.pkgs.filter(p=>p.state==='depot').length:0;h=`<h3>${ic('letter')}郵局（公司）</h3><p>第 ${shift?shift.dn:S.dayN} 天・還有 <b>${left}</b> 件在公司等你載</p><p>騎到門口就能裝貨。18:00 下班。</p>${shift&&shift.pkgs.every(p=>p.state!=='depot'&&p.state!=='car')?'<button class="btn go" data-off="1">提早下班</button>':''}${S.br1?'':`<div class="row"><div class="t"><b>開海港分店</b>新地圖、新居民和新故事</div><button class="btn" data-branch="buy" ${S.coins<2000?'disabled':''}><img src="${iurl('coin',2)}" alt="">2000</button></div>`}<div class="row"><div class="t"><b>快遞公司股份（${S.shares||0} 股）</b>每股每天分紅 8 金幣</div><button class="btn" data-share="1" ${S.coins<sharePrice()?'disabled':''}><img src="${iurl('coin',2)}" alt="">${sharePrice()}</button></div><p>布置快遞站（${DECO.filter(d=>S.deco[d.k]).length}/${DECO.length}）</p>`;DECO.forEach(d=>{const own=S.deco[d.k];h+=`<div class="row"><div class="t"><b>${d.name}</b></div>${own?'<button class="btn on" disabled>擺好了</button>':`<button class="btn" data-deco="${d.k}" ${S.coins<d.cost?'disabled':''}><img src="${iurl('coin',2)}" alt="">${d.cost}</button>`}</div>`})}
   else if(b.kind==='house'){const n=S.houses[b.name]||0;const mine=shift?shift.pkgs.filter(p=>p.to===b&&(p.state==='car'||p.state==='depot')):[];h=`<h3>${ic('house')}${b.name}</h3><p>${b.dist} ${b.no} 號</p>${mine.map(p=>`<p><img src="${iurl(p.wic,2)}" style="width:16px;vertical-align:-2px" alt=""> ${p.item}：${p.wt}</p>`).join('')}<p>${n?`你送過 ${n} 次包裹到這裡`:'還沒送過包裹到這裡'}</p>`}
   else if(b.items){h=`<h3>${ic(b.icon)}${b.name}</h3><p>有時候也要送貨到這裡</p>`}
   else if(b.kind==='school'){h=`<h3>${ic('bell')}小學</h3><p>有時候會有包裹要送來這裡</p>`}
@@ -617,9 +620,10 @@ pop.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return
   if(t.classList.contains('x')){closePop();return}
   if(t.dataset.off){closePop();endDay();return}
   if(t.dataset.buy){const i=+t.dataset.buy;if(S.coins>=VEH[i].cost){S.coins-=VEH[i].cost;S.own[i]=1;S.veh=i;save();SND.chest();toast('買到 '+VEH[i].name+'！可以載 '+VEH[i].cap+' 格','star');burst(pl.x,pl.y,['#ffd23f','#fff','#ff6fa8'],24,80)}}
-  if(t.dataset.branch==='buy'){if(!S.br1&&S.coins>=3000){S.coins-=3000;S.br1=1;save();SND.chest();toast('開了海港分店！下班時可以選明天去哪裡上班','star');openPop(popB)}return}
+  if(t.dataset.share){const c=sharePrice();if(S.coins>=c){S.coins-=c;S.shares=(S.shares||0)+1;save();SND.chest();toast(`買了 1 股！現在有 ${S.shares} 股`,'coin');openPop(popB)}return}
+  if(t.dataset.branch==='buy'){if(!S.br1&&S.coins>=2000){S.coins-=2000;S.br1=1;save();SND.chest();toast('開了海港分店！下班時可以選明天去哪裡上班','star');openPop(popB)}return}
   if(t.dataset.branch==='go'){S.branch=S.branch?0:1;save();location.reload();return}
-  if(t.dataset.deco){const d=DECO.find(x=>x.k===t.dataset.deco);if(!S.deco[d.k]&&S.coins>=d.cost){S.coins-=d.cost;S.deco[d.k]=1;save();SND.chest();drawStatic();toast('快遞站多了 '+d.name+'！','star');openPop(popB)}return}
+  if(t.dataset.deco){const d=DECO.find(x=>x.k===t.dataset.deco);if(!S.deco[d.k]&&S.coins>=d.cost){S.coins-=d.cost;S.deco[d.k]=1;save();SND.chest();toast('快遞站多了 '+d.name+'！','star');openPop(popB)}return}
   if(t.dataset.upg){const u=UPG.find(x=>x.k===t.dataset.upg),l=ulv(u.k),c=u.cost[l];if(c!=null&&S.coins>=c){S.coins-=c;S.upg[u.k]=l+1;save();SND.chest();toast('裝好 '+u.name+'！',u.ic);openPop(popB)}return}
   if(t.dataset.use){const i=+t.dataset.use;const[u,c]=shift?used():[0,0];if(u>capOf(i)||c>coolOf(i)){toast('車上的貨太多，這台放不下','box');return}S.veh=i;save();SND.pick()}
   if(t.dataset.paint){S.paint=+t.dataset.paint;save();SND.pick()}
@@ -697,7 +701,7 @@ function update(dt){
     if(c0<p.win[0]){if(!p.warnT||time-p.warnT>3){p.warnT=time;SND.no();say(pl,'沒人在家…',1.6);floatT(b.dx,b.dy-26,`${fmtT(p.win[0])} 以後才在家`,'#ffb0a0')}continue}
     if(c0>p.win[1]){p.state='fail';SND.no();toast(`${b.name}已經出門了，${p.item}送不到`,'clock');continue}
     p.state='done';let pay=p.reward,note=pick(['謝謝！','辛苦了！','好快喔！','太棒了！']);
-    if(p.cold&&c0-p.loadT>COLD_MAX){p.spoiled=true;pay=0;note=p.item+'壞掉了…';shift.fines.push({kind:'冷藏品壞掉',amt:10})}
+    if(p.cold&&c0-p.loadT>coldMax()){p.spoiled=true;pay=0;note=p.item+'壞掉了…';shift.fines.push({kind:'冷藏品壞掉',amt:10})}
     if(p.exp&&c0-p.loadT>EXP_MAX){pay=Math.round(pay/2);p.late=true;note='急件遲到了，運費少一半'}
     if(p.val&&p.hp<=0){p.broken=true;pay=0;note=p.item+'摔壞了…';shift.fines.push({kind:'貴重物品摔壞',amt:20})}
     p.doneT=c0;shift.earn+=pay;S.total++;S.houses[b.name]=(S.houses[b.name]||0)+1;{const si=STORY_AT.indexOf(S.houses[b.name]);if(si>=0&&STORY[b.name]){S.story[b.name]=si+1;S.coins+=STORY_GIFT[si];setTimeout(()=>toast(`${b.name}：${STORY[b.name][si]}（+${STORY_GIFT[si]}）`,'heart'),900)}}save();
@@ -767,6 +771,7 @@ function render(){
     ctx.save();ctx.translate(pl.x,pl.y-lift);ctx.scale(sc*1.25,sc*1.25);
     if(ART[v.art]){const c=Math.cos(pl.ang),sn=Math.sin(pl.ang);let im=ART[v.art],flip=c<0;if(Math.abs(sn)>Math.abs(c)*1.2){const alt=ART[v.art+(sn>0?'_front':'_back')];if(alt){im=alt;flip=false}else flip=pl.lastFlip||false}else pl.lastFlip=flip;const w=im.width*.2,h=im.height*.2;ctx.save();if(flip)ctx.scale(-1,1);ctx.imageSmoothingEnabled=true;ctx.drawImage(im,-w/2,6-h,w,h);ctx.restore();ctx.imageSmoothingEnabled=false}else{const im=rotated(v.key+S.paint,()=>vehBase(v.key,PAINT[S.paint]),angIdx(pl.ang));ctx.drawImage(im,Math.round(-im.width/2),Math.round(-im.height/2))}
     if(pl.cat)ctx.drawImage(CAT[0],-Math.cos(pl.ang)*9-6,-Math.sin(pl.ang)*9-10);ctx.restore()}});
+  for(const d of DECO)if(S.deco[d.k])for(const[x0,y0]of d.at){const x=x0-24+PLAZA.x,y=y0-20+PLAZA.y;ents.push({y:d.k==='carpet'?-1e9:d.k==='flag'?(y-1)*T:(y+1)*T,f:()=>drawDeco(ctx,d,x,y)})}
   ents.sort((a,b)=>a.y-b.y);for(const e of ents)e.f();
   for(const p of parts){ctx.fillStyle=p.col;ctx.globalAlpha=1-p.t/p.life;ctx.fillRect(p.x,p.y,p.sz,p.sz)}ctx.globalAlpha=1;
   // screen space
@@ -808,7 +813,7 @@ function drawHUD(v){
     icon(p.cold?'snow':p.val?'gem':p.exp?'bolt':'box',m+38,y+16,1.4);txt(p.to.name,m+52,y+16,14,INK,'left',null);
     const early=shift.clock<p.win[0];if(p.win[1]<DAY_END||early)txt(early?fmtT(p.win[0])+'後':'到'+fmtT(p.win[1]),m+228,y+16,12,early?'#e8443a':'#5a7a2a','right',null,700);
     if(p.exp){const left=1-(shift.clock-p.loadT)/EXP_MAX;rrect(m+150,y+25,40,4,2,'#e3d3a3',null);if(left>0)rrect(m+150,y+25,40*left,4,2,left<.3?'#e8443a':'#f08a24',null)}
-    if(p.cold){const left=1-(shift.clock-p.loadT)/COLD_MAX;rrect(m+150,y+25,40,4,2,'#e3d3a3',null);if(left>0)rrect(m+150,y+25,40*left,4,2,left<.3?'#e8443a':'#3b82e0',null)}
+    if(p.cold){const left=1-(shift.clock-p.loadT)/coldMax();rrect(m+150,y+25,40,4,2,'#e3d3a3',null);if(left>0)rrect(m+150,y+25,40*left,4,2,left<.3?'#e8443a':'#3b82e0',null)}
     if(p.val)for(let h=0;h<3;h++){ctx.fillStyle=h<p.hp?'#9b5de5':'#ddd';ctx.fillRect(m+150+h*8,y+25,6,4)}
     y+=36});
   if(car.length>maxR)txt(`還有 ${car.length-maxR} 件`,m+10,y+8,13,'#fff','left');
