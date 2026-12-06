@@ -60,6 +60,8 @@ header .rec{margin-left:auto;display:flex;gap:10px;align-items:center;color:var(
 .ph p{margin:0;color:var(--mu);font-size:14px}
 #rules{flex:1;overflow:auto;display:flex;flex-direction:column;gap:7px;margin-top:10px;padding-right:4px}
 .rule{display:flex;align-items:center;gap:6px;background:var(--pn2);border-radius:14px;padding:6px 8px;flex-wrap:nowrap}
+.rule.dead{opacity:.45;outline:2px dashed var(--r);outline-offset:-2px}
+.deadw{display:flex;align-items:center;gap:8px;background:#3a1620;border:2px solid var(--r);border-radius:12px;padding:8px 10px;font-size:14px;font-weight:700;line-height:1.4}.deadw .ic{flex:none}
 .rule .no{width:26px;height:26px;border-radius:50%;background:#11182a;display:grid;place-items:center;font-weight:900;flex:none}
 .kw{color:var(--mu);font-size:14px;flex:none}
 .chip{display:flex;align-items:center;gap:5px;padding:6px 10px 6px 6px;border-radius:12px;font-size:15px;min-height:40px;white-space:nowrap}
@@ -184,6 +186,10 @@ footer{display:flex;gap:12px;padding:10px 18px 14px;align-items:center}
 .lvb canvas{width:46px;height:46px;margin-top:10px}.lvb b{font-size:14px}.lvb .no{position:absolute;left:6px;top:4px;font-weight:900;color:var(--y);font-size:15px}
 .lvb.cur{border-color:var(--y)}.lvb.ok{opacity:.85}.lvb.ok .no:after{content:' ✓';color:var(--g)}.lvb:disabled{opacity:.45}.lvb .ic{width:16px;height:16px}
 .lvb small{color:var(--mu);font-size:11px;display:flex;align-items:center;gap:2px}
+.stz{display:inline-flex;gap:1px;line-height:1}.stz i{font-style:normal;color:#3a4462}.stz i.on{color:var(--y)}.lvb .stz{font-size:13px;margin-top:-1px}
+.sgoal{display:flex;flex-direction:column;gap:2px;margin-top:6px;font-size:13.5px}.sgoal span{display:flex;align-items:center;gap:6px;color:var(--mu)}.sgoal span.on{color:var(--tx)}.sgoal i{font-style:normal;color:#3a4462;font-size:16px}.sgoal .on i{color:var(--y)}
+.rstar{display:flex;justify-content:center;gap:14px;margin:8px 0 2px}.rstar div{display:flex;flex-direction:column;align-items:center;font-size:12px;color:var(--mu);max-width:120px}.rstar b{font-size:40px;line-height:1;color:#3a4462}.rstar .on b{color:var(--y)}.rstar .nw b{animation:stpop .6s ease-out}.rstar .on{color:var(--tx)}
+@keyframes stpop{0%{transform:scale(2.2);opacity:0}70%{transform:scale(.9)}100%{transform:scale(1);opacity:1}}
 .lvd{background:var(--pn2);border-radius:14px;padding:10px 12px;margin:10px 0;display:flex;gap:12px;align-items:center}.lvd canvas{width:84px;height:84px;flex:none}
 .lvd .t{font-size:18px;font-weight:900}.lvd .rw{color:var(--y);font-size:14px;margin-top:4px;display:flex;align-items:center;gap:4px}
 button.lk canvas{filter:brightness(.25) grayscale(1)}
@@ -191,7 +197,11 @@ button.lk canvas{filter:brightness(.25) grayscale(1)}
 .box h3{margin:14px 0 4px;font-size:18px}
 #tip{position:absolute;z-index:20;background:var(--y);color:#2a2000;font-size:14px;padding:8px 12px;border-radius:12px;max-width:260px;box-shadow:0 4px 12px #0007}
 #tip:after{content:'';position:absolute;left:24px;top:-8px;border:8px solid transparent;border-top:0;border-bottom-color:var(--y)}
-@media (max-width:900px){.bot{width:260px}.bside{width:170px}.foes{grid-template-columns:repeat(2,1fr)}.lvs{grid-template-columns:repeat(10,1fr)}}
+/* 對戰畫面：兩邊規則縮窄，只有正在跑的那一條顯示文字，其他只剩圖示，讓中間的場地大一點 */
+@media (min-width:701px){.bside{width:158px;padding:8px;gap:4px}.bside .who{font-size:15px}.bside .who canvas{width:36px;height:36px}.bside .who small{font-size:11px}.bside .hint{font-size:11px}
+ .br{padding:4px 5px;gap:4px}.br .n{width:12px}.br:not(.on) .bt{flex-direction:row;flex-wrap:wrap;align-items:center;gap:2px 4px}.br:not(.on) .bt span{display:none}.br:not(.on) .ac::before{content:'→';color:var(--mu);font-weight:400;margin-right:2px}
+ .br.on{font-size:13.5px;padding:7px 6px}.br.on .ic{width:20px;height:20px}.br.idle span{display:inline}}
+@media (max-width:900px){.bot{width:260px}.foes{grid-template-columns:repeat(2,1fr)}.lvs{grid-template-columns:repeat(10,1fr)}}
 /* 手機直向 */
 @media (max-width:700px) and (orientation:portrait){
 .mp canvas{width:84px;height:52px}.mp{font-size:12px;padding:3px}.maps{gap:5px}
@@ -267,6 +277,7 @@ footer{padding:8px 10px 12px;gap:8px;flex-wrap:wrap}.codeb{order:-1;flex-basis:1
 @keyframes nbb{to{transform:translateY(-5px)}}#hLevel.newb{animation:nbg 1s infinite alternate}@keyframes nbg{to{box-shadow:0 4px 0 #b8901a,0 0 22px #ffd23f}}
 .lvm{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}.lvm button{height:44px;border-radius:12px;background:#0f1830;border:2px solid #2a4580;font-weight:900;font-size:17px;display:grid;place-items:center;color:#fff}
 .lvm button.ok{background:linear-gradient(180deg,#5a4510,#3a2c08);border-color:#b8901a;color:var(--y)}.lvm button.cur{border-color:var(--y);box-shadow:0 0 12px #ffd23f99;animation:chp 1s infinite alternate}.lvm button:disabled{opacity:.45}
+.lvm button{line-height:1;align-content:center;gap:1px}.lvm .stz{font-size:10px}
 #garage.vh .gmain,#garage.vh footer,#garage.vh #toHome{display:none}#garage:not(.vh) #home,#garage:not(.vh) a.home{display:none}
 #toHome{font-weight:900;color:#fff;background:linear-gradient(180deg,#24396e,#182850);border:1px solid #3a5fa8}
 .hmain{flex:1;display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:14px;padding:14px 18px;min-height:0}
@@ -308,7 +319,7 @@ footer #netbar{flex:none;max-width:40%}
     <section class="mcard mc2"><h2><img src="ui/btn_trophy.png" alt="">單人遊戲</h2><div id="hLv"></div>
       <div class="hbtns"><div id="nbub" class="nbub" hidden>新來的？從這裡開始！<small>第 1 關會教你怎麼寫程式</small></div><button class="big y" id="hLevel"></button><button class="big s" id="hFree"><img class="ic gi" src="ui/a_fire.png" alt="">自由練習</button></div></section>
     <section class="mcard mc3"><h2><img src="ui/btn_swords.png" alt="">連線遊戲</h2><div id="hOn"></div>
-      <div class="hbtns"><div class="hrow" id="hNew"><button class="big y" id="hHost"><canvas class="ic" data-i="plus"></canvas>開房間</button><button class="big b" id="hJoin"><canvas class="ic" data-i="link"></canvas>輸入密碼</button></div><button class="big b" id="hRoom" hidden></button><button class="big g" id="hReady" hidden><canvas class="ic" data-i="play"></canvas>準備好了</button><button class="big s" id="hCodes"><canvas class="ic" data-i="code"></canvas>朋友的機器人代碼</button><button class="big s" id="hGhost"><canvas class="ic" data-i="replay"></canvas>幽靈對戰</button></div></section>
+      <div class="hbtns"><div class="hrow" id="hNew"><button class="big y" id="hHost"><canvas class="ic" data-i="plus"></canvas>開房間</button><button class="big b" id="hJoin"><canvas class="ic" data-i="link"></canvas>輸入密碼</button></div><button class="big b" id="hRoom" hidden></button><button class="big g" id="hReady" hidden><canvas class="ic" data-i="play"></canvas>準備好了</button><button class="big s" id="hCodes"><canvas class="ic" data-i="code"></canvas>朋友的機器人代碼</button><button class="big s" id="hWall"><canvas class="ic" data-i="wall"></canvas>公開機器人牆</button><button class="big s" id="hGhost"><canvas class="ic" data-i="replay"></canvas>幽靈對戰</button></div></section>
   </div>
   <div class="gmain">
     <section class="bot">
@@ -398,7 +409,8 @@ share:['............','........ww..','.......wwww.','.......wwww.','...ww...ww..
 play:['............','..kk........','..kgkk......','..kgggkk....','..kgggggkk..','..kgggggggk.','..kgggggggk.','..kgggggkk..','..kgggkk....','..kgkk......','..kk........','............'],
 link:['............','.....cc.....','...cc..cc...','..c.cccc.c..','.c.c....c.c.','...c.ww.c...','.....ww.....','.....ww.....','.....ww.....','....wwww....','............','............'],
 lock:['............','....ssss....','...s....s...','...s....s...','...s....s...','..yyyyyyyy..','..yyyyyyyy..','..yyykkyyy..','..yyykkyyy..','..yyyyyyyy..','..yyyyyyyy..','............'],
-trophy:['............','.yyyyyyyyyy.','yyyyyyyyyyyy','y.yyyyyyyy.y','y.yyyyyyyy.y','.yyyyyyyyyy.','...yyyyyy...','.....yy.....','.....yy.....','...nnnnnn...','...nnnnnn...','............'],
+wall:['nnnnnnnnnnnn','n..........n','n.rr.bb.gg.n','n.rr.bb.gg.n','n..........n','n.yy.pp.cc.n','n.yy.pp.cc.n','n..........n','nnnnnnnnnnnn','..n......n..','..n......n..','............'],
+  trophy:['............','.yyyyyyyyyy.','yyyyyyyyyyyy','y.yyyyyyyy.y','y.yyyyyyyy.y','.yyyyyyyyyy.','...yyyyyy...','.....yy.....','.....yy.....','...nnnnnn...','...nnnnnn...','............'],
 gear:['............','.....ss.....','..s.ssss.s..','..ssssssss..','...ss..ss...','.sss....sss.','.sss....sss.','...ss..ss...','..ssssssss..','..s.ssss.s..','.....ss.....','............'],
 idle:['............','.......www..','.........w..','........w...','.......www..','..www.......','....w.......','...w........','..www.......','............','............','............'],
 b_light:['............','............','...ss..ss...','..kbbbbbbk..','..kbbccbbk..','..kbbccbbk..','..kbbbbbbk..','...ss..ss...','............','............','............','............'],
@@ -537,22 +549,22 @@ const LV=[
  {n:'沙丘散彈兵',map:4,d:'重型散彈砲，走很慢，看到你就停下來打',b:'heavy',w:'shot',p:[[['hit','bullet'],'center'],[['see'],'fire'],[['always'],'cover']]},
  {n:'衝衝小子',map:0,d:'一直衝過來，離很遠還會衝刺貼近，貼近了就繞著你轉',b:'light',w:'laser',p:[[['far'],'dashin'],[['near'],'circle'],[['always'],'chase']]},
  {n:'黃蜂拳手',map:2,d:'輕型鐵拳，能量夠就衝刺貼臉，還會閃子彈',b:'light',w:'fist',p:[[['see','en40'],'dashin'],[['bullet'],'dodge'],[['always'],'chase']]},
- {n:'水晶砲台',map:3,d:'一看到你就衝刺逃開再打，平常守在補血圈',b:'heavy',w:'laser',p:[[['see'],'dashout'],[['see'],'fire'],[['pack'],'back'],[['always'],'center']]},
- {n:'銀盾守橋兵',map:1,d:'被打就開護盾，你離很遠時他躲起來，靠近就衝過來',b:'heavy',w:'shot',p:[[['hit'],'shield'],[['far'],'cover'],[['always'],'chase']]},
- {n:'夜行火箭',map:4,d:'在大廳遠遠用火箭轟你，看不到就躲起來',b:'heavy',w:'rocket',p:[[['see'],'fire'],[['always'],'cover']]},
- {n:'沙漠堡壘',map:0,d:'火箭兵佔住補血圈，邊補血邊轟',b:'heavy',w:'rocket',p:[[['see'],'fire'],[['always'],'center']]},
- {n:'光環衝鋒手',map:4,d:'被打就開護盾，能量夠就衝刺貼過來，貼近了就繞著你轉',b:'mid',w:'shot',p:[[['hit'],'shield'],[['en40'],'dashin'],[['near'],'circle'],[['always'],'chase']]},
- {n:'獠牙雷射',map:1,d:'雷射隔著河打你，快沒血就去補血圈',b:'heavy',w:'laser',p:[[['hp30'],'center'],[['see'],'fire'],[['always'],'chase']]},
  {n:'金冠火箭',map:2,d:'看到你就去搶補血圈，平常到處找你',b:'mid',w:'rocket',p:[[['see'],'center'],[['en40'],'pack'],[['always'],'roam']]},
- {n:'粉貓鐵拳',map:1,d:'重型鐵拳，被打就開護盾，離很遠會到處找你，靠近就衝過來',b:'heavy',w:'fist',p:[[['hit'],'shield'],[['far'],'roam'],[['always'],'chase']]},
- {n:'紫能火箭',map:3,d:'在倉庫裡找你，太近會後退，被打就開護盾',b:'mid',w:'rocket',p:[[['hit'],'shield'],[['near'],'back'],[['see'],'fire'],[['always'],'roam']]},
+ {n:'光環衝鋒手',map:4,d:'被打就開護盾，能量夠就衝刺貼過來，貼近了就繞著你轉',b:'mid',w:'shot',p:[[['hit'],'shield'],[['en40'],'dashin'],[['near'],'circle'],[['always'],'chase']]},
+ {n:'水晶砲台',map:3,d:'一看到你就衝刺逃開再打，平常守在補血圈',b:'heavy',w:'laser',p:[[['see'],'dashout'],[['see'],'fire'],[['pack'],'back'],[['always'],'center']]},
+ {n:'銀盾守橋兵',map:1,d:'血少了被打就開護盾，你離很遠時他躲起來，靠近就衝過來',b:'mid',w:'laser',p:[[['hit','hp60'],'shield'],[['far'],'cover'],[['always'],'chase']]},
+ {n:'獠牙雷射',map:1,d:'雷射隔著河打你，快沒血就去補血圈',b:'heavy',w:'laser',p:[[['hp30'],'center'],[['see'],'fire'],[['always'],'chase']]},
+ {n:'沙漠堡壘',map:0,d:'火箭兵佔住補血圈，邊補血邊轟',b:'heavy',w:'rocket',p:[[['see'],'fire'],[['always'],'center']]},
  {n:'冰晶獵手',map:4,d:'會閃子彈、會衝刺，快沒血會去撿補給包',b:'mid',w:'shot',p:[[['hp30'],'pack'],[['bullet'],'dodge'],[['far','en40'],'dashin'],[['always'],'chase']]},
- {n:'尖刺雷射',map:3,d:'在倉庫裡到處找你，被打就開護盾',b:'mid',w:'laser',p:[[['hit'],'shield'],[['see'],'fire'],[['always'],'roam']]},
- {n:'橋頭砲台',map:1,d:'守在補血圈用火箭等你過橋，被打就開護盾',b:'heavy',w:'rocket',p:[[['hit'],'shield'],[['see'],'fire'],[['always'],'center']]},
  {n:'火焰快腿',map:3,d:'很會閃子彈，你一靠近就衝刺逃走',b:'light',w:'laser',p:[[['near','en40'],'dashout'],[['bullet'],'dodge'],[['always'],'roam']]},
+ {n:'尖刺雷射',map:3,d:'在倉庫裡到處找你，被打就開護盾',b:'mid',w:'laser',p:[[['hit'],'shield'],[['see'],'fire'],[['always'],'roam']]},
+ {n:'夜行火箭',map:4,d:'在大廳遠遠用火箭轟你，看不到就躲起來',b:'heavy',w:'rocket',p:[[['see'],'fire'],[['always'],'cover']]},
  {n:'雪翼狙擊手',map:4,d:'站著不動遠遠打，被打就回你一招必殺技',b:'mid',w:'laser',p:[[['hit'],'super'],[['see'],'fire']]},
  {n:'雷達閃避王',map:0,d:'一被打就往旁邊閃，能量夠就放必殺技',b:'mid',w:'shot',p:[[['hit'],'dodge'],[['en60'],'super'],[['always'],'roam']]},
+ {n:'粉貓鐵拳',map:1,d:'重型鐵拳，被打就開護盾，離很遠會到處找你，靠近就衝過來',b:'heavy',w:'fist',p:[[['hit'],'shield'],[['far'],'roam'],[['always'],'chase']]},
+ {n:'紫能火箭',map:3,d:'在倉庫裡找你，太近會後退，被打就開護盾',b:'mid',w:'rocket',p:[[['hit'],'shield'],[['near'],'back'],[['see'],'fire'],[['always'],'roam']]},
  {n:'警示重砲',map:4,d:'重型火箭加必殺技，大廳裡打很遠',b:'heavy',w:'rocket',p:[[['en60'],'super'],[['see'],'fire'],[['always'],'roam']]},
+ {n:'橋頭砲台',map:1,d:'守在補血圈用火箭等你過橋，血少了被打就開護盾',b:'mid',w:'rocket',p:[[['hit','hp60'],'shield'],[['see'],'fire'],[['always'],'center']]},
  {n:'冠軍・夜皇冠',map:2,d:'最後一關！離很遠會閃子彈、放必殺技，在雙橋等你',b:'mid',w:'laser',skin:20,tur:20,pet:8,p:[[['bullet','far'],'dodge'],[['en60'],'super'],[['always'],'roam']]}
 ].map((l,i)=>({...l,st:Math.ceil((i+1)/4),sp:{name:l.n,body:l.b,wep:l.w,skin:l.skin!==undefined?l.skin:i+1,tur:l.tur!==undefined?l.tur:i+1,pet:l.pet||0,prog:l.p.map(r=>({c:r[0],a:r[1]}))}}));
 const skinOpen=k=>k===0||k<=(S.lv|0)||(S.xs||[]).includes(k)||(k>20&&k<=20+FOES.length&&!!S.beat[FOES[k-21].id])||(k>=30&&k-30<(S.onW|0));
@@ -616,10 +628,10 @@ function start(G,b,e,a){const d=dist(b,e)||1,tx=(e.x-b.x)/d,ty=(e.y-b.y)/d;
 function hidePoint(b,e){let best=null,bd=1e9;for(const r of OB){const cx=r.x+r.w/2,cy=r.y+r.h/2;let vx=cx-e.x,vy=cy-e.y;const l=Math.sqrt(vx*vx+vy*vy)||1;vx/=l;vy/=l;
   const ext=Math.abs(vx)*r.w/2+Math.abs(vy)*r.h/2+RR+10;let x=cx+vx*ext,y=cy+vy*ext;x=Math.max(RR+4,Math.min(AW-RR-4,x));y=Math.max(RR+4,Math.min(AH-RR-4,y));
   const d=(x-b.x)*(x-b.x)+(y-b.y)*(y-b.y);if(d<bd){bd=d;best={x,y}}}return best}
-function collide(b){const R=BODY[b.spec.body].r;
+function collide(b){const R=BODY[b.spec.body].r;for(let pass=ZN.f>0?2:1;pass>0;pass--){
   for(const r of OB.concat(WA)){const cx=Math.max(r.x,Math.min(r.x+r.w,b.x)),cy=Math.max(r.y,Math.min(r.y+r.h,b.y));let dx=b.x-cx,dy=b.y-cy;const d2=dx*dx+dy*dy;
     if(d2<R*R){if(d2>0){const d=Math.sqrt(d2);b.x=cx+dx/d*R;b.y=cy+dy/d*R}else{const l=b.x-r.x,rt=r.x+r.w-b.x,t=b.y-r.y,bt=r.y+r.h-b.y,m=Math.min(l,rt,t,bt);if(m===l)b.x=r.x-R;else if(m===rt)b.x=r.x+r.w+R;else if(m===t)b.y=r.y-R;else b.y=r.y+r.h+R}}}
-  b.x=Math.max(R,Math.min(AW-R,b.x));b.y=Math.max(R,Math.min(AH-R,b.y))}
+  b.x=Math.max(ZN.x0+R,Math.min(ZN.x1-R,b.x));b.y=Math.max(ZN.y0+R,Math.min(ZN.y1-R,b.y))}}
 const ROT=[[1,0],[.766,.6428],[.766,-.6428],[.1736,.9848],[.1736,-.9848]];
 function moveBot(b,mx,my,sp){if(!mx&&!my){b.mvx=b.mvy=0;return 1}const want=sp*DT;let best=null,bs=-1e9,bm=0;
   for(let k=0;k<ROT.length;k++){const c=ROT[k][0],s=ROT[k][1]*(b.tsg||1),vx=mx*c-my*s,vy=mx*s+my*c,ox=b.x,oy=b.y;b.x+=vx*want;b.y+=vy*want;collide(b);
@@ -665,7 +677,13 @@ function segHitLen(ox,oy,dx,dy,r){const p=3,x0=r.x-p,x1=r.x+r.w+p,y0=r.y-p,y1=r.
   if(Math.abs(dy)<1e-9){if(oy<y0||oy>y1)return 1e9}else{let a=(y0-oy)/dy,c=(y1-oy)/dy;if(a>c)[a,c]=[c,a];tn=Math.max(tn,a);tf=Math.min(tf,c)}
   return tn<=tf&&tn>0?tn:1e9}
 function hurt(G,e,dmg,from){const v=e.sh>0?dmg*.25:dmg,S2=e.st;if(e.sh>0)from.st.blk+=dmg-v;if(WEP[from.spec.wep].mel)S2.hMel+=v;else S2.hRng+=v;if(!(e.mvx||e.mvy))S2.hStill+=v;if(inR(MP.br,e.x,e.y,0))S2.hBr+=v;e.hp-=v;e.hitT=0;from.dealt+=v;from.hits++;G.fx.push({k:'hit',x:e.x,y:e.y,s:e.side,v:Math.round(v*10)/10,sh:e.sh>0})}
-function step(G){if(G.over)return;G.tick++;G.t=G.tick*DT;const[A,Bb]=G.bots;
+/* 最後 30 秒場地開始縮小：四邊的牆往中間推，兩台機器人一定會碰面，不會整場對峙沒開火 */
+const ZONE_T=30,ZONE_D=25,ZONE_MX=250,ZONE_MY=140;let ZN={x0:0,y0:0,x1:AW,y1:AH};
+function zoneF(t){return Math.max(0,Math.min(1,(t-(DUR-ZONE_T))/ZONE_D))}
+function zoneOf(t){const f=zoneF(t);return{x0:f*ZONE_MX,y0:f*ZONE_MY,x1:AW-f*ZONE_MX,y1:AH-f*ZONE_MY,f}}
+function step(G){if(G.over)return;ZN=zoneOf(G.t+DT);try{step0(G)}finally{ZN={x0:0,y0:0,x1:AW,y1:AH}}}
+function step0(G){G.tick++;G.t=G.tick*DT;const[A,Bb]=G.bots;
+  if(ZN.f>0){collide(A);collide(Bb)}
   sense(A,Bb);sense(Bb,A);
   if(G.tick%THINK===1){think(G,A,ghost(A,Bb));think(G,Bb,ghost(Bb,A))}
   for(const b of G.bots){const e=b===A?Bb:A;b.en=Math.min(100,b.en+9*DT);{const T=b.st;if(onCen(b)){const h=Math.min(b.max-b.hp,CEN_HP*DT);b.hp+=h;T.cen+=DT;T.heal+=h}if(!b.act)T.idle+=DT;if(b.en>=100)T.enF+=DT;if(G.pack&&b.hp<b.max*.3&&b.act!=='pack')T.pkMiss+=DT;if(inR(MP.sd||[],b.x,b.y,0))T.sand+=DT;const dd=dist(b,e);if(dd>310)T.far+=DT;else if(dd<140)T.near+=DT;if(!los(b.x,b.y,e.x,e.y))T.nosee+=DT}b.hitT+=DT;if(b.sh>0)b.sh-=DT;if(b.shc>0)b.shc-=DT;if(b.cd>0)b.cd-=DT;
@@ -695,7 +713,8 @@ function step(G){if(G.over)return;G.tick++;G.t=G.tick*DT;const[A,Bb]=G.bots;
     else if(u.life<=0){boom=true;if(u.spl){G.fx.push({k:'boom',x:u.x,y:u.y,s:u.o,big:u.spl>100});const d=Math.sqrt((u.x-t.x)*(u.x-t.x)+(u.y-t.y)*(u.y-t.y));if(d<u.spl+tr)hurt(G,t,u.dmg*.5*fallK(u,G.bots[u.o],t),G.bots[u.o])}}
     if(boom)G.bul.splice(i,1)}
   // 補給包
-  if(!G.pack){G.packT-=DT;if(G.packT<=0){for(let i=0;i<12;i++){const x=80+G.rng()*(AW-160),y=50+G.rng()*(AH-100);if(!blocked(x,y,24)){G.pack={x,y};break}}G.packT=18}}
+  if(G.pack&&ZN.f>0&&(G.pack.x<ZN.x0+20||G.pack.x>ZN.x1-20||G.pack.y<ZN.y0+20||G.pack.y>ZN.y1-20))G.pack=null;/* 縮小的場地外面的補給包拿不到，收掉 */
+  if(!G.pack){G.packT-=DT;if(G.packT<=0){for(let i=0;i<12;i++){const zx=Math.max(80,ZN.x0+30),zy=Math.max(50,ZN.y0+30),x=zx+G.rng()*(AW-2*zx),y=zy+G.rng()*(AH-2*zy);if(!blocked(x,y,24)){G.pack={x,y};break}}G.packT=18}}
   else for(const b of G.bots){if(dist(b,G.pack)<BODY[b.spec.body].r+14){b.st.heal+=Math.min(BAL.pack,b.max-b.hp);b.hp=Math.min(b.max,b.hp+BAL.pack);G.fx.push({k:'heal',x:b.x,y:b.y,s:b.side});G.pack=null;break}}
   // 勝負
   if(A.hp<=0||Bb.hp<=0){G.over={w:A.hp<=0&&Bb.hp<=0?-1:A.hp<=0?1:0,ko:1}}
@@ -824,12 +843,13 @@ function renderGarage(){const sp=S.spec;$('bname').textContent=sp.name;$('skinNa
   $('weps').innerHTML=Object.keys(WEP).map(k=>`<button class="opt${sp.wep===k?' on':''}" data-wep="${k}">${ic('w_'+k,30)}${WEP[k].n}</button>`).join('');
   const B=BODY[sp.body],W=WEP[sp.wep],dps=(W.dmg*(sp.wep==='shot'?3:1)/W.cd);
   $('stats').innerHTML=`<b>${B.n}</b>：${B.d}<br>血量 <b>${B.hp}</b><span class="bar" style="width:${B.hp/4.5}px"></span><br>速度 <b>${B.sp}</b><span class="bar" style="width:${B.sp/1.6}px;background:var(--b)"></span>`;WD.k=null;
-  const P=sp.prog;
-  $('rules').innerHTML=P.map((r,i)=>`<div class="rule" data-r="${i}"><span class="no">${i+1}</span><span class="kw">如果</span>${chipC(i,0,r.c[0])}${r.c[1]?`<span class="kw">而且</span>${chipC(i,1,r.c[1])}`:`<button class="chip e" data-r="${i}" data-k="c1">＋而且…</button>`}<span class="kw">就</span><button class="chip a" data-r="${i}" data-k="a">${ic(ACT[r.a].i)}${ACT[r.a].n}</button>
+  const P=sp.prog;/* 排在「永遠」下面的規則永遠輪不到：變暗＋提醒 */const dead=P.findIndex(r=>r.c.every(c=>c==='always')&&!AOK[r.a]);
+  $('rules').innerHTML=P.map((r,i)=>`<div class="rule${dead>=0&&i>dead?' dead':''}" data-r="${i}"><span class="no">${i+1}</span><span class="kw">如果</span>${chipC(i,0,r.c[0])}${r.c[1]?`<span class="kw">而且</span>${chipC(i,1,r.c[1])}`:`<button class="chip e" data-r="${i}" data-k="c1">＋而且…</button>`}<span class="kw">就</span><button class="chip a" data-r="${i}" data-k="a">${ic(ACT[r.a].i)}${ACT[r.a].n}</button>
     <span class="tools"><span class="ggrip" aria-label="拖拉換順序"></span><button data-r="${i}" data-m="del" ${P.length>1?'':'disabled'} aria-label="刪掉">${ic('del')}</button></span></div>`).join('')
+    +(dead>=0&&dead<P.length-1?`<div class="deadw">${ic('idea',20)}<span>第 ${dead+2}${dead+2<P.length?'～'+P.length:''} 條永遠輪不到！因為第 ${dead+1} 條是「永遠」，它每次都成立。按住右邊的把手，把「永遠」那條拖到最下面。</span></div>`:'')
     +`<div class="br idle" style="opacity:1;background:transparent;font-size:14px">都不成立的話：停在原地（最後放一條「永遠」比較保險）。不管做什麼，看得到又打得到就會自動開火。</div>`;
   $('addRule').disabled=P.length>=MAXR;$('addRule').style.opacity=P.length>=MAXR?.4:1;
-  $('rec').innerHTML=`${ic('trophy')} 關卡 ${Math.min(S.lv|0,LV.length)}/${LV.length}　練習 ${FOES.filter(f=>S.beat[f.id]).length}/${FOES.length}　連線 ${S.onW} 勝 ${S.onL} 敗`;
+  $('rec').innerHTML=`${ic('trophy')} 關卡 ${Math.min(S.lv|0,LV.length)}/${LV.length}　★ ${starsAll()}/${LV.length*3}　練習 ${FOES.filter(f=>S.beat[f.id]).length}/${FOES.length}　連線 ${S.onW} 勝 ${S.onL} 敗`;
   $('stabs').innerHTML=S.slots.map((x,i)=>`<button class="stab${i===S.cur?' on':''}${x?'':' emp'}" data-slot="${i}"><span class="sn">${i+1}</span>${x?`<canvas width="64" height="64" data-sl="${i}"></canvas><b>${esc(x.name)}</b>`:`${ic('plus',22)}<b>空的</b>`}</button>`).join('');
   $('stabs').querySelectorAll('canvas[data-sl]').forEach(c=>botThumb(c,{...S.slots[+c.dataset.sl],pet:0},COL.me));
   renderNetbar();save();specChanged();if(VIEW==='home')renderHome()}
@@ -887,8 +907,8 @@ function renderHome(){
     :`<button class="slot emp" data-hs="${i}"><span class="sn">${i+1}</span><span class="pl">${ic('plus',34)}</span><span class="si"><b>空位</b><span class="sd">點這裡做新戰車</span></span></button>`).join('');
   $('slots').querySelectorAll('canvas[data-sl]').forEach(c=>botThumb(c,{...S.slots[+c.dataset.sl],pet:0},COL.me));
   const n=LV.length,d=Math.min(S.lv|0,n),k=Math.min(d,n-1),L0=LV[k];
-  $('hLv').innerHTML=`<div class="hlv"><canvas data-lv="${k}" width="84" height="84"></canvas><div><div class="t">${d>=n?'全部破關了！':`第 ${k+1} 關　${L0.n}`}</div><div class="pg"><i style="width:${d/n*100}%"></i></div><small>破了 ${d}/${n} 關・練習對手打贏 ${FOES.filter(f=>S.beat[f.id]).length}/${FOES.length}</small></div></div>`;
-  $('hLv').innerHTML+=`<div class="lvm">${LV.map((l,i)=>{const op=lvOpen(i);return `<button data-hl="${i}" class="${i<d?'ok':i===k&&d<n?'cur':''}" ${op?'':'disabled'}>${op?i+1:ic('lock',16)}</button>`}).join('')}</div>`;
+  $('hLv').innerHTML=`<div class="hlv"><canvas data-lv="${k}" width="84" height="84"></canvas><div><div class="t">${d>=n?'全部破關了！':`第 ${k+1} 關　${L0.n}`}</div><div class="pg"><i style="width:${d/n*100}%"></i></div><small>破了 ${d}/${n} 關・<span style="color:var(--y)">★</span> ${starsAll()}/${n*3}・練習對手打贏 ${FOES.filter(f=>S.beat[f.id]).length}/${FOES.length}</small></div></div>`;
+  $('hLv').innerHTML+=`<div class="lvm">${LV.map((l,i)=>{const op=lvOpen(i);return `<button data-hl="${i}" class="${i<d?'ok':i===k&&d<n?'cur':''}" ${op?'':'disabled'}>${op?`<span>${i+1}</span>${i<d?stzHTML(lvStars(i)):''}`:ic('lock',16)}</button>`}).join('')}</div>`;
   $('hLevel').innerHTML=`${ic('play')}${d>=n?'選關卡':`闖關：第 ${k+1} 關`}`;
   {const nw=!(S.lv|0)&&!(S.tut&&S.tut[0]);$('hLevel').classList.toggle('newb',nw);$('nbub').hidden=!nw}
   paintThumbs($('hLv'));renderNetbar()}
@@ -907,14 +927,15 @@ $('home').addEventListener('click',ev=>{const t=ev.target.closest('button');if(!
   if(t.dataset.hs!==undefined){const i=+t.dataset.hs;if(S.slots[i])useSlot(i);else openSlot(t,i);return}
   if(t.id==='hEdit'){showView('build');return}
   if(t.dataset.hl!==undefined){openPractice(+t.dataset.hl,'lv');return}
-  if(t.id==='hLevel'){openPractice(undefined,'lv');return}
+  if(t.id==='hLevel'){startLevel(Math.min(S.lv|0,LV.length-1));return}/* 闖關：直接打下一關（要挑別關就點上面的格子） */
   if(t.id==='hFree'){openPractice(undefined,'fp');return}
   if(t.id==='hRoom'){openOnline();return}
   if(t.id==='hHost'){if(NET.on)return openOnline();$('modal').hidden=false;netHost();return}
   if(t.id==='hJoin'){if(NET.on)return openOnline();NET.st='join';NET.inp='';NET.err='';$('modal').hidden=false;roomRender();return}
   if(t.id==='hReady'){netReady();return}
   if(t.id==='hCodes'){openCodes();return}
-  if(t.id==='hGhost'){openGhosts();return}});
+  if(t.id==='hGhost'){openGhosts();return}
+  if(t.id==='hWall'){wallRefresh();return}});
 $('shade').onclick=closePick;
 
 /* 對話框 */
@@ -924,11 +945,17 @@ function paintThumbs(root){root.querySelectorAll('canvas[data-map]').forEach(c=>
 function mapsHTML(sel,can){sel=MAPS[sel]?sel:0;return `<div class="maps">${MAPS.map((m,i)=>can||i===sel?`<button class="mp${i===sel?' on':''}" data-mp="${i}"${can?'':' disabled'}><canvas data-map="${i}" width="224" height="140"></canvas>${m.n}</button>`:'').join('')}</div><p class="mpd">${ic('map')} ${MAPS[sel].n}：${MAPS[sel].d}</p>`}
 function foeBtn(f,i){return `<button class="foe" data-f="${i}" title="${f.d}"><canvas data-foe="${i}" width="48" height="48"></canvas><b>${f.sp.name}</b>${f.map!==undefined?`<span class="mt">${ic('map',16)}${MAPS[f.map].n}</span>`:''}<span style="color:var(--y)">${'★'.repeat(f.st)}</span><small>${f.d}</small><span class="won">${S.beat[f.id]?ic('trophy',18)+'打敗過了':'&nbsp;'}</span></button>`}
 function lvOpen(i){return i<=(S.lv|0)}
+/* 關卡星星：每一關三顆，各自獨立拿（用關卡名字記，關卡順序換了也不會亂） */
+const STAR_T=['打贏這一關','打贏時血還剩一半以上','用 4 條規則以內打贏'],STAR_MAXR=4;
+const lvStars=i=>((S.stars||{})[LV[i].n]|0);
+const starN=m=>(m&1)+(m>>1&1)+(m>>2&1);
+const starsAll=()=>LV.reduce((a,l,i)=>a+starN(lvStars(i)),0);
+const stzHTML=m=>`<span class="stz">${[0,1,2].map(k=>`<i class="${m>>k&1?'on':''}">★</i>`).join('')}</span>`;
 let PTAB='lv';
 function openPractice(sel,tab){const n=LV.length;sel=sel===undefined?Math.min(S.lv|0,n-1):sel;if(tab)PTAB=tab;const L0=LV[sel],won=sel<(S.lv|0),isL=PTAB==='lv';
   const tabs=`<div class="ptabs"><button class="${isL?'on':''}" data-tab="lv">${ic('trophy',20)}單人關卡 ${Math.min(S.lv|0,n)}/${n}</button><button class="${isL?'':'on'}" data-tab="fp">${ic('play',20)}自由練習</button></div>`;
-  modal(tabs+(isL?`<div class="lvd"><canvas data-lv="${sel}" width="84" height="84"></canvas><div style="flex:1"><div class="t">第 ${sel+1} 關　${L0.n}　<span style="color:var(--y)">${'★'.repeat(L0.st)}</span></div>${ic('map',16)} ${MAPS[L0.map].n}・${BODY[L0.b].n}${WEP[L0.w].n}<br>${L0.d}<div class="rw">${won?ic('trophy',16)+'打贏過了':sel+1<SKINS.length?`獎品：解鎖外觀「${SKINS[sel+1]}」`:'獎品：冠軍獎盃'}</div></div><div class="lvgo">${TUT[sel]?`<button class="big s" data-tut="${sel}">${ic('idea')}看教學</button>`:''}<button class="big y" data-go="${sel}">${ic('play')}開打</button></div></div>
-  <div class="lvs">${LV.map((l,i)=>{const op=lvOpen(i);return `<button class="lvb${i===sel?' cur':''}${i<(S.lv|0)?' ok':''}" data-lv="${i}" ${op?'':'disabled'} title="${op?l.n:''}"><span class="no">${i+1}</span>${op?`<canvas data-lv="${i}" width="64" height="64"></canvas>`:`<span class="lk">${ic('lock',26)}</span>`}</button>`}).join('')}</div>
+  modal(tabs+(isL?`<div class="lvd"><canvas data-lv="${sel}" width="84" height="84"></canvas><div style="flex:1"><div class="t">第 ${sel+1} 關　${L0.n}　<span style="font-size:13px;color:var(--mu);font-weight:400">難度 ${L0.st}/5</span></div>${ic('map',16)} ${MAPS[L0.map].n}・${BODY[L0.b].n}${WEP[L0.w].n}<br>${L0.d}<div class="sgoal">${STAR_T.map((t,k)=>`<span class="${lvStars(sel)>>k&1?'on':''}"><i>★</i>${t}</span>`).join('')}</div><div class="rw">${won?ic('trophy',16)+'打贏過了':sel+1<SKINS.length?`獎品：解鎖外觀「${SKINS[sel+1]}」`:'獎品：冠軍獎盃'}</div></div><div class="lvgo">${TUT[sel]?`<button class="big s" data-tut="${sel}">${ic('idea')}看教學</button>`:''}<button class="big y" data-go="${sel}">${ic('play')}開打</button></div></div>
+  <div class="lvs">${LV.map((l,i)=>{const op=lvOpen(i);return `<button class="lvb${i===sel?' cur':''}${i<(S.lv|0)?' ok':''}" data-lv="${i}" ${op?'':'disabled'} title="${op?l.n:''}"><span class="no">${i+1}</span>${op?`<canvas data-lv="${i}" width="64" height="64"></canvas>${stzHTML(lvStars(i))}`:`<span class="lk">${ic('lock',26)}</span>`}</button>`}).join('')}</div>
   <p class="lvtip">一關一關打，打贏就能用那台戰車的外觀。每一關的對手都不一樣，要看他的程式改你的程式！</p>`
   :`<p style="margin-top:0">不用解鎖，隨時可以挑地圖和對手練習。打贏練習對手也能拿到外觀。</p>${mapsHTML(S.map|0,true)}
   <div class="foes fp">${FOES.map((f,i)=>foeBtn(f,i)).join('')}</div><p class="lvtip">有地圖標籤的對手只在那張地圖出現，要照地圖改程式才打得贏。點對手卡片就開打。</p>`)+`<div class="row"><button class="big s" data-x>關閉</button></div>`);
@@ -1173,7 +1200,13 @@ function draw(t){const G=M.G;const FOG=fogOn(),V=G.bots[M.me]||G.bots[0],vis=(x,
   // 特效
   for(const p of M.parts){if(!p.beam&&!vis(p.x,p.y))continue;g.globalAlpha=Math.min(1,p.t*4);if(p.beam){const w=8+24*p.t/.7;g.strokeStyle=p.c;g.lineWidth=w+6;g.beginPath();g.moveTo(p.x,p.y);g.lineTo(p.x2,p.y2);g.stroke();g.strokeStyle='#fff';g.lineWidth=Math.max(2,w*.5);g.stroke()}else if(p.hrt){drawHeart(g,p.x,p.y,1.3)}else if(p.txt){g.fillStyle=p.c;g.font='bold 22px sans-serif';g.textAlign='center';g.fillText(p.txt,p.x,p.y)}
     else if(p.ring){g.strokeStyle=p.c;g.lineWidth=4;g.beginPath();g.arc(p.x,p.y,p.ring*(1.2-p.t*2),0,7);g.stroke()}else{g.fillStyle=p.c;g.fillRect(p.x-p.s/2,p.y-p.s/2,p.s,p.s)}}
-  g.globalAlpha=1;drawFrame(g);if(M.cut)drawCut(g,M.cut,t);g.restore()}
+  g.globalAlpha=1;drawZone(g,G,t);drawFrame(g);if(M.cut)drawCut(g,M.cut,t);g.restore()}
+/* 縮小的場地：外面變暗、邊上畫黃黑警示條，剛開始縮的時候中間跳出提示 */
+function drawZone(g,G,t){const z=zoneOf(G.t);if(z.f<=0)return;g.save();g.fillStyle='rgba(40,6,10,.62)';
+  g.fillRect(-60,-60,AW+120,z.y0+60);g.fillRect(-60,z.y1,AW+120,AH-z.y1+60);g.fillRect(-60,z.y0,z.x0+60,z.y1-z.y0);g.fillRect(z.x1,z.y0,AW-z.x1+60,z.y1-z.y0);
+  g.lineWidth=8;g.strokeStyle='#ffd23f';g.setLineDash([14,14]);g.lineDashOffset=-t*30;g.strokeRect(z.x0,z.y0,z.x1-z.x0,z.y1-z.y0);g.strokeStyle='#141a2b';g.lineDashOffset=-t*30+14;g.strokeRect(z.x0,z.y0,z.x1-z.x0,z.y1-z.y0);g.setLineDash([]);
+  const k=G.t-(DUR-ZONE_T);if(k<2.5&&!G.over){g.globalAlpha=Math.min(1,(2.5-k)*2);g.font='900 44px system-ui,sans-serif';g.textAlign='center';g.textBaseline='middle';g.lineWidth=8;g.strokeStyle='#141a2b';g.strokeText('場地開始縮小！',AW/2,AH/2);g.fillStyle='#ffd23f';g.fillText('場地開始縮小！',AW/2,AH/2)}
+  g.restore()}
 const imgCache={};function iconImg(n){return imgCache[n]||(imgCache[n]=GI.has(n)?AIMG('ui/'+n+'.png'):iconCanvas(n))}
 function hud(){const G=M.G;G.bots.forEach((b,i)=>{const el=$(i?'hpB':'hpA');el.querySelector('.v').textContent=Math.max(0,Math.ceil(b.hp))+' / '+b.max;el.querySelector('.bg i').style.width=Math.max(0,b.hp/b.max*100)+'%';el.querySelector('.en i').style.width=b.en+'%';
     const k=b.ri<0?-1:M.P0[i].indexOf(b.spec.prog[b.ri]);if(M.ri[i]!==k){M.ri[i]=k;const sd=$(i?'sideB':'sideA');sd.querySelectorAll('.br').forEach(x=>x.classList.toggle('on',+x.dataset.o===k))}});
@@ -1187,10 +1220,12 @@ function finish(){engineOff();jingle(M.G.over.w===M.me?1:M.G.over.w===-1?0:-1);c
   if(M.ord[me].some((k,j)=>k!==j)){S.spec.prog=M.ord[me].map(k=>({c:M.P0[me][k].c.slice(),a:M.P0[me][k].a}));M.saved=1}
   if(M.mode==='practice'&&w===me&&!S.beat[FOES[M.foe].id]){S.beat[FOES[M.foe].id]=1;M.newTrophy=1;M.unl=21+M.foe}
   if(M.mode==='level'&&w===me&&M.lv>=(S.lv|0)){S.lv=M.lv+1;M.unl=M.lv+1<SKINS.length?M.lv+1:-1}
+  if(M.mode==='level'&&w===me){if(!S.stars||typeof S.stars!=='object')S.stars={};const n=LV[M.lv].n,old=S.stars[n]|0,got=1|(mine.hp>=mine.max*.5?2:0)|(M.P0[me].length<=STAR_MAXR?4:0);S.stars[n]=old|got;M.stars={old,got}}
   if(M.mode==='friend'&&w===me&&S.fr[M.fr]&&!S.fr[M.fr].beat){S.fr[M.fr].beat=1;M.newTrophy=1}
   if(M.mode==='online'){if(w===me){S.onW++;if(S.onW<=20)M.unl=29+S.onW}else if(w===1-me)S.onL++;
     /* 幻影：記下對手最後的程式（含對戰中換的順序），最近 10 場 */const o=1-me,os=M[o?'b':'a'];S.gh.unshift({spec:cleanSpec({...os,prog:M.ord[o].map(k=>({c:M.P0[o][k].c.slice(),a:M.P0[o][k].a}))}),w:w===me?1:w===-1?.5:0,map:M.map|0,t:Date.now(),beat:0});if(S.gh.length>10)S.gh.length=10}
   if(M.mode==='ghost'&&w===me&&S.gh[M.gh]&&!S.gh[M.gh].beat){S.gh[M.gh].beat=1;M.newTrophy=1}
+  if(M.mode==='wall'&&w===me){if(!Array.isArray(S.wb))S.wb=[];if(!S.wb.includes(M.wc)){S.wb.unshift(M.wc);if(S.wb.length>200)S.wb.length=200;M.newTrophy=1}}
   save();
   M.res={w,ko:G.over.ko,dealt:Math.round(mine.dealt),hits:mine.hits,tdealt:Math.round(their.dealt)};
   /* 連輸同一個對手幾場：3 場給原因＋隱晦建議，6 場才給規則 */{const k=lossKey();if(!S.ls||typeof S.ls!=='object')S.ls={};if(w===me)delete S.ls[k];else if(w===1-me)S.ls[k]=(S.ls[k]||0)+1;M.lstreak=S.ls[k]|0;save()}
@@ -1198,7 +1233,7 @@ function finish(){engineOff();jingle(M.G.over.w===M.me?1:M.G.over.w===-1?0:-1);c
   /* 教學關（第 2、3 關）：輸一次就直接給這關要學的規則 */if(M.mode==='level'&&TUT[M.lv]&&TUT[M.lv].r&&w!==me){const T=TUT[M.lv];M.hints=[{why:T.why,r:{c:T.r.c.slice(),a:T.r.a},pos:'top'}];M.lstreak=Math.max(6,M.lstreak|0)}
   setTimeout(()=>{if(M)showRes()},700)}
 function showRes(){const r=M.res,me=M.me,w=r.w;$('res').hidden=false;$('quit').hidden=false;$('resT').textContent=w===-1?'平手！':w===me?'你贏了！':'輸了…';$('resT').style.color=w===me?'var(--y)':w===-1?'var(--tx)':'var(--r)';
-  $('resP').innerHTML=`${r.ko?(w===me?'把對手打倒了':w===-1?'同時倒下':'被打倒了'):'時間到，比剩下的血'}<br>你造成 <b>${r.dealt}</b> 傷害，打中 ${r.hits} 次　對手造成 <b>${r.tdealt}</b>`+(M.saved?'<br><span style="font-size:13px">你在對戰中換的順序已經存回車庫了。</span>':'')+(M.newTrophy?`<br>${ic('trophy',20)} 拿到 ${esc(M.mode==='friend'||M.mode==='ghost'?M.b.name:FOES[M.foe].sp.name)} 的獎盃！`:'')+(M.unl?`<div class="unl"><canvas id="unlC" width="72" height="72"></canvas><div>${M.unl>0?`解鎖新外觀：<b>${SKINS[M.unl]}</b><br><span style="font-size:13px">到車庫按「換外觀」就能用</span>`:'<b>你打贏全部關卡，拿到冠軍！</b>'}</div></div>`:'')+hintHTML();
+  $('resP').innerHTML=`${r.ko?(w===me?'把對手打倒了':w===-1?'同時倒下':'被打倒了'):'時間到，比剩下的血'}<br>你造成 <b>${r.dealt}</b> 傷害，打中 ${r.hits} 次　對手造成 <b>${r.tdealt}</b>`+(M.saved?'<br><span style="font-size:13px">你在對戰中換的順序已經存回車庫了。</span>':'')+(M.newTrophy?`<br>${ic('trophy',20)} 拿到 ${esc(M.mode==='friend'||M.mode==='ghost'||M.mode==='wall'?M.b.name:FOES[M.foe].sp.name)} 的獎盃！`:'')+(M.stars?`<div class="rstar">${[0,1,2].map(k=>`<div class="${M.stars.got>>k&1?'on':''}${M.stars.got>>k&1&&!(M.stars.old>>k&1)?' nw':''}"><b>★</b>${STAR_T[k]}</div>`).join('')}</div>`:'')+(M.unl?`<div class="unl"><canvas id="unlC" width="72" height="72"></canvas><div>${M.unl>0?`解鎖新外觀：<b>${SKINS[M.unl]}</b><br><span style="font-size:13px">到車庫按「換外觀」就能用</span>`:'<b>你打贏全部關卡，拿到冠軍！</b>'}</div></div>`:'')+hintHTML();
   const nx=M.mode==='level'&&r.w===me&&M.lv+1<LV.length?`<button class="big g" data-b="next">${ic('play')}下一關</button>`:'';
   const brag=M.mode==='friend'&&r.w===me?`<button class="big b" data-b="brag">${ic('share')}告訴朋友我贏了</button>`:'';
   const again=M.mode==='online'?`<button class="big g" data-b="ready">${ic('play')}再打一場</button>`:`<button class="big y" data-b="again">${ic('play')}再打一次</button>`;
@@ -1265,6 +1300,36 @@ function openGhosts(){const ago=t=>{const m=Math.round((Date.now()-t)/60000);ret
   <div class="row"><button class="big s" data-x>關閉</button></div>`);
   $('mbox').onclick=ev=>{const b=ev.target.closest('button');if(!b)return;if(b.dataset.x!==undefined)return closeModal();
     if(b.dataset.gh!==undefined){const i=+b.dataset.gh,f=S.gh[i];closeModal();startMatch({a:S.spec,b:f.spec,seed:(Math.random()*2**31)|0,me:0,mode:'ghost',gh:i,map:f.map|0})}}}
+/* ================= 公開機器人牆：大家把機器人代碼貼上來，誰都可以隨時挑戰（不用同時在線） =================
+   放在公開 MQTT 伺服器的「保留訊息」：每台裝置一個位置 gearbot/v1/wall/<裝置編號>，內容只有 {c:代碼,t:時間}。
+   讀的時候只收得進「解得開的代碼」，名字一定是詞庫挑的（兒童安全）。最多顯示最新 40 台。 */
+const WALL_T='gearbot/v1/wall/',WALL_MAX=40,WALL_DAYS=60;
+function wallId(){if(!S.wid){S.wid=rid()+rid();save()}return S.wid}
+function wallParse(id,txt){if(!txt||txt.length>200)return null;try{const m=JSON.parse(txt);const sp=readCode(m.c);if(!sp||typeof m.t!=='number')return null;if(Date.now()-m.t>WALL_DAYS*864e5||m.t>Date.now()+864e5)return null;return{id:String(id).slice(0,24),code:botCode(sp),spec:sp,t:m.t}}catch(e){return null}}
+/* 連上所有伺服器做一件事，做完就斷線 */
+async function wallMqtt(fn,wait){if(!(await loadMqtt()))return false;let ok=0;await Promise.all(BROKERS.map(u=>new Promise(res=>{let cl,done=false;const end=()=>{if(done)return;done=true;try{cl&&cl.end(true)}catch(e){}res()};
+  try{cl=mqtt.connect(u,{clientId:'gbw_'+rid(),clean:true,connectTimeout:5000,reconnectPeriod:0,keepalive:20})}catch(e){return res()}
+  const t=setTimeout(end,6000+wait);cl.on('connect',()=>{ok++;fn(cl);setTimeout(()=>{clearTimeout(t);end()},wait)});cl.on('error',()=>{})})));return ok>0}
+async function wallLoad(){if(QS.get('net')==='bc'){const L=JSON.parse(localStorage.getItem('gearbot_wall_test')||'{}');return Object.keys(L).map(k=>wallParse(k,L[k])).filter(Boolean)}
+  const got={};const ok=await wallMqtt(cl=>{cl.on('message',(tp,buf)=>{const id=tp.slice(WALL_T.length);const e=wallParse(id,buf.toString());if(e&&(!got[id]||got[id].t<e.t))got[id]=e});cl.subscribe(WALL_T+'+',{qos:0})},3000);
+  return ok?Object.values(got):null}
+async function wallPut(code){const id=wallId(),msg=code?JSON.stringify({c:code,t:Date.now()}):'';
+  if(QS.get('net')==='bc'){const L=JSON.parse(localStorage.getItem('gearbot_wall_test')||'{}');if(code)L[id]=msg;else delete L[id];localStorage.setItem('gearbot_wall_test',JSON.stringify(L));return true}
+  return wallMqtt(cl=>cl.publish(WALL_T+id,msg,{qos:1,retain:true}),1500)}
+let WALL=null;
+function openWall(msg){const my=botCode(S.spec),mine=S.wpost||'',beat=new Set(S.wb||[]);
+  const list=WALL===null?'<p style="text-align:center">連線中，正在讀大家的機器人…</p>':WALL===false?'<p class="err" style="text-align:center">連不上伺服器，等一下再按「重新整理」試試看。</p>':
+    !WALL.length?'<p style="text-align:center">牆上還沒有機器人。你可以當第一個！</p>':
+    `${mapsHTML(S.map|0,true)}<div class="frl">${WALL.map((f,i)=>`<div class="fr"><canvas data-spec="${JSON.stringify({s:f.spec}).replace(/"/g,'&quot;')}" width="48" height="48"></canvas><div class="nm2">${avHTML(f.spec.av,26)} ${esc(f.spec.name)}${f.id===S.wid?' <span style="color:var(--y);font-size:13px">（你的）</span>':''}${beat.has(f.code)?' '+ic('trophy',18):''}<small>${BODY[f.spec.body].n}・${WEP[f.spec.wep].n}・${f.spec.prog.length} 條規則</small></div><button class="big g" data-wl="${i}">${ic('play')}挑戰</button></div>`).join('')}</div>`;
+  modal(`<h2>${ic('wall',26)} 公開機器人牆</h2><p>大家把自己的機器人貼在牆上，誰都可以隨時挑戰，不用同時在線。打贏就拿到它的獎盃。</p>
+  <div class="row" style="justify-content:center">${mine&&mine===my?`<span style="align-self:center">你的機器人已經在牆上了</span>`:`<button class="big y" data-w="put">${ic('plus')}${mine?'換成我現在的機器人':'把我的機器人貼上去'}</button>`}${mine?`<button class="big s" data-w="del">${ic('del')}拿下來</button>`:''}<button class="big s" data-w="re">${ic('replay')}重新整理</button></div>
+  <p class="err" id="werr">${esc(msg||'')}</p>${list}<div class="row"><button class="big s" data-x>關閉</button></div>`);
+  $('mbox').onclick=async ev=>{const b=ev.target.closest('button');if(!b)return;const c=b.dataset.w;if(b.dataset.x!==undefined)return closeModal();
+    if(b.dataset.mp!==undefined){S.map=+b.dataset.mp;save();openWall();return}
+    if(c==='put'||c==='del'){b.disabled=true;$('werr').textContent=c==='put'?'貼上去中…':'拿下來中…';const ok=await wallPut(c==='put'?my:'');if(!ok){$('werr').textContent='連不上伺服器，等一下再試試看。';b.disabled=false;return}S.wpost=c==='put'?my:'';save();wallRefresh(c==='put'?'貼好了！別人打開機器人牆就看得到。':'拿下來了。');return}
+    if(c==='re'){wallRefresh();return}
+    if(b.dataset.wl!==undefined){const f=WALL[+b.dataset.wl];if(!f)return;closeModal();startMatch({a:S.spec,b:f.spec,seed:(Math.random()*2**31)|0,me:0,mode:'wall',wc:f.code,map:S.map|0})}}}
+async function wallRefresh(msg){WALL=null;openWall(msg);const L=await wallLoad();WALL=L?L.sort((a,b)=>b.t-a.t).slice(0,WALL_MAX):false;if($('mbox')&&!$('modal').hidden&&$('mbox').querySelector('[data-w]'))openWall(msg)}
 function codeLink(){return location.origin+location.pathname+'?bot='+botCode(S.spec).replace(/-/g,'')}
 function openCodes(msg){const my=botCode(S.spec);NET.cmsg=msg||NET.cmsg||'';
   modal(`<h2>${ic('code',26)} 機器人代碼</h2><p>把你的機器人變成一串代碼傳給朋友，朋友隨時都能跟它打，不用同時在線。改了程式代碼就會變，記得再傳一次。</p>
@@ -1363,7 +1428,7 @@ function roomRender(){renderNetbar();if($('modal').hidden)return;const st=NET.st
     if(b.dataset.mp!==undefined&&NET.host){NET.map=+b.dataset.mp;if(NET.oppPid)sigPub({ty:'map',to:NET.oppPid,v:NET.map});roomRender()}
     if(n==='go'){NET.meRdy=true;NET.opRdy=true;tryStart()}
     if(k!==undefined){if(k==='b')NET.inp=NET.inp.slice(0,-1);else if(k==='ok'){if(NET.inp.length===6)netJoin(NET.inp);else NET.err='密碼是 6 個數字'}else if(NET.inp.length<6)NET.inp+=k;roomRender()}}}
-function renderNetbar(){const on=NET.on,inR=!!(on&&NET.oppPid);$('bReady').hidden=!inR;$('hReady').hidden=!inR;$('hReady').disabled=!!NET.meRdy;$('hCodes').hidden=inR;$('hGhost').hidden=inR;$('hNew').hidden=on;$('hRoom').hidden=!on;$('hRoom').innerHTML=`${ic('link')}${inR?(NET.host?'換地圖・速度':'看房間'):'回到房間'}`;$('hOn').innerHTML=on?`<div class="hst on">${ic('link')} 連線中・密碼 <b>${NET.code}</b><br>${NET.opp?'對手：'+esc(NET.opp.name):'等朋友加入…'}${NET.meRdy?'<br>你準備好了':''}${NET.opRdy&&NET.oppPid?'<br>對手準備好了':''}</div>`:`<div class="hst">和朋友即時對戰，或挑戰朋友傳來的機器人。<br>連線 <b>${S.onW}</b> 勝 <b>${S.onL}</b> 敗・朋友代碼 <b>${S.fr.length}</b> 個・幽靈對手 <b>${S.gh.length}</b> 個</div>`;
+function renderNetbar(){const on=NET.on,inR=!!(on&&NET.oppPid);$('bReady').hidden=!inR;$('hReady').hidden=!inR;$('hReady').disabled=!!NET.meRdy;$('hCodes').hidden=inR;$('hGhost').hidden=inR;$('hWall').hidden=inR;$('hNew').hidden=on;$('hRoom').hidden=!on;$('hRoom').innerHTML=`${ic('link')}${inR?(NET.host?'換地圖・速度':'看房間'):'回到房間'}`;$('hOn').innerHTML=on?`<div class="hst on">${ic('link')} 連線中・密碼 <b>${NET.code}</b><br>${NET.opp?'對手：'+esc(NET.opp.name):'等朋友加入…'}${NET.meRdy?'<br>你準備好了':''}${NET.opRdy&&NET.oppPid?'<br>對手準備好了':''}</div>`:`<div class="hst">和朋友即時對戰，或挑戰朋友傳來的機器人。<br>連線 <b>${S.onW}</b> 勝 <b>${S.onL}</b> 敗・朋友代碼 <b>${S.fr.length}</b> 個・幽靈對手 <b>${S.gh.length}</b> 個</div>`;
   $('netbar').innerHTML=on?`${ic('link')} 連線中（密碼 ${NET.code}）${NET.opp?'對手：'+esc(NET.opp.name):'等朋友加入'}　速度 ${NET.spd}x　地圖 ${MAPS[NET.map].n}${NET.meRdy?'　你準備好了':''}${NET.opRdy&&NET.oppPid?'　對手準備好了':''}${NET.oppPid?`<button class="nbset" data-nb>${ic('map',20)}${NET.host?'換地圖・速度':'看房間'}</button>`:''}`:'';
   $('bReady').disabled=NET.meRdy}
 $('netbar').onclick=ev=>{if(ev.target.closest('[data-nb]'))openOnline()};
