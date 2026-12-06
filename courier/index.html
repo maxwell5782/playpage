@@ -107,7 +107,7 @@ function mk(w,h){const c=document.createElement('canvas');c.width=w;c.height=h;c
 const ART={};
 const ART_NAMES=['ui_panel','icon_coin','icon_clock','icon_box','icon_snow','icon_gem','icon_letter','veh_bike','veh_scooter','veh_truck','veh_bike_front','veh_bike_back','veh_scooter_front','veh_scooter_back','veh_truck_front','veh_truck_back','car_red','car_blue','car_yellow','car_green','car_bus','chicken','cat',
 'house_red','house_blue','house_green','house_purple','shop_bakery','shop_flower','shop_toy','shop_book','shop_ramen','post_office','garage','school','barn','fountain',
-'tile_grass','tile_grass2','tile_road','road_line_h','road_line_v','curb','crosswalk_h','crosswalk_v','btn_boost','btn_horn','tile_sand','tile_water','tile_path','tile_field','ramp_h','tree_round','tree_pine','tree_fruit','chest',
+'tile_grass','tile_grass2','tile_grass3','tile_grass4','tile_grass5','tile_grass6','tile_road','road_line_h','road_line_v','curb','crosswalk_h','crosswalk_v','btn_boost','btn_horn','tile_sand','tile_water','tile_path','tile_field','ramp_h','tree_round','tree_pine','tree_fruit','chest',
 'ped_kid_a','ped_kid_b','ped_grandma','ped_grandpa','ped_uncle','ped_aunt','chicken_flap'];
 async function loadArt(){let have=[];try{const r=await fetch('art/list.json',{cache:'no-cache'});if(r.ok)have=await r.json()}catch(e){}
   return Promise.all(ART_NAMES.filter(n=>have.includes(n)).map(n=>new Promise(res=>{const im=new Image();im.onload=()=>{ART[n]=im;try{const c=mk(im.width,im.height),g=c.getContext('2d');g.drawImage(im,0,0);const d=g.getImageData(0,0,im.width,im.height).data;let x0=im.width,x1=0;for(let y=Math.floor(im.height*.6);y<im.height;y++)for(let x=0;x<im.width;x++)if(d[(y*im.width+x)*4+3]>128){if(x<x0)x0=x;if(x>x1)x1=x}im.cx0=x0/im.width;im.cx1=(x1+1)/im.width}catch(e){}res()};im.onerror=()=>res();im.src='art/'+n+'.png'})))}
@@ -240,9 +240,10 @@ function reachAll(){const seen=new Uint8Array(MW*MH),q=[(YS[1])*MW+XS[1]];seen[q
 const SS=2;let SL,MM;
 function drawStatic(){
   SL=mk(MW*T*SS,MH*T*SS);const g=SL.getContext('2d');g.imageSmoothingEnabled=false;g.scale(SS,SS);const P=painter(g);const vr=mulberry(99);
-  const useTile=(n,x,y)=>{const im=ART[n];if(!im)return false;const k=n==='tile_road'?1:2,sw=im.width/k,sh=im.height/k;const hh=Math.abs(Math.sin((x>>1)*12.9898+(y>>1)*78.233)*43758.5453)%1,fx=k>1&&hh<.5,fy=k>1&&(hh*4%1)<.5;const qx=fx?1-(x&1):(x&1)*(k>1),qy=fy?1-(y&1):(y&1)*(k>1);g.save();g.translate((x+.5)*T,(y+.5)*T);g.scale(fx?-1:1,fy?-1:1);g.imageSmoothingEnabled=true;g.drawImage(im,qx*sw,qy*sh,sw,sh,-T/2,-T/2,T,T);g.restore();g.imageSmoothingEnabled=false;return true};
+  const grassName=(x,y)=>{const gx=x>>1,gy=y>>1,h=Math.abs(Math.sin(gx*39.346+gy*11.135)*24634.6345)%1;if(h<.62)return'tile_grass';const v=['tile_grass2','tile_grass3','tile_grass6','tile_grass2','tile_grass3','tile_grass4','tile_grass5'][Math.floor((h-.62)/.38*7)];return ART[v]?v:'tile_grass'};
+  const useTile=(n,x,y)=>{const im=ART[n];if(!im)return false;const k=n==='tile_road'?1:2,sw=im.width/k,sh=im.height/k;const hh=Math.abs(Math.sin((x>>1)*12.9898+(y>>1)*78.233)*43758.5453)%1,fx=k>1&&hh<.5,fy=k>1&&n==='tile_grass'&&(hh*4%1)<.5;const qx=fx?1-(x&1):(x&1)*(k>1),qy=fy?1-(y&1):(y&1)*(k>1);g.save();g.translate((x+.5)*T,(y+.5)*T);g.scale(fx?-1:1,fy?-1:1);g.imageSmoothingEnabled=true;g.drawImage(im,qx*sw,qy*sh,sw,sh,-T/2,-T/2,T,T);g.restore();g.imageSmoothingEnabled=false;return true};
   for(let y=0;y<MH;y++)for(let x=0;x<MW;x++){const t=tAt(x,y),X=x*T,Y=y*T;
-    if(t===GRASS){if(!useTile(ART.tile_grass2&&gnoise(Math.floor(x/2)*.9,Math.floor(y/2)*.9)>.35?'tile_grass2':'tile_grass',x,y)){
+    if(t===GRASS){if(!useTile(grassName(x,y),x,y)){
       for(let py=0;py<T;py+=2)for(let px=0;px<T;px+=2){const n=gnoise((X+px)/22,(Y+py)/22)+gnoise((X+px)/7,(Y+py)/7)*.35;P.rect(X+px,Y+py,2,2,n<-.25?'#5bb342':n<.2?'#67c04b':n<.55?'#74ca55':'#82d35f')}
       for(let i=0;i<4;i++){const tx=X+1+Math.floor(vr()*13),ty=Y+3+Math.floor(vr()*12);P.px(tx,ty,'#4a9a36');P.px(tx+2,ty,'#4a9a36');P.px(tx+1,ty-1,'#4a9a36');P.px(tx+1,ty-2,'#9be274')}
       if(vr()<.05){for(let i=0;i<5;i++){const cx=X+3+Math.floor(vr()*10),cy=Y+3+Math.floor(vr()*10);P.rect(cx,cy,2,2,'#3f8f31');P.px(cx,cy,'#5fb848')}}
