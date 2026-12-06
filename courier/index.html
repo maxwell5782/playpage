@@ -382,7 +382,7 @@ function drawRamp(g,P,r){
     for(const xx of[X+9,X+19])P.poly([[xx,Y+9],[xx+2,Y+3],[xx+4,Y+9]],'#ffd23f')}
 }
 function drawDeco(g,d,x,y){const X=x*T,Y=y*T,A=ART['deco_'+d.k];const r=(a,b,w,h,c)=>{g.fillStyle=c;g.fillRect(X+a,Y+b,w,h)};
-  if(A){g.imageSmoothingEnabled=true;const h=d.k==='clock'?40:d.k==='statue'?30:18,w=h*A.width/A.height;g.drawImage(A,X+8-w/2,Y+16-h,w,h);g.imageSmoothingEnabled=false;return}
+  if(A){g.imageSmoothingEnabled=true;const h={clock:44,statue:30,lamp:26,vend:22,gold:20}[d.k]||18,w=h*A.width/A.height;g.drawImage(A,X+8-w/2,Y+16-h,w,h);g.imageSmoothingEnabled=false;return}
   g.fillStyle='rgba(0,0,0,.18)';
   if(d.k==='flower'){r(-1,5,18,10,INK);r(0,6,16,8,'#8a5a2b');for(let i=0;i<5;i++){r(1+i*3,4,3,4,'#3fae4a');r(1+i*3,3,2,2,['#ff6fa8','#ffd23f','#fff','#ff5a5a','#c08aff'][i])}}
   else if(d.k==='bench'){r(0,7,16,3,INK);r(1,8,14,1,'#c8843a');r(0,3,16,3,INK);r(1,4,14,1,'#c8843a');r(1,10,2,4,INK);r(13,10,2,4,INK)}
