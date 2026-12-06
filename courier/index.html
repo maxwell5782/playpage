@@ -588,8 +588,8 @@ function update(dt){
   const sp=Math.hypot(pl.vx,pl.vy);pl.kmh=sp*KMH;
   if(sp>6){const ta=Math.atan2(pl.vy,pl.vx);let d=ta-pl.ang;d=Math.atan2(Math.sin(d),Math.cos(d));pl.ang+=d*Math.min(1,dt*12)}
   pl.px=pl.x;pl.py=pl.y;
-  let nx=pl.x+pl.vx*dt;if(!blocked(nx,pl.y,v.r))pl.x=nx;else{if(Math.abs(pl.vx)>80)crash('撞到東西');pl.vx*=-.25}
-  let ny=pl.y+pl.vy*dt;if(!blocked(pl.x,ny,v.r))pl.y=ny;else{if(Math.abs(pl.vy)>80)crash('撞到東西');pl.vy*=-.25}
+  let nx=pl.x+pl.vx*dt;if(!blocked(nx,pl.y,Math.min(v.r,6)))pl.x=nx;else{if(Math.abs(pl.vx)>80)crash('撞到東西');pl.vx*=-.25}
+  let ny=pl.y+pl.vy*dt;if(!blocked(pl.x,ny,Math.min(v.r,6)))pl.y=ny;else{if(Math.abs(pl.vy)>80)crash('撞到東西');pl.vy*=-.25}
   if(pl.boostT>0&&sp>40&&R()<.5)parts.push({x:pl.x-Math.cos(pl.ang)*10,y:pl.y-Math.sin(pl.ang)*10,vx:0,vy:0,t:0,life:.35,col:'#fff',sz:2});
   // jump
   if(pl.jt>0){pl.jt-=dt;if(pl.jt<=0){pl.jt=0;SND.land();burst(pl.x,pl.y,['#d9c9a8','#fff'],10,50);crash('落地太用力');const k=pl.rampKey;if(!rampCd[k]||time-rampCd[k]>20){rampCd[k]=time;S.coins+=3;S.stunts++;save();floatT(pl.x,pl.y-20,'飛起來！+3','#ffd23f')}else floatT(pl.x,pl.y-20,'飛起來！','#fff')}}
