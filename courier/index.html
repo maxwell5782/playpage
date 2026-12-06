@@ -637,7 +637,7 @@ function tap(sx,sy){const wx=cam.x+sx/Z,wy=cam.y+sy/Z;
   const b=B.find(b=>wx>=b.x*T-2&&wx<=(b.x+b.w)*T+2&&wy>=b.y*T-8&&wy<=(b.y+b.h)*T);if(b){openPop(b);return}
   if(Math.hypot(wx-pl.x,wy-pl.y)<16){openPop('me');return}closePop()}
 const PAINTS=[{n:'原廠色',h:null,c:0},{n:'消防紅',h:2,c:200},{n:'森林綠',h:125,c:200},{n:'天空藍',h:200,c:200},{n:'葡萄紫',h:272,c:300},{n:'櫻花粉',h:325,c:300},{n:'閃亮金',h:46,c:600}];
-const PBAND={veh_bike:{lo:185,hi:240},veh_scooter:{lo:338,hi:12},veh_truck:{white:1},veh_etruck:{lo:70,hi:135}},PCACHE={};
+const PBAND={veh_bike:{lo:185,hi:240},veh_scooter:{lo:338,hi:12},veh_truck:{white:1},veh_etruck:{lo:70,hi:135},veh_bike_front:{lo:185,hi:240},veh_bike_back:{lo:185,hi:240},veh_truck_front:{white:1},veh_truck_back:{white:1}},PCACHE={};
 const pjOf=i=>{const v=(S.pj||[])[i];return v==null?(VEH[i].pdef||0):v};
 function paintArt(name,pi){const im=ART[name],P=PAINTS[pi];if(!im||!P||P.h==null||!PBAND[name])return im;const key=name+'#'+pi;if(PCACHE[key])return PCACHE[key];
   const c=mk(im.width,im.height),g=c.getContext('2d');g.drawImage(im,0,0);let d;try{d=g.getImageData(0,0,c.width,c.height)}catch(e){return PCACHE[key]=im}const a=d.data,bd=PBAND[name],th=P.h/360;
@@ -819,7 +819,7 @@ function render(){
     if(c.sb){icon('warn',c.x,c.y-14+Math.sin(time*8)*1.5,.9)}}});
   ents.push({y:pl.y,f:()=>{const z=pl.z||0,lift=z*14,sc=1+z*.35;ctx.fillStyle='rgba(0,0,0,.25)';ctx.beginPath();ctx.ellipse(pl.x+2,pl.y+4,(v.r+5)*(1-z*.3),(v.r)*(1-z*.3)*.6,0,0,7);ctx.fill();
     ctx.save();ctx.translate(pl.x,pl.y-lift);ctx.scale(sc*1.25,sc*1.25);
-    if(ART[v.art]){const c=Math.cos(pl.ang),sn=Math.sin(pl.ang);let im=paintArt(v.art,pjOf(S.veh)),flip=c<0;if(Math.abs(sn)>Math.abs(c)*1.2){const alt=ART[v.art+(sn>0?'_front':'_back')];if(alt){im=alt;flip=false}else flip=pl.lastFlip||false}else pl.lastFlip=flip;const w=im.width*.2,h=im.height*.2;ctx.save();if(flip)ctx.scale(-1,1);ctx.imageSmoothingEnabled=true;ctx.drawImage(im,-w/2,6-h,w,h);ctx.restore();ctx.imageSmoothingEnabled=false}else{const im=rotated(v.key+S.paint,()=>vehBase(v.key,PAINT[S.paint]),angIdx(pl.ang));ctx.drawImage(im,Math.round(-im.width/2),Math.round(-im.height/2))}
+    if(ART[v.art]){const c=Math.cos(pl.ang),sn=Math.sin(pl.ang);let im=paintArt(v.art,pjOf(S.veh)),flip=c<0;if(Math.abs(sn)>Math.abs(c)*1.2){const an=v.art+(sn>0?'_front':'_back'),alt=ART[an]&&paintArt(an,pjOf(S.veh));if(alt){im=alt;flip=false}else flip=pl.lastFlip||false}else pl.lastFlip=flip;const w=im.width*.2,h=im.height*.2;ctx.save();if(flip)ctx.scale(-1,1);ctx.imageSmoothingEnabled=true;ctx.drawImage(im,-w/2,6-h,w,h);ctx.restore();ctx.imageSmoothingEnabled=false}else{const im=rotated(v.key+S.paint,()=>vehBase(v.key,PAINT[S.paint]),angIdx(pl.ang));ctx.drawImage(im,Math.round(-im.width/2),Math.round(-im.height/2))}
     if(pl.cat)ctx.drawImage(CAT[0],-Math.cos(pl.ang)*9-6,-Math.sin(pl.ang)*9-10);ctx.restore()}});
   for(const d of DECO)if(S.deco[d.k])for(const[x0,y0]of d.at){const x=x0-24+PLAZA.x,y=y0-20+PLAZA.y;ents.push({y:d.k==='carpet'?-1e9:d.k==='flag'?(y-1)*T:(y+1)*T,f:()=>drawDeco(ctx,d,x,y)})}
   ents.sort((a,b)=>a.y-b.y);for(const e of ents)e.f();
