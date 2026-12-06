@@ -110,7 +110,7 @@ const ART_NAMES=['veh_bike','veh_scooter','veh_truck','veh_bike_front','veh_bike
 'tile_grass','tile_grass2','tile_road','tile_sand','tile_water','tile_path','tile_field','ramp_h','tree_round','tree_pine','tree_fruit','chest',
 'ped_kid_a','ped_kid_b','ped_grandma','ped_grandpa','ped_uncle','ped_aunt'];
 async function loadArt(){let have=[];try{const r=await fetch('art/list.json',{cache:'no-cache'});if(r.ok)have=await r.json()}catch(e){}
-  return Promise.all(ART_NAMES.filter(n=>have.includes(n)).map(n=>new Promise(res=>{const im=new Image();im.onload=()=>{ART[n]=im;res()};im.onerror=()=>res();im.src='art/'+n+'.png'})))}
+  return Promise.all(ART_NAMES.filter(n=>have.includes(n)).map(n=>new Promise(res=>{const im=new Image();im.onload=()=>{ART[n]=im;try{const c=mk(im.width,im.height),g=c.getContext('2d');g.drawImage(im,0,0);const d=g.getImageData(0,0,im.width,im.height).data;let x0=im.width,x1=0;for(let y=Math.floor(im.height*.6);y<im.height;y++)for(let x=0;x<im.width;x++)if(d[(y*im.width+x)*4+3]>128){if(x<x0)x0=x;if(x>x1)x1=x}im.cx0=x0/im.width;im.cx1=(x1+1)/im.width}catch(e){}res()};im.onerror=()=>res();im.src='art/'+n+'.png'})))}
 
 /* ---------- pixel painter ---------- */
 function rgb(hex){const n=parseInt(hex.slice(1),16);return[n>>16,n>>8&255,n&255]}
@@ -213,6 +213,7 @@ function buildMap(){
     for(let x=b.x;x<b.x+15;x++)if(tAt(x,b.y+10)!==WATER)setT(x,b.y+10,PATH);
     for(let y=b.y;y<b.y+11;y++){setT(b.x,y,PATH);setT(b.x+14,y,PATH)}
     labels.push({name:'公園',x:cx*T,y:(b.y+9.4)*T});chestSpots.push([b.x+7,b.y+1])}
+  for(const b of B)if(b.kind!=='fountain')doorPath(b);
   labels.push({name:'海灘',x:31.5*T,y:47.5*T});
   chestSpots.push([4,4],[MW-5,MH-5],[31,MH-4]);
   ramps.push({x:14,y:18,h:1},{x:47,y:31,h:1},{x:22,y:25,h:0},{x:56,y:12,h:0},{x:31,y:44,h:1},{x:5,y:38,h:0});
@@ -227,6 +228,9 @@ function buildMap(){
   for(let x=4;x<MW-4;x+=3)if(mrnd()<.5)tryTree(x,4);
 }
 let farmYard=null;
+function doorPath(b){const st=b.door.y*MW+b.door.x,prev=new Int32Array(MW*MH).fill(-1);prev[st]=st;const q=[st];let end=-1;
+  for(let qi=0;qi<q.length;qi++){const k=q[qi],x=k%MW,y=(k/MW)|0;if(tiles[k]===ROAD){end=k;break}for(const[dx,dy]of[[0,1],[0,-1],[1,0],[-1,0]]){const nx=x+dx,ny=y+dy,nk=ny*MW+nx;if(nx<0||ny<0||nx>=MW||ny>=MH||prev[nk]>=0||solid[nk]||tiles[nk]===WATER)continue;prev[nk]=k;q.push(nk)}}
+  if(end<0)return;let k=prev[end];while(true){if(tiles[k]===GRASS||tiles[k]===SAND)tiles[k]=PATH;if(k===st)break;k=prev[k]}}
 function reachAll(){const seen=new Uint8Array(MW*MH),q=[(YS[1])*MW+XS[1]];seen[q[0]]=1;
   while(q.length){const k=q.pop(),x=k%MW,y=(k/MW)|0;for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){const nx=x+dx,ny=y+dy,nk=ny*MW+nx;if(nx<0||ny<0||nx>=MW||ny>=MH||seen[nk])continue;if(tiles[nk]===WATER||solid[nk])continue;seen[nk]=1;q.push(nk)}}
   for(const b of B)if(!seen[b.door.y*MW+b.door.x])return false;for(const[x,y]of chestSpots)if(!seen[y*MW+x])return false;return true}
@@ -237,7 +241,11 @@ function drawStatic(){
   SL=mk(MW*T*SS,MH*T*SS);const g=SL.getContext('2d');g.imageSmoothingEnabled=false;g.scale(SS,SS);const P=painter(g);const vr=mulberry(99);
   const useTile=(n,x,y)=>{if(!ART[n])return false;g.imageSmoothingEnabled=true;g.drawImage(ART[n],x*T,y*T,T,T);g.imageSmoothingEnabled=false;return true};
   for(let y=0;y<MH;y++)for(let x=0;x<MW;x++){const t=tAt(x,y),X=x*T,Y=y*T;
-    if(t===GRASS){if(!useTile(vr()<.15&&ART.tile_grass2?'tile_grass2':'tile_grass',x,y)){P.rect(X,Y,T,T,'#6cc24a');for(let i=0;i<5;i++)P.rect(X+Math.floor(vr()*15),Y+Math.floor(vr()*15),1,2,'#5aae3c');if(vr()<.12){const fx=X+2+Math.floor(vr()*11),fy=Y+2+Math.floor(vr()*11),fc=pick2(vr,['#fff','#ffd23f','#ff8fb0']);P.rect(fx-1,fy,3,1,fc);P.rect(fx,fy-1,1,3,fc);P.px(fx,fy,'#e89a1c')}}}
+    if(t===GRASS){if(!useTile(vr()<.15&&ART.tile_grass2?'tile_grass2':'tile_grass',x,y)){
+      for(let py=0;py<T;py+=2)for(let px=0;px<T;px+=2){const n=gnoise((X+px)/22,(Y+py)/22)+gnoise((X+px)/7,(Y+py)/7)*.35;P.rect(X+px,Y+py,2,2,n<-.25?'#5bb342':n<.2?'#67c04b':n<.55?'#74ca55':'#82d35f')}
+      for(let i=0;i<4;i++){const tx=X+1+Math.floor(vr()*13),ty=Y+3+Math.floor(vr()*12);P.px(tx,ty,'#4a9a36');P.px(tx+2,ty,'#4a9a36');P.px(tx+1,ty-1,'#4a9a36');P.px(tx+1,ty-2,'#9be274')}
+      if(vr()<.05){for(let i=0;i<5;i++){const cx=X+3+Math.floor(vr()*10),cy=Y+3+Math.floor(vr()*10);P.rect(cx,cy,2,2,'#3f8f31');P.px(cx,cy,'#5fb848')}}
+      if(vr()<.13){const fx=X+2+Math.floor(vr()*11),fy=Y+2+Math.floor(vr()*11),fc=pick2(vr,['#fff','#ffd23f','#ff8fb0','#bfe0ff']);P.rect(fx-1,fy,3,1,fc);P.rect(fx,fy-1,1,3,fc);P.px(fx,fy,'#e89a1c');P.px(fx,fy+2,'#3f8f31')}}}
     else if(t===ROAD){if(!useTile('tile_road',x,y)){P.rect(X,Y,T,T,'#5b5e6b');for(let i=0;i<3;i++)P.px(X+Math.floor(vr()*16),Y+Math.floor(vr()*16),'#666a78')}
       if(tAt(x,y-1)!==ROAD)P.rect(X,Y,T,2,'#9a9daa');if(tAt(x,y+1)!==ROAD)P.rect(X,Y+T-2,T,2,'#3e404b');if(tAt(x-1,y)!==ROAD)P.rect(X,Y,2,T,'#9a9daa');if(tAt(x+1,y)!==ROAD)P.rect(X+T-2,Y,2,T,'#3e404b')}
     else if(t===WATER){if(!useTile('tile_water',x,y)){P.rect(X,Y,T,T,'#3a8fd6');if(vr()<.5)P.rect(X+Math.floor(vr()*10),Y+Math.floor(vr()*14),5,1,'#6fb4ee')}
@@ -262,6 +270,7 @@ function drawStatic(){
   for(let y=0;y<MH;y++)for(let x=0;x<MW;x++){mg.fillStyle=solid[y*MW+x]===2?'#3f9a3a':col[tiles[y*MW+x]];mg.fillRect(x,y,1,1)}
   for(const b of B){mg.fillStyle=b.roof||'#ccc';mg.fillRect(b.x,b.y,b.w,b.h)}
 }
+function gnoise(x,y){const h=(a,b)=>{const v=Math.sin(a*127.1+b*311.7)*43758.5453;return v-Math.floor(v)};const xi=Math.floor(x),yi=Math.floor(y),xf=x-xi,yf=y-yi,u=xf*xf*(3-2*xf),w=yf*yf*(3-2*yf);const a=h(xi,yi),b=h(xi+1,yi),c=h(xi,yi+1),d=h(xi+1,yi+1);return(a+(b-a)*u+(c-a)*w+(a-b-c+d)*u*w)*2-1}
 function pick2(r,a){return a[Math.floor(r()*a.length)]}
 function drawRamp(g,P,r){
   if(ART.ramp_h){g.save();g.imageSmoothingEnabled=true;if(r.h)g.drawImage(ART.ramp_h,r.x*T,r.y*T,T,2*T);else{g.translate((r.x+1)*T,(r.y+.5)*T);g.rotate(Math.PI/2);g.drawImage(ART.ramp_h,-T/2,-T,T,2*T)}g.restore();return}
@@ -285,7 +294,7 @@ function box(P,x,y,w,h,c){P.rect(x,y,w,h,c);P.rect(x,y,w,1,INK);P.rect(x,y+h-1,w
 function win(P,x,y,w=10,h=9){box(P,x,y,w,h,'#8fd0f5');P.rect(x+1,y+1,w-2,2,'#c6ecff');P.rect(x+(w>>1),y+1,1,h-2,'#fff');P.rect(x+1,y+(h>>1),w-2,1,'#fff')}
 function drawBuilding(g,P,b){
   const X=b.x*T,Y=b.y*T,W=b.w*T,H=b.h*T;
-  if(ART[b.art]){g.fillStyle='rgba(0,0,0,.18)';g.beginPath();g.ellipse(X+W/2+3,Y+H-3,W*.42,5,0,0,7);g.fill();g.imageSmoothingEnabled=true;g.drawImage(ART[b.art],X,Y,W,H);g.imageSmoothingEnabled=false;return}
+  if(ART[b.art]){if(b.kind!=='fountain'){const im=ART[b.art],px0=X+W*(im.cx0??0)-4,pw=W*((im.cx1??1)-(im.cx0??0))+8;g.fillStyle='#b89a68';g.beginPath();g.roundRect(px0-1,Y+H-11,pw+2,14,5);g.fill();g.fillStyle='#d9c49a';g.beginPath();g.roundRect(px0,Y+H-11,pw,12,4);g.fill();g.fillStyle='rgba(60,40,20,.3)';g.fillRect(px0+5,Y+H-6,pw-10,3)}else{g.fillStyle='rgba(0,0,0,.22)';g.beginPath();g.ellipse(X+W/2+2,Y+H-6,W*.45,6,0,0,7);g.fill()}g.imageSmoothingEnabled=true;g.drawImage(ART[b.art],X,Y,W,H);g.imageSmoothingEnabled=false;return}
   g.fillStyle='rgba(0,0,0,.18)';g.fillRect(X+4,Y+6,W,H-2);
   if(b.kind==='fountain'){P.ell(X+24,Y+24,23,23,'#9aa0ad');P.ell(X+24,Y+24,21,21,'#c8ccd6');P.ell(X+24,Y+24,17,17,'#3a8fd6');P.ell(X+24,Y+24,14,14,'#5aa8ee');P.ell(X+24,Y+24,5,5,'#c8ccd6');P.rect(X+23,Y+12,2,10,'#bfe6ff');return}
   const roofH=b.kind==='shop'||b.kind==='garage'?14:Math.round(H*.48),wall=b.kind==='barn'?'#c8343e':b.kind==='garage'?'#c8ccd6':'#f5ead2';
