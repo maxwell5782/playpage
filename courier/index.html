@@ -110,7 +110,7 @@ function mk(w,h){const c=document.createElement('canvas');c.width=w;c.height=h;c
 
 /* ---------- real art (optional PNGs in art/) ---------- */
 const ART={};
-const ART_NAMES=['tile_dirt','base_plate','ui_sign','veh_etruck','deco_flower','deco_bench','deco_lamp','deco_flag','deco_vend','deco_pot','deco_carpet','deco_statue','deco_gold','deco_clock','ui_panel','icon_coin','icon_clock','icon_box','icon_snow','icon_gem','icon_letter','veh_bike','veh_scooter','veh_truck','veh_bike_front','veh_bike_back','veh_scooter_front','veh_scooter_back','veh_truck_front','veh_truck_back','car_red','car_blue','car_yellow','car_green','car_bus','car_sanbao','car_orange','car_purple','car_red_front','car_red_back','car_blue_front','car_blue_back','car_yellow_front','car_yellow_back','car_green_front','car_green_back','car_orange_front','car_orange_back','car_purple_front','car_purple_back','car_bus_front','car_bus_back','car_sanbao_front','car_sanbao_back','chicken','cat',
+const ART_NAMES=['ui_minimap','tile_dirt','base_plate','ui_sign','veh_etruck','deco_flower','deco_bench','deco_lamp','deco_flag','deco_vend','deco_pot','deco_carpet','deco_statue','deco_gold','deco_clock','ui_panel','icon_coin','icon_clock','icon_box','icon_snow','icon_gem','icon_letter','veh_bike','veh_scooter','veh_truck','veh_bike_front','veh_bike_back','veh_scooter_front','veh_scooter_back','veh_truck_front','veh_truck_back','car_red','car_blue','car_yellow','car_green','car_bus','car_sanbao','car_orange','car_purple','car_red_front','car_red_back','car_blue_front','car_blue_back','car_yellow_front','car_yellow_back','car_green_front','car_green_back','car_orange_front','car_orange_back','car_purple_front','car_purple_back','car_bus_front','car_bus_back','car_sanbao_front','car_sanbao_back','chicken','cat',
 'house_red','house_blue','house_green','house_purple','shop_bakery','shop_flower','shop_toy','shop_book','shop_ramen','post_office','garage','school','barn','fountain',
 'tile_grass','tile_grass2','tile_grass3','tile_grass4','tile_grass5','tile_grass6','tile_road','road_line_h','road_line_v','curb','crosswalk_h','crosswalk_v','btn_boost','btn_horn','tile_sand','tile_water','tile_path','tile_field','ramp_h','tree_round','tree_pine','tree_fruit','chest',
 'ped_kid_a','ped_kid_b','ped_grandma','ped_grandpa','ped_uncle','ped_aunt','chicken_flap'];
@@ -304,6 +304,7 @@ function reachAll(){const seen=new Uint8Array(MW*MH),q=[(YS[1])*MW+XS[1]];seen[q
 
 /* ---------- static layer (2x) ---------- */
 const SS=2;let SL,MM;
+let MM2=null,MM2src=null;function miniImg(){if(MM2&&MM2src===SL)return MM2;let c=SL;while(c.width>MW*8){const n=mk(Math.round(c.width/2),Math.round(c.height/2)),g=n.getContext('2d');g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';g.drawImage(c,0,0,n.width,n.height);c=n}MM2=c;MM2src=SL;return c}
 function drawStatic(){
   SL=mk(MW*T*SS,MH*T*SS);const g=SL.getContext('2d');g.imageSmoothingEnabled=false;g.scale(SS,SS);const P=painter(g);const vr=mulberry(99);
   const grassName=(x,y)=>{const gx=x>>1,gy=y>>1,h=Math.abs(Math.sin(gx*39.346+gy*11.135)*24634.6345)%1;if(h<.62)return'tile_grass';const v=['tile_grass2','tile_grass3','tile_grass6','tile_grass2','tile_grass3','tile_grass4','tile_grass5'][Math.floor((h-.62)/.38*7)];return ART[v]?v:'tile_grass'};
@@ -895,7 +896,7 @@ function drawHUD(v){
   // toast
   if(toasts.length){const t=toasts[0];ctx.font=`17px ${FONT}`;const w=Math.min(VW-280-140,ctx.measureText(t.text).width+70);const a=Math.min(1,t.t*6,(3.2-t.t)*4);ctx.globalAlpha=a;const x=Math.max(264,VW/2-w/2),yy=(VW<1000?m+90:m+4)-(1-Math.min(1,t.t*6))*20;panel(x,yy,w,44,14,'#fff6d8');if(t.icon)icon(t.icon,x+26,yy+22,2);ctx.save();ctx.beginPath();ctx.rect(x+44,yy,w-50,44);ctx.clip();txt(t.text,x+48,yy+23,17,INK,'left',null);ctx.restore();ctx.globalAlpha=1}
   // minimap
-  const mw=MW*2,mh=MH*2,mx=VW-m-mw,my=m;panel(mx-6,my-6,mw+12,mh+12,10,'#fff6d8');ctx.imageSmoothingEnabled=false;ctx.drawImage(MM,mx,my,mw,mh);btns.mini={x:mx-4,y:my-4,w:mw+8,h:mh+8};
+  const mw=MW*2,mh=MH*2,mx=VW-m-mw,my=m;if(!ART.ui_minimap)panel(mx-6,my-6,mw+12,mh+12,10,'#fff6d8');ctx.imageSmoothingEnabled=true;ctx.drawImage(miniImg(),mx,my,mw,mh);if(ART.ui_minimap){const F=ART.ui_minimap,pad=14;ctx.drawImage(F,mx-pad,my-pad,mw+pad*2,mh+pad*2)}ctx.imageSmoothingEnabled=false;btns.mini={x:mx-4,y:my-4,w:mw+8,h:mh+8};
   const mp=(x,y,c,r)=>{ctx.fillStyle=c;ctx.strokeStyle=INK;ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(mx+x/T*2,my+y/T*2,r,0,7);ctx.fill();ctx.stroke()};
   for(const a of ACC){ctx.fillStyle='#ff3b3b';ctx.fillRect(mx+a.cx/T*2-3,my+a.cy/T*2-3,6,6)}for(const c of cars)if(c.sb)mp(c.x,c.y,'#ff4fd8',3);
   for(const p of car)mp(p.to.dx,p.to.dy,p.col,4);if(pl.cat)mp(pl.cat.owner.dx,pl.cat.owner.dy,'#f08a24',4);
