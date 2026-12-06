@@ -266,6 +266,25 @@ function drawStatic(){
   for(const k of TRAIL){const x=k%MW,y=(k/MW)|0,cx=x*T+T/2,cy=y*T+T/2,w=4;const nb=(dx,dy)=>{const n=(y+dy)*MW+x+dx;return TRAIL.has(n)||tAt(x+dx,y+dy)===ROAD||B.some(b=>b.door.x===x&&b.door.y===y&&dy===-1)};
     for(const[c,o]of[['#b89a68',1],['#d9c49a',0]]){g.fillStyle=c;g.fillRect(cx-w-o,cy-w-o,2*(w+o),2*(w+o));if(nb(0,-1))g.fillRect(cx-w-o,y*T,2*(w+o),T/2);if(nb(0,1))g.fillRect(cx-w-o,cy,2*(w+o),T/2);if(nb(-1,0))g.fillRect(x*T,cy-w-o,T/2,2*(w+o));if(nb(1,0))g.fillRect(cx,cy-w-o,T/2,2*(w+o))}
     g.fillStyle='#c9b080';for(let i=0;i<3;i++)g.fillRect(cx-3+Math.floor(vr()*6),cy-3+Math.floor(vr()*6),1,1)}
+  // soft grass→sand edge: wavy grass lip spilling onto sand
+  if(ART.tile_grass){const pat=g.createPattern(ART.tile_grass,'repeat');pat.setTransform&&pat.setTransform(new DOMMatrix().scale(T*2/ART.tile_grass.width));
+    const wv=u=>3.5+2.6*Math.sin(u*.21)+1.6*Math.sin(u*.63+1.3)+.8*Math.sin(u*1.9);
+    for(let y=0;y<MH;y++)for(let x=0;x<MW;x++){if(tAt(x,y)!==SAND)continue;
+      for(const[dx,dy]of[[0,-1],[0,1],[-1,0],[1,0]]){if(tAt(x+dx,y+dy)!==GRASS)continue;
+        const pts=[];for(let i=0;i<=T;i+=2){const u=dy?x*T+i:y*T+i,d=wv(u);pts.push(dy?[x*T+i,dy<0?y*T+d:y*T+T-d]:[dx<0?x*T+d:x*T+T-d,y*T+i])}
+        const base=dy?(dy<0?[[x*T+T,y*T],[x*T,y*T]]:[[x*T+T,y*T+T],[x*T,y*T+T]]):(dx<0?[[x*T,y*T+T],[x*T,y*T]]:[[x*T+T,y*T+T],[x*T+T,y*T]]);
+        g.beginPath();pts.forEach(([a,b],i)=>i?g.lineTo(a,b):g.moveTo(a,b));for(const[a,b]of base)g.lineTo(a,b);g.closePath();g.fillStyle='rgba(120,90,40,.25)';g.save();g.translate(-dx*1.3,-dy*1.3);g.fill();g.restore();
+        g.fillStyle=pat;g.fill();g.beginPath();pts.forEach(([a,b],i)=>i?g.lineTo(a,b):g.moveTo(a,b));g.strokeStyle='rgba(60,120,30,.55)';g.lineWidth=.8;g.stroke()}}}
+  // wavy shoreline: sand lip + foam onto water
+  if(ART.tile_sand){const pat=g.createPattern(ART.tile_sand,'repeat');pat.setTransform&&pat.setTransform(new DOMMatrix().scale(T*2/ART.tile_sand.width));
+    const wv=u=>4+2.4*Math.sin(u*.13+2)+1.2*Math.sin(u*.37);
+    for(let y=0;y<MH;y++)for(let x=0;x<MW;x++){if(tAt(x,y)!==WATER)continue;
+      for(const[dx,dy]of[[0,-1],[0,1],[-1,0],[1,0]]){if(tAt(x+dx,y+dy)!==SAND)continue;
+        const pts=[];for(let i=0;i<=T;i+=2){const u=dy?x*T+i:y*T+i,d=wv(u);pts.push(dy?[x*T+i,dy<0?y*T+d:y*T+T-d]:[dx<0?x*T+d:x*T+T-d,y*T+i])}
+        const base=dy?(dy<0?[[x*T+T,y*T],[x*T,y*T]]:[[x*T+T,y*T+T],[x*T,y*T+T]]):(dx<0?[[x*T,y*T+T],[x*T,y*T]]:[[x*T+T,y*T+T],[x*T+T,y*T]]);
+        const path=()=>{g.beginPath();pts.forEach(([a,b],i)=>i?g.lineTo(a,b):g.moveTo(a,b))};
+        g.save();g.translate(-dx*2.2,-dy*2.2);path();g.strokeStyle='rgba(255,255,255,.75)';g.lineWidth=1.6;g.stroke();g.restore();
+        path();for(const[a,b]of base)g.lineTo(a,b);g.closePath();g.fillStyle=pat;g.fill();path();g.strokeStyle='rgba(150,110,50,.35)';g.lineWidth=.8;g.stroke()}}}
   if(ART.curb){g.imageSmoothingEnabled=true;const cb=ART.curb,sy=Math.round(cb.height*.5),sh=cb.height-sy,bw=6;
     for(let y=0;y<MH;y++)for(let x=0;x<MW;x++){const t=tAt(x,y);if(t===ROAD||t===WATER)continue;
       for(const[dx,dy,rot]of[[0,-1,0],[0,1,Math.PI],[-1,0,-Math.PI/2],[1,0,Math.PI/2]]){if(tAt(x+dx,y+dy)!==ROAD)continue;g.save();g.translate((x+.5)*T,(y+.5)*T);g.rotate(rot);g.drawImage(cb,0,sy,cb.width,sh,-T/2,-T/2,T,bw);g.restore()}}
