@@ -15,7 +15,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#3a8fd6;touch-action:n
 #c{position:fixed;inset:0;width:100%;height:100%;display:block}
 button{font:inherit;color:inherit;cursor:pointer}
 .pnl{background:var(--cream);border:3px solid var(--ink);border-radius:14px;box-shadow:0 4px 0 var(--ink)}
-#pop{position:fixed;z-index:5;width:290px;padding:12px 14px 14px;display:flex;flex-direction:column;gap:8px}
+#pop{position:fixed;z-index:5;width:310px;max-height:calc(100vh - 24px);overflow-y:auto;padding:12px 14px 14px;display:flex;flex-direction:column;gap:8px}
 #pop h3{margin:0;font-size:20px;font-weight:900;display:flex;align-items:center;gap:8px;padding-right:30px}
 #pop h3 img{width:28px;height:28px;image-rendering:pixelated}
 #pop p{margin:0;font-size:15px;line-height:1.5;color:#5a4a3a}
@@ -354,7 +354,7 @@ function drawBuilding(g,P,b){
 }
 
 /* ---------- sprites: vehicles, cars, people, animals ---------- */
-const VEH=[{key:'bike',art:'veh_bike',name:'腳踏車',speed:92,cap:4,cool:1,r:5,cost:0},{key:'scooter',art:'veh_scooter',name:'小綿羊機車',speed:125,cap:6,cool:1,r:6,cost:300},{key:'truck',art:'veh_truck',name:'快遞小貨車',speed:140,cap:12,cool:3,r:8,cost:1000}];
+const VEH=[{key:'bike',art:'veh_bike',name:'腳踏車',speed:92,cap:4,cool:1,r:5,cost:0},{key:'scooter',art:'veh_scooter',name:'小綿羊機車',speed:110,cap:6,cool:1,r:6,cost:300},{key:'truck',art:'veh_truck',name:'快遞小貨車',speed:106,cap:12,cool:3,r:8,cost:1000}];
 const PAINT=['#e8443a','#3b82e0','#4cbb4a','#ffd23f','#9b5de5'];
 function vehBase(k,c){const C=mk(32,20),P=painter(C.getContext('2d'),0,0);let w,h;
   if(k==='bike'){w=18;h=12;P.rect(1,5,5,2,'#2b2b33');P.rect(12,5,5,2,'#2b2b33');P.rect(5,5,8,2,c);P.rect(1,2,5,8,'#c58a4a');P.rect(3,2,1,8,'#f0d29a');P.rect(13,1,1,10,'#9aa0ad');P.rect(9,3,4,1,SKIN);P.rect(9,8,4,1,SKIN);P.ell(8.5,6,2.6,3.8,'#f08a24');P.disc(8.8,6,2.5,'#fff');P.rect(8,4,1,4,c)}
@@ -387,33 +387,35 @@ function mkAnimals(){CHK=[0,1].map(f=>art(9,8,p=>{p.ell(4,4.6,3.6,2.8,'#fff');p.
 
 /* ---------- save ---------- */
 const SKEY='courier-v1';
-let S={coins:0,veh:0,own:[1,0,0],paint:0,total:0,dayN:1,chests:[],cats:0,stunts:0,houses:{},best:0,fines:0};
-function load(){try{Object.assign(S,JSON.parse(localStorage.getItem(SKEY)||'{}'))}catch(e){}if(!S.dayN)S.dayN=1}
+let S={upg:{},coins:0,veh:0,own:[1,0,0],paint:0,total:0,dayN:1,chests:[],cats:0,stunts:0,houses:{},best:0,fines:0};
+function load(){try{Object.assign(S,JSON.parse(localStorage.getItem(SKEY)||'{}'))}catch(e){}if(!S.dayN)S.dayN=1;if(!S.upg)S.upg={}}
+const UPG=[{k:'rack',ic:'box',name:'加大貨架',d:'每台車多載 2 格',cost:[250,450,700]},{k:'cool',ic:'snow',name:'保冷箱',d:'多 1 格冷藏',cost:[200,400]},{k:'soft',ic:'gem',name:'防撞軟墊',d:'貴重物品多撐 2 次撞擊',cost:[300]},{k:'turbo',ic:'bolt',name:'渦輪衝刺',d:'衝刺冷卻 4 秒 → 2.5 秒',cost:[250]}];
+const ulv=k=>S.upg[k]||0,capOf=i=>VEH[i].cap+2*ulv('rack'),coolOf=i=>VEH[i].cool+ulv('cool');
 function save(){try{localStorage.setItem(SKEY,JSON.stringify(S))}catch(e){}}
-const RANKS=[[0,'見習快遞員'],[10,'銅牌快遞員'],[30,'銀牌快遞員'],[60,'金牌快遞員'],[100,'傳說快遞王']];
+const RANKS=[[0,'見習快遞員'],[10,'銅牌快遞員'],[30,'銀牌快遞員'],[60,'金牌快遞員'],[100,'傳說快遞王'],[160,'快遞達人'],[250,'快遞大師'],[400,'王牌快遞王'],[600,'小鎮傳奇'],[1000,'快遞之神']];
 const rankOf=n=>{let r=RANKS[0][1];for(const[k,v]of RANKS)if(n>=k)r=v;return r};
 
 /* ---------- shift (work day) ---------- */
-const RATE=3,DAY_END=600,COLD_MAX=120,LIMIT=50,KMH=.45;
+const RATE=3,DAY_END=600,COLD_MAX=120,EXP_MAX=60,LIMIT=50,KMH=.45;
 const DISTS=['楓葉里','齒輪里','海風里','花園里'];
 const fmtT=m=>{const t=Math.max(0,Math.floor(m)),h=8+Math.floor(t/60),mm=t%60;return h+':'+(mm<10?'0':'')+mm};
 const ITEMS={n:['包裹','書','衣服','玩具','鞋子','文具'],big:['電視','大箱零食','電風扇','書櫃'],cold:['冰淇淋','生日蛋糕','鮮奶','冷凍水餃'],val:['手機','手錶','相機','項鍊']};
 let phase='title',shift=null;
-const PKCOL=['#e8443a','#3b82e0','#4cbb4a','#9b5de5','#f08a24','#e85a9b','#2bb3a8','#d9a404','#5b6b82','#a3242e','#1f56a8','#6e4022'];
+const PKCOL=['#e8443a','#3b82e0','#4cbb4a','#9b5de5','#f08a24','#e85a9b','#2bb3a8','#d9a404','#5b6b82','#a3242e','#1f56a8','#6e4022','#ff8fb0','#7fb8ff','#8ad06a','#c08aff'];
 function winOf(dn,k){if(dn===1)return k===2?{w:[0,240],t:'早上 8-12 點在家',ic:'sun'}:{w:[0,DAY_END],t:'隨時都在家',ic:'house'};
   const r=R();if(r<.4)return{w:[0,DAY_END],t:'隨時都在家',ic:'house'};if(r<.65)return{w:[0,240],t:'早上 8-12 點在家',ic:'sun'};if(r<.85||dn<4)return{w:[300,DAY_END],t:'下午 1-6 點在家',ic:'moon'};
   const s=ri(1,6)*60;return{w:[s,s+120],t:`只有 ${8+s/60}-${10+s/60} 點在家`,ic:'clock'}}
 function makeDay(dn){
-  const d1=DISTS[(dn-1)%4],d2=DISTS[dn%4];
-  const pool=B.filter(b=>b.kind==='house'&&(b.dist===d1||b.dist===d2)),extra=B.filter(b=>b.kind==='school'||b.kind==='barn'||(b.kind==='shop'));
-  const n=Math.min(4+dn,10),pk=[],cnt=new Map();
+  const d1=DISTS[(dn-1)%4],d2=DISTS[dn%4],three=dn>=8,dists=three?[d1,d2,DISTS[(dn+1)%4]]:[d1,d2],big=dn>=7&&dn%7===0;
+  const pool=B.filter(b=>b.kind==='house'&&dists.includes(b.dist)),extra=B.filter(b=>b.kind==='school'||b.kind==='barn'||(b.kind==='shop'));
+  const n=Math.min(16,Math.round(Math.min(4+dn,10+Math.max(0,Math.floor((dn-6)/2)),14)*(big?1.25:1))),pk=[],cnt=new Map();
   for(let k=0;k<n;k++){let to;for(let t=0;t<40;t++){to=R()<.2?pick(extra):pick(pool);if((cnt.get(to)||0)<(dn<3?1:2))break}cnt.set(to,(cnt.get(to)||0)+1);
     let size=R()<.55?1:R()<.7?2:3;if(dn===1)size=k<3?1:2;
-    const cold=dn>=2&&R()<.28,val=!cold&&dn>=3&&R()<.22;if(cold||val)size=1;
+    const cold=dn>=2&&R()<.28,val=!cold&&dn>=3&&R()<.22,exp=!cold&&!val&&dn>=5&&R()<.2;if(cold||val)size=1;if(exp)size=Math.min(size,2);
     const W=winOf(dn,k),d=Math.abs(to.door.x-postB.door.x)+Math.abs(to.door.y-postB.door.y);
     const item=cold?pick(ITEMS.cold):val?pick(ITEMS.val):size===3?pick(ITEMS.big):pick(ITEMS.n);
-    pk.push({id:k,to,size,cold,val,hp:3,win:W.w,wt:W.t,wic:W.ic,item,col:PKCOL[k],state:'depot',reward:10+Math.round(d*.5)+size*3+(cold?6:0)+(val?12:0)})}
-  return{dn,dists:[d1,d2],pkgs:pk,clock:0,order:[],fines:[],earn:0,events:[]}}
+    pk.push({id:k,to,size,cold,val,exp,hp:3,win:W.w,wt:W.t,wic:W.ic,item,col:PKCOL[k],state:'depot',reward:10+Math.round(d*.5)+size*3+(cold?6:0)+(val?12:0)+(exp?15:0)})}
+  return{dn,big,dists,pkgs:pk,clock:0,order:[],fines:[],earn:0,events:[]}}
 let postB=null;
 function startDay(){closePop();shift=makeDay(S.dayN);pl.x=postB.dx;pl.y=postB.dy+6;pl.vx=pl.vy=0;pl.ang=Math.PI/2;pl.cat=null;lostCat=null;
   for(const a of ACC)clearAcc(a);ACC.length=0;cars=cars.filter(c=>!c.sb);accT=40+R()*40;sbT=30+R()*30;camFlash=0;openLoad()}
@@ -422,17 +424,17 @@ const sheet=()=>$('sheet');
 function sizeIcons(n){return Array.from({length:n},()=>`<img src="${iurl('box',2)}" alt="">`).join('')}
 function openLoad(){phase='load';const v=VEH[S.veh],[u,c]=used();const el=sheet();
   const first=shift.clock===0;
-  let h=`<div class="sh-head"><div><h2>第 ${shift.dn} 天・${fmtT(shift.clock)}</h2><p>今天跑：<b>${shift.dists.join('、')}</b>${first?'':'・回到郵局裝下一批'}</p></div>
-  <div class="cap"><div>空間 <b>${u}/${v.cap}</b> 格<i><u style="width:${u/v.cap*100}%"></u></i></div><div><img src="${iurl('snow',2)}" alt="">冷藏 <b>${c}/${v.cool}</b> 格</div></div></div>
-  <p class="tip">${first&&shift.dn===1?'點包裹裝上車。車子放不下的，送完再回郵局載。':'點包裹裝上車或拿下來。'}有雪花的要冷藏、快點送；有寶石的是貴重物品，不能撞車。</p><div class="cards">`;
-  for(const p of shift.pkgs){if(p.state!=='depot'&&p.state!=='car')continue;const on=p.state==='car';const fit=on||(u+p.size<=v.cap&&(!p.cold||c<v.cool));
+  let h=`<div class="sh-head"><div><h2>第 ${shift.dn} 天・${fmtT(shift.clock)}</h2><p>${shift.big?'<b style="color:#e8443a">週末大單！</b>':''}今天跑：<b>${shift.dists.join('、')}</b>${first?'':'・回到郵局裝下一批'}</p></div>
+  <div class="cap"><div>空間 <b>${u}/${capOf(S.veh)}</b> 格<i><u style="width:${u/capOf(S.veh)*100}%"></u></i></div><div><img src="${iurl('snow',2)}" alt="">冷藏 <b>${c}/${coolOf(S.veh)}</b> 格</div></div></div>
+  <p class="tip">${first&&shift.dn===1?'點包裹裝上車。車子放不下的，送完再回郵局載。':'點包裹裝上車或拿下來。'}有雪花的要冷藏、快點送；有寶石的是貴重物品，不能撞車。${shift.dn>=5?'有閃電的是急件，裝車後 1 小時內要送到。':''}</p><div class="cards">`;
+  for(const p of shift.pkgs){if(p.state!=='depot'&&p.state!=='car')continue;const on=p.state==='car';const fit=on||(u+p.size<=capOf(S.veh)&&(!p.cold||c<coolOf(S.veh)));
     h+=`<button class="card ${on?'on':''}" data-pk="${p.id}" ${fit?'':'disabled'}><span class="sz">${sizeIcons(p.size)}</span><b>${p.item}</b><span class="to">${p.to.name}<small>${p.to.dist||''}</small></span>
-    <span class="tags">${p.cold?`<img src="${iurl('snow',2)}" alt="">冷藏`:''}${p.val?`<img src="${iurl('gem',2)}" alt="">貴重`:''}</span><span class="win"><img src="${iurl(p.wic,2)}" alt="">${p.wt}</span>${on?'<span class="ck">已裝車</span>':fit?'':'<span class="ck no">放不下</span>'}</button>`}
+    <span class="tags">${p.exp?`<img src="${iurl('bolt',2)}" alt="">急件`:''}${p.cold?`<img src="${iurl('snow',2)}" alt="">冷藏`:''}${p.val?`<img src="${iurl('gem',2)}" alt="">貴重`:''}</span><span class="win"><img src="${iurl(p.wic,2)}" alt="">${p.wt}</span>${on?'<span class="ck">已裝車</span>':fit?'':'<span class="ck no">放不下</span>'}</button>`}
   const any=shift.pkgs.some(p=>p.state==='car');
   h+=`</div><div class="sh-foot"><button class="btn" id="toGarage">${S.veh<2?'想載更多？去修車廠換車':'修車廠'}</button><button class="btn go" id="toPlan" ${any?'':'disabled'}>排路線</button></div>`;
   el.innerHTML=h;el.hidden=false}
 document.addEventListener('click',e=>{const t=e.target.closest('#sheet button');if(!t)return;unlockAudio();
-  if(t.dataset.pk){const p=shift.pkgs[+t.dataset.pk];if(p.state==='car'){p.state='depot';shift.order=shift.order.filter(i=>i!==p.id)}else{p.state='car';p.loadT=shift.clock;p.hp=3}SND.pick();if(phase==='load')openLoad();return}
+  if(t.dataset.pk){const p=shift.pkgs[+t.dataset.pk];if(p.state==='car'){p.state='depot';shift.order=shift.order.filter(i=>i!==p.id)}else{p.state='car';p.loadT=shift.clock;p.hp=3+2*ulv('soft')}SND.pick();if(phase==='load')openLoad();return}
   if(t.id==='toPlan'){sheet().hidden=true;phase='plan';shift.order=shift.order.filter(i=>shift.pkgs[i].state==='car');showPlanBar();return}
   if(t.id==='toGarage'){sheet().hidden=true;phase='drive';const g=B.find(b=>b.kind==='garage');openPop(g);toast('看完車子，回郵局門口就能裝貨','wrench');pl.depotLock=true;return}
   if(t.id==='nextDay'){sheet().hidden=true;startDay();return}
@@ -442,14 +444,14 @@ document.addEventListener('click',e=>{const t=e.target.closest('#sheet button');
 function showPlanBar(){const el=$('planbar');el.hidden=false;el.innerHTML=`<p>照你想要的順序，點地圖上的包裹。時間變紅色就是那時候沒人在家。</p><button class="btn" id="planClear">重排</button><button class="btn go" id="planGo">出發！</button>`;}
 $('planbar').addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;if(t.id==='planClear')shift.order=[];if(t.id==='planGo'){const car=shift.pkgs.filter(p=>p.state==='car');for(const p of car)if(!shift.order.includes(p.id))shift.order.push(p.id);$('planbar').hidden=true;phase='drive';pl.depotLock=true;if(shift.clock===0&&shift.dn===1)toast('出發！照箭頭騎，路口要看紅綠燈','light')}});
 function planETA(){const v=VEH[S.veh];let x=pl.x,y=pl.y,t=shift.clock;const out=[];
-  for(const id of shift.order){const p=shift.pkgs[id];const d=(Math.abs(p.to.dx-x)+Math.abs(p.to.dy-y))*1.15;t+=d/(v.speed*.85)*RATE+1;if(t<p.win[0])t=t;out.push({p,t,bad:t<p.win[0]?'early':t>p.win[1]?'late':p.cold&&t-p.loadT>COLD_MAX?'cold':''});x=p.to.dx;y=p.to.dy}return out}
+  for(const id of shift.order){const p=shift.pkgs[id];const d=(Math.abs(p.to.dx-x)+Math.abs(p.to.dy-y))*1.15;t+=d/(v.speed*.85)*RATE+1;if(t<p.win[0])t=t;out.push({p,t,bad:t<p.win[0]?'early':t>p.win[1]?'late':p.cold&&t-p.loadT>COLD_MAX?'cold':p.exp&&t-(p.loadT??shift.clock)>EXP_MAX?'exp':''});x=p.to.dx;y=p.to.dy}return out}
 function endDay(){phase='report';closePop();const P=shift.pkgs;const ok=P.filter(p=>p.state==='done'&&!p.spoiled&&!p.broken).length;const miss=P.filter(p=>p.state!=='done').length;
-  const fine=shift.fines.reduce((s,f)=>s+f.amt,0),bonus=ok===P.length?30:0,inc=shift.earn+bonus-fine;const stars=ok===P.length&&!shift.fines.length?3:ok>=P.length*.7?2:1;
+  const fine=shift.fines.reduce((s,f)=>s+f.amt,0),bonus=ok===P.length?(shift.big?100:30):0,early=!miss?Math.floor(Math.max(0,DAY_END-shift.clock)/60)*10:0,inc=shift.earn+bonus+early-fine;const stars=ok===P.length&&!shift.fines.length?3:ok>=P.length*.7?2:1;
   S.coins=Math.max(0,S.coins+inc);S.fines+=shift.fines.length;S.dayN++;save();SND.chest();
   const g={};for(const f of shift.fines)g[f.kind]=(g[f.kind]||0)+f.amt;
   let h=`<div class="report"><h2>第 ${shift.dn} 天 下班了！</h2><div class="stars">${[0,1,2].map(i=>`<img src="${iurl('star',6)}" alt="" class="${i<stars?'':'dim'}">`).join('')}</div>
   <table><tr><td>送到</td><td><b>${ok}</b> / ${P.length} 件</td></tr>${miss?`<tr><td>沒送到</td><td>${miss} 件</td></tr>`:''}${P.some(p=>p.spoiled)?`<tr><td>冷藏品壞掉</td><td>${P.filter(p=>p.spoiled).length} 件</td></tr>`:''}${P.some(p=>p.broken)?`<tr><td>貴重物品摔壞</td><td>${P.filter(p=>p.broken).length} 件</td></tr>`:''}
-  <tr><td>運費</td><td>+${shift.earn}</td></tr>${bonus?`<tr><td>全部送到獎金</td><td>+${bonus}</td></tr>`:''}${Object.entries(g).map(([k,a])=>`<tr class="bad"><td>${k}</td><td>-${a}</td></tr>`).join('')}
+  <tr><td>運費</td><td>+${shift.earn}</td></tr>${bonus?`<tr><td>${shift.big?'週末大單獎金':'全部送到獎金'}</td><td>+${bonus}</td></tr>`:''}${early?`<tr><td>提早下班獎金（${fmtT(shift.clock)} 下班）</td><td>+${early}</td></tr>`:''}${Object.entries(g).map(([k,a])=>`<tr class="bad"><td>${k}</td><td>-${a}</td></tr>`).join('')}
   <tr class="sum"><td>今天收入</td><td><img src="${iurl('coin',2)}" alt="">${inc>=0?'+':''}${inc}</td></tr></table>
   <p class="tip">${stars===3?'完美的一天！':shift.fines.length?'下次記得看紅綠燈、注意速限，不要被開罰單喔。':miss?'先排好路線，早上要送的先送，就不會錯過時間。':'很棒！'}明天要跑：<b>${DISTS[S.dayN%4]==shift.dists[1]?'':''}${DISTS[(S.dayN-1)%4]}、${DISTS[S.dayN%4]}</b></p>
   <button class="btn go" id="nextDay">開始第 ${S.dayN} 天</button></div>`;
@@ -529,7 +531,7 @@ cv.addEventListener('pointermove',e=>{const p=ptrs.get(e.pointerId);if(!p)return
   if(joy&&joy.id===e.pointerId){joy.x=e.clientX;joy.y=e.clientY;const dx=joy.x-joy.ox,dy=joy.y-joy.oy,L=Math.hypot(dx,dy);if(L>60){joy.ox=joy.x-dx/L*60;joy.oy=joy.y-dy/L*60}}});
 function endPtr(e){const p=ptrs.get(e.pointerId);if(!p)return;ptrs.delete(e.pointerId);if(joy&&joy.id===e.pointerId)joy=null;if(p.moved<12&&performance.now()-p.t<350)tap(p.sx,p.sy)}
 cv.addEventListener('pointerup',endPtr);cv.addEventListener('pointercancel',e=>{ptrs.delete(e.pointerId);if(joy&&joy.id===e.pointerId)joy=null});
-function doBoost(){if(pl.boostCd>0)return;pl.boostT=1.4;pl.boostCd=4;burst(pl.x,pl.y,['#ffd23f','#fff'],8,40);tone(500,.25,'sawtooth',.03,0,1000)}
+function doBoost(){if(pl.boostCd>0)return;pl.boostT=1.4;pl.boostCd=ulv('turbo')?2.5:4;burst(pl.x,pl.y,['#ffd23f','#fff'],8,40);tone(500,.25,'sawtooth',.03,0,1000)}
 function doHorn(){SND.horn();say(pl,'叭叭！',1);for(const p of peds)if(Math.hypot(p.x-pl.x,p.y-pl.y)<110&&p.cd<=0){say(p,pick(['嗨！','早安！','快遞來了！','辛苦了！']));p.cd=3}for(const c of chicks)if(Math.hypot(c.x-pl.x,c.y-pl.y)<120)scare(c);if(lostCat&&!pl.cat&&Math.hypot(lostCat.x-pl.x,lostCat.y-pl.y)<160){say(lostCat,'喵～');SND.meow()}}
 let MAPG=null;
 function planTap(x,y){if(!MAPG)return;let best=null,bd=26;for(const p of shift.pkgs){if(p.state!=='car')continue;const[sx,sy]=MAPG.P(p.to.dx,p.to.dy);const d=Math.hypot(sx-x,sy-y);if(d<bd){bd=d;best=p}}
@@ -544,7 +546,8 @@ function tap(sx,sy){const wx=cam.x+sx/Z,wy=cam.y+sy/Z;
 function vehURL(i){if(ART[VEH[i].art])return ART[VEH[i].art].src;const c=rotated(VEH[i].key+S.paint,()=>vehBase(VEH[i].key,PAINT[S.paint]),0);const o=mk(c.width*3,c.height*3);o.getContext('2d').drawImage(c,0,0,o.width,o.height);return o.toDataURL()}
 function openPop(b){popB=b;let h='';const ic=k=>`<img src="${iurl(k)}" alt="">`;
   if(b==='me'){h=`<h3>${ic('medal')}${rankOf(S.total)}</h3><p>總共送了 <b>${S.total}</b> 件・上班 <b>${S.dayN-1}</b> 天<br>找回貓咪 <b>${S.cats}</b> 隻・飛越跳台 <b>${S.stunts}</b> 次<br>寶箱 <b>${S.chests.length}/${chestSpots.length}</b></p>`}
-  else if(b.kind==='garage'){h=`<h3>${ic('wrench')}修車廠</h3>`;VEH.forEach((v,i)=>{const own=S.own[i],cur=S.veh===i;h+=`<div class="row"><img src="${vehURL(i)}" alt=""><div class="t"><b>${v.name}</b>載 ${v.cap} 格・冷藏 ${v.cool} 格</div>${cur?'<button class="btn on" disabled>騎著</button>':own?`<button class="btn" data-use="${i}">換這台</button>`:`<button class="btn" data-buy="${i}" ${S.coins<v.cost?'disabled':''}><img src="${iurl('coin',2)}" alt="">${v.cost}</button>`}</div>`});
+  else if(b.kind==='garage'){h=`<h3>${ic('wrench')}修車廠</h3>`;VEH.forEach((v,i)=>{const own=S.own[i],cur=S.veh===i;h+=`<div class="row"><img src="${vehURL(i)}" alt=""><div class="t"><b>${v.name}</b>載 ${capOf(i)} 格・冷藏 ${coolOf(i)} 格</div>${cur?'<button class="btn on" disabled>騎著</button>':own?`<button class="btn" data-use="${i}">換這台</button>`:`<button class="btn" data-buy="${i}" ${S.coins<v.cost?'disabled':''}><img src="${iurl('coin',2)}" alt="">${v.cost}</button>`}</div>`});
+    h+=`<p>車子升級（每台車都有效）</p>`;UPG.forEach(u=>{const l=ulv(u.k),mx=l>=u.cost.length,c=u.cost[l];h+=`<div class="row"><img src="${iurl(u.ic,4)}" alt=""><div class="t"><b>${u.name}${u.cost.length>1?` ${l}/${u.cost.length}`:''}</b>${u.d}</div>${mx?'<button class="btn on" disabled>裝好了</button>':`<button class="btn" data-upg="${u.k}" ${S.coins<c?'disabled':''}><img src="${iurl('coin',2)}" alt="">${c}</button>`}</div>`});
     if(!ART[VEH[S.veh].art])h+=`<p>換顏色（免費）</p><div class="sw">${PAINT.map((c,i)=>`<button style="background:${c}" class="${S.paint===i?'on':''}" data-paint="${i}" aria-label="顏色${i+1}"></button>`).join('')}</div>`}
   else if(b.kind==='post'){const left=shift?shift.pkgs.filter(p=>p.state==='depot').length:0;h=`<h3>${ic('letter')}郵局（公司）</h3><p>第 ${shift?shift.dn:S.dayN} 天・還有 <b>${left}</b> 件在公司等你載</p><p>騎到門口就能裝貨。18:00 下班。</p>${shift&&shift.pkgs.every(p=>p.state!=='depot'&&p.state!=='car')?'<button class="btn go" data-off="1">提早下班</button>':''}`}
   else if(b.kind==='house'){const n=S.houses[b.name]||0;const mine=shift?shift.pkgs.filter(p=>p.to===b&&(p.state==='car'||p.state==='depot')):[];h=`<h3>${ic('house')}${b.name}</h3><p>${b.dist} ${b.no} 號</p>${mine.map(p=>`<p><img src="${iurl(p.wic,2)}" style="width:16px;vertical-align:-2px" alt=""> ${p.item}：${p.wt}</p>`).join('')}<p>${n?`你送過 ${n} 次包裹到這裡`:'還沒送過包裹到這裡'}</p>`}
@@ -559,7 +562,8 @@ pop.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return
   if(t.classList.contains('x')){closePop();return}
   if(t.dataset.off){closePop();endDay();return}
   if(t.dataset.buy){const i=+t.dataset.buy;if(S.coins>=VEH[i].cost){S.coins-=VEH[i].cost;S.own[i]=1;S.veh=i;save();SND.chest();toast('買到 '+VEH[i].name+'！可以載 '+VEH[i].cap+' 格','star');burst(pl.x,pl.y,['#ffd23f','#fff','#ff6fa8'],24,80)}}
-  if(t.dataset.use){const i=+t.dataset.use;const[u,c]=shift?used():[0,0];if(u>VEH[i].cap||c>VEH[i].cool){toast('車上的貨太多，這台放不下','box');return}S.veh=i;save();SND.pick()}
+  if(t.dataset.upg){const u=UPG.find(x=>x.k===t.dataset.upg),l=ulv(u.k),c=u.cost[l];if(c!=null&&S.coins>=c){S.coins-=c;S.upg[u.k]=l+1;save();SND.chest();toast('裝好 '+u.name+'！',u.ic);openPop(popB)}return}
+  if(t.dataset.use){const i=+t.dataset.use;const[u,c]=shift?used():[0,0];if(u>capOf(i)||c>coolOf(i)){toast('車上的貨太多，這台放不下','box');return}S.veh=i;save();SND.pick()}
   if(t.dataset.paint){S.paint=+t.dataset.paint;save();SND.pick()}
   openPop(popB)});
 pop.addEventListener('pointerdown',e=>{e.stopPropagation();unlockAudio()});
@@ -636,6 +640,7 @@ function update(dt){
     if(c0>p.win[1]){p.state='fail';SND.no();toast(`${b.name}已經出門了，${p.item}送不到`,'clock');continue}
     p.state='done';let pay=p.reward,note=pick(['謝謝！','辛苦了！','好快喔！','太棒了！']);
     if(p.cold&&c0-p.loadT>COLD_MAX){p.spoiled=true;pay=0;note=p.item+'壞掉了…';shift.fines.push({kind:'冷藏品壞掉',amt:10})}
+    if(p.exp&&c0-p.loadT>EXP_MAX){pay=Math.round(pay/2);p.late=true;note='急件遲到了，運費少一半'}
     if(p.val&&p.hp<=0){p.broken=true;pay=0;note=p.item+'摔壞了…';shift.fines.push({kind:'貴重物品摔壞',amt:20})}
     shift.earn+=pay;S.total++;S.houses[b.name]=(S.houses[b.name]||0)+1;save();
     if(pay){SND.deliver();burst(b.dx,b.dy-8,['#ff5a7a','#ffd23f','#fff'],18,70);floatT(b.dx,b.dy-24,'+'+pay,'#ffd23f')}else SND.no();floatT(b.dx,b.dy-40,note,pay?'#fff':'#ffb0a0');
@@ -741,8 +746,9 @@ function drawHUD(v){
   const car=shift.pkgs.filter(p=>p.state==='car').sort((a,b)=>{const ia=shift.order.indexOf(a.id),ib=shift.order.indexOf(b.id);return(ia<0?99:ia)-(ib<0?99:ib)});
   const maxR=Math.max(2,Math.floor((VH-110-130)/36));let y=m+84;const ns=nextStop();
   car.slice(0,maxR).forEach((p,i)=>{const on=p===ns;(on?panel:rrect)(m,y,236,32,9,on?'#fff6d8':'rgba(255,246,216,.82)',on?p.col:INK,on?4:2);ctx.beginPath();ctx.arc(m+16,y+16,10,0,7);ctx.fillStyle=p.col;ctx.fill();txt(String(i+1),m+16,y+17,13,'#fff','center',null);
-    icon(p.cold?'snow':p.val?'gem':'box',m+38,y+16,1.4);txt(p.to.name,m+52,y+16,14,INK,'left',null);
+    icon(p.cold?'snow':p.val?'gem':p.exp?'bolt':'box',m+38,y+16,1.4);txt(p.to.name,m+52,y+16,14,INK,'left',null);
     const early=shift.clock<p.win[0];if(p.win[1]<DAY_END||early)txt(early?fmtT(p.win[0])+'後':'到'+fmtT(p.win[1]),m+228,y+16,12,early?'#e8443a':'#5a7a2a','right',null,700);
+    if(p.exp){const left=1-(shift.clock-p.loadT)/EXP_MAX;rrect(m+150,y+25,40,4,2,'#e3d3a3',null);if(left>0)rrect(m+150,y+25,40*left,4,2,left<.3?'#e8443a':'#f08a24',null)}
     if(p.cold){const left=1-(shift.clock-p.loadT)/COLD_MAX;rrect(m+150,y+25,40,4,2,'#e3d3a3',null);if(left>0)rrect(m+150,y+25,40*left,4,2,left<.3?'#e8443a':'#3b82e0',null)}
     if(p.val)for(let h=0;h<3;h++){ctx.fillStyle=h<p.hp?'#9b5de5':'#ddd';ctx.fillRect(m+150+h*8,y+25,6,4)}
     y+=36});
@@ -779,8 +785,8 @@ function drawBigMap(plan){ctx.fillStyle='rgba(20,30,60,.75)';ctx.fillRect(0,0,VW
   const[px,py]=P(pl.x,pl.y);
   if(shift){const eta=plan?planETA():[];let lx=px,ly=py;ctx.lineWidth=4;ctx.strokeStyle='#ffd23f';ctx.setLineDash([8,6]);ctx.beginPath();ctx.moveTo(lx,ly);for(const e of eta){const[x,y]=P(e.p.to.dx,e.p.to.dy);ctx.lineTo(x,y)}ctx.stroke();ctx.setLineDash([]);
     for(const p of shift.pkgs){if(p.state!=='car')continue;const[x,y]=P(p.to.dx,p.to.dy);const oi=shift.order.indexOf(p.id);const rr=small?11:15;ctx.beginPath();ctx.arc(x,y,rr,0,7);ctx.fillStyle=oi>=0?p.col:'#fff6d8';ctx.fill();ctx.lineWidth=3;ctx.strokeStyle=oi>=0?INK:p.col;ctx.stroke();
-      if(oi>=0)txt(String(oi+1),x,y+1,16,'#fff','center',null);else icon(p.cold?'snow':p.val?'gem':'box',x,y,1.4);
-      const e=eta.find(e=>e.p===p);const lab=e?fmtT(e.t)+(e.bad==='early'?' 太早':e.bad==='late'?' 太晚':e.bad==='cold'?' 會融化':''):p.wt.replace('在家','');txt(lab,x,y+rr+10,small?11:13,e&&e.bad?'#ff6b6b':'#fff')}}
+      if(oi>=0)txt(String(oi+1),x,y+1,16,'#fff','center',null);else icon(p.cold?'snow':p.val?'gem':p.exp?'bolt':'box',x,y,1.4);
+      const e=eta.find(e=>e.p===p);const lab=e?fmtT(e.t)+(e.bad==='early'?' 太早':e.bad==='late'?' 太晚':e.bad==='cold'?' 會融化':e.bad==='exp'?' 急件遲到':''):p.wt.replace('在家','');txt(lab,x,y+rr+10,small?11:13,e&&e.bad?'#ff6b6b':'#fff')}}
   ctx.beginPath();ctx.arc(px,py,9,0,7);ctx.fillStyle='#fff';ctx.fill();ctx.lineWidth=3;ctx.strokeStyle=INK;ctx.stroke();
   if(!plan)txt('點一下關閉地圖',VW/2,Math.min(VH-14,y0+h+20),15,'#fff')}
 
