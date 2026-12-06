@@ -285,8 +285,8 @@ function box(P,x,y,w,h,c){P.rect(x,y,w,h,c);P.rect(x,y,w,1,INK);P.rect(x,y+h-1,w
 function win(P,x,y,w=10,h=9){box(P,x,y,w,h,'#8fd0f5');P.rect(x+1,y+1,w-2,2,'#c6ecff');P.rect(x+(w>>1),y+1,1,h-2,'#fff');P.rect(x+1,y+(h>>1),w-2,1,'#fff')}
 function drawBuilding(g,P,b){
   const X=b.x*T,Y=b.y*T,W=b.w*T,H=b.h*T;
+  if(ART[b.art]){g.fillStyle='rgba(0,0,0,.18)';g.beginPath();g.ellipse(X+W/2+3,Y+H-3,W*.42,5,0,0,7);g.fill();g.imageSmoothingEnabled=true;g.drawImage(ART[b.art],X,Y,W,H);g.imageSmoothingEnabled=false;return}
   g.fillStyle='rgba(0,0,0,.18)';g.fillRect(X+4,Y+6,W,H-2);
-  if(ART[b.art]){g.imageSmoothingEnabled=true;g.drawImage(ART[b.art],X,Y,W,H);g.imageSmoothingEnabled=false;return}
   if(b.kind==='fountain'){P.ell(X+24,Y+24,23,23,'#9aa0ad');P.ell(X+24,Y+24,21,21,'#c8ccd6');P.ell(X+24,Y+24,17,17,'#3a8fd6');P.ell(X+24,Y+24,14,14,'#5aa8ee');P.ell(X+24,Y+24,5,5,'#c8ccd6');P.rect(X+23,Y+12,2,10,'#bfe6ff');return}
   const roofH=b.kind==='shop'||b.kind==='garage'?14:Math.round(H*.48),wall=b.kind==='barn'?'#c8343e':b.kind==='garage'?'#c8ccd6':'#f5ead2';
   box(P,X,Y+roofH,W,H-roofH,wall);P.rect(X+1,Y+H-4,W-2,3,shade(wall,-.15));
