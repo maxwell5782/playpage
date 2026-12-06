@@ -105,7 +105,7 @@ function mk(w,h){const c=document.createElement('canvas');c.width=w;c.height=h;c
 
 /* ---------- real art (optional PNGs in art/) ---------- */
 const ART={};
-const ART_NAMES=['veh_bike','veh_scooter','veh_truck','car_red','car_blue','car_yellow','car_green','car_bus','chicken','cat',
+const ART_NAMES=['veh_bike','veh_scooter','veh_truck','veh_bike_front','veh_bike_back','veh_scooter_front','veh_scooter_back','veh_truck_front','veh_truck_back','car_red','car_blue','car_yellow','car_green','car_bus','chicken','cat',
 'house_red','house_blue','house_green','house_purple','shop_bakery','shop_flower','shop_toy','shop_book','shop_ramen','post_office','garage','school','barn','fountain',
 'tile_grass','tile_grass2','tile_road','tile_sand','tile_water','tile_path','tile_field','ramp_h','tree_round','tree_pine','tree_fruit','chest',
 'ped_kid_a','ped_kid_b','ped_grandma','ped_grandpa','ped_uncle','ped_aunt'];
@@ -494,11 +494,11 @@ function closePop(){pop.hidden=true;popB=null}
 function tap(sx,sy){const wx=cam.x+sx/Z,wy=cam.y+sy/Z;
   const b=B.find(b=>wx>=b.x*T-2&&wx<=(b.x+b.w)*T+2&&wy>=b.y*T-8&&wy<=(b.y+b.h)*T);if(b){openPop(b);return}
   if(Math.hypot(wx-pl.x,wy-pl.y)<16){openPop('me');return}closePop()}
-function vehURL(i){const c=rotated(VEH[i].key+S.paint,()=>vehBase(VEH[i].key,PAINT[S.paint]),0);const o=mk(c.width*3,c.height*3);o.getContext('2d').drawImage(c,0,0,o.width,o.height);return o.toDataURL()}
+function vehURL(i){if(ART[VEH[i].art])return ART[VEH[i].art].src;const c=rotated(VEH[i].key+S.paint,()=>vehBase(VEH[i].key,PAINT[S.paint]),0);const o=mk(c.width*3,c.height*3);o.getContext('2d').drawImage(c,0,0,o.width,o.height);return o.toDataURL()}
 function openPop(b){popB=b;let h='';const ic=k=>`<img src="${iurl(k)}" alt="">`;
   if(b==='me'){h=`<h3>${ic('medal')}${rankOf(S.total)}</h3><p>總共送了 <b>${S.total}</b> 件・上班 <b>${S.dayN-1}</b> 天<br>找回貓咪 <b>${S.cats}</b> 隻・飛越跳台 <b>${S.stunts}</b> 次<br>寶箱 <b>${S.chests.length}/${chestSpots.length}</b></p>`}
   else if(b.kind==='garage'){h=`<h3>${ic('wrench')}修車廠</h3>`;VEH.forEach((v,i)=>{const own=S.own[i],cur=S.veh===i;h+=`<div class="row"><img src="${vehURL(i)}" alt=""><div class="t"><b>${v.name}</b>載 ${v.cap} 格・冷藏 ${v.cool} 格</div>${cur?'<button class="btn on" disabled>騎著</button>':own?`<button class="btn" data-use="${i}">換這台</button>`:`<button class="btn" data-buy="${i}" ${S.coins<v.cost?'disabled':''}><img src="${iurl('coin',2)}" alt="">${v.cost}</button>`}</div>`});
-    h+=`<p>換顏色（免費）</p><div class="sw">${PAINT.map((c,i)=>`<button style="background:${c}" class="${S.paint===i?'on':''}" data-paint="${i}" aria-label="顏色${i+1}"></button>`).join('')}</div>`}
+    if(!ART[VEH[S.veh].art])h+=`<p>換顏色（免費）</p><div class="sw">${PAINT.map((c,i)=>`<button style="background:${c}" class="${S.paint===i?'on':''}" data-paint="${i}" aria-label="顏色${i+1}"></button>`).join('')}</div>`}
   else if(b.kind==='post'){const left=shift?shift.pkgs.filter(p=>p.state==='depot').length:0;h=`<h3>${ic('letter')}郵局（公司）</h3><p>第 ${shift?shift.dn:S.dayN} 天・還有 <b>${left}</b> 件在公司等你載</p><p>騎到門口就能裝貨。18:00 下班。</p>${shift&&shift.pkgs.every(p=>p.state!=='depot'&&p.state!=='car')?'<button class="btn go" data-off="1">提早下班</button>':''}`}
   else if(b.kind==='house'){const n=S.houses[b.name]||0;const mine=shift?shift.pkgs.filter(p=>p.to===b&&(p.state==='car'||p.state==='depot')):[];h=`<h3>${ic('house')}${b.name}</h3><p>${b.dist} ${b.no} 號</p>${mine.map(p=>`<p><img src="${iurl(p.wic,2)}" style="width:16px;vertical-align:-2px" alt=""> ${p.item}：${p.wt}</p>`).join('')}<p>${n?`你送過 ${n} 次包裹到這裡`:'還沒送過包裹到這裡'}</p>`}
   else if(b.items){h=`<h3>${ic(b.icon)}${b.name}</h3><p>有時候也要送貨到這裡</p>`}
@@ -654,7 +654,7 @@ function render(){
     if(c.sb){icon('warn',c.x,c.y-14+Math.sin(time*8)*1.5,.9)}}});
   ents.push({y:pl.y,f:()=>{const z=pl.z||0,lift=z*14,sc=1+z*.35;ctx.fillStyle='rgba(0,0,0,.25)';ctx.beginPath();ctx.ellipse(pl.x+2,pl.y+4,(v.r+5)*(1-z*.3),(v.r)*(1-z*.3)*.6,0,0,7);ctx.fill();
     ctx.save();ctx.translate(pl.x,pl.y-lift);ctx.scale(sc*1.25,sc*1.25);
-    if(ART[v.art]&&S.paint===0)drawRotArt(ART[v.art],0,0,pl.ang);else{const im=rotated(v.key+S.paint,()=>vehBase(v.key,PAINT[S.paint]),angIdx(pl.ang));ctx.drawImage(im,Math.round(-im.width/2),Math.round(-im.height/2))}
+    if(ART[v.art]){const c=Math.cos(pl.ang),sn=Math.sin(pl.ang);let im=ART[v.art],flip=c<0;if(Math.abs(sn)>Math.abs(c)*1.2){const alt=ART[v.art+(sn>0?'_front':'_back')];if(alt){im=alt;flip=false}else flip=pl.lastFlip||false}else pl.lastFlip=flip;const w=im.width*.2,h=im.height*.2;ctx.save();if(flip)ctx.scale(-1,1);ctx.imageSmoothingEnabled=true;ctx.drawImage(im,-w/2,6-h,w,h);ctx.restore();ctx.imageSmoothingEnabled=false}else{const im=rotated(v.key+S.paint,()=>vehBase(v.key,PAINT[S.paint]),angIdx(pl.ang));ctx.drawImage(im,Math.round(-im.width/2),Math.round(-im.height/2))}
     if(pl.cat)ctx.drawImage(CAT[0],-Math.cos(pl.ang)*9-6,-Math.sin(pl.ang)*9-10);ctx.restore()}});
   ents.sort((a,b)=>a.y-b.y);for(const e of ents)e.f();
   for(const p of parts){ctx.fillStyle=p.col;ctx.globalAlpha=1-p.t/p.life;ctx.fillRect(p.x,p.y,p.sz,p.sz)}ctx.globalAlpha=1;
