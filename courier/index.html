@@ -263,16 +263,16 @@ function drawStatic(){
     if(cw){for(const y of[yi,yi+1])if(ART.crosswalk_h){g.imageSmoothingEnabled=true;g.drawImage(ART.crosswalk_h,x*T,y*T,T,T);g.imageSmoothingEnabled=false}else for(let k=0;k<4;k++)P.rect(x*T+3,y*T+1+k*4,10,2,'#ececec')}else if(ART.road_line_h){g.imageSmoothingEnabled=true;g.drawImage(ART.road_line_h,0,24,64,16,x*T,(yi+1)*T-4,T,4);g.imageSmoothingEnabled=false}else P.rect(x*T+3,(yi+1)*T-1,10,2,'#f2d14b')}
   for(const xi of XS)for(let y=YS[0];y<=YS[3]+1;y++){if(inH(y))continue;const cw=YS.some(yi=>y===yi-1||y===yi+2);
     if(cw){for(const x of[xi,xi+1])if(ART.crosswalk_v){g.imageSmoothingEnabled=true;g.drawImage(ART.crosswalk_v,x*T,y*T,T,T);g.imageSmoothingEnabled=false}else for(let k=0;k<4;k++)P.rect(x*T+1+k*4,y*T+3,2,10,'#ececec')}else if(ART.road_line_v){g.imageSmoothingEnabled=true;g.drawImage(ART.road_line_v,24,0,16,64,(xi+1)*T-4,y*T,4,T);g.imageSmoothingEnabled=false}else P.rect((xi+1)*T-1,y*T+3,2,10,'#f2d14b')}
-  // continuous cobblestone paving (voronoi in world pixels → no tile seams)
-  {const W=MW*T,H=MH*T,cv=mk(W,H),cg=cv.getContext('2d'),id=cg.createImageData(W,H),D=id.data,C=10;
+  // continuous paving (voronoi in world space → no tile seams), rendered at SS for smooth edges
+  {const W=MW*T*SS,H=MH*T*SS,cv=mk(W,H),cg=cv.getContext('2d'),id=cg.createImageData(W,H),D=id.data,C=15;
     const hs=(a,b,c)=>{const v=Math.sin(a*127.1+b*311.7+c*74.7)*43758.5453;return v-Math.floor(v)};
-    const pal=[[232,205,172],[222,192,156],[238,214,186],[214,182,146],[228,198,160]],mort=[178,146,116],sh=[196,164,128],hi=[246,230,206];
+    const pal=[[234,212,182],[229,205,173],[237,216,188],[226,201,168]],mort=[205,178,145],sh=[218,192,158],hi=[242,225,200];
     for(let ty=0;ty<MH;ty++)for(let tx=0;tx<MW;tx++){if(tAt(tx,ty)!==PATH)continue;
-      for(let py=ty*T;py<ty*T+T;py++)for(let px=tx*T;px<tx*T+T;px++){const cy=Math.floor(py/C),off=(cy&1)*C/2,cx=Math.floor((px-off)/C);let d1=1e9,d2=1e9,bx=0,by=0,fx=0,fy=0;
-        for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++){const gx=cx+i,gy=cy+j,o2=(gy&1)*C/2,qx=(gx+.2+.6*hs(gx,gy,1))*C+o2,qy=(gy+.2+.6*hs(gx,gy,2))*C,d=Math.hypot(px+.5-qx,py+.5-qy);if(d<d1){d2=d1;d1=d;bx=gx;by=gy;fx=qx;fy=qy}else if(d<d2)d2=d}
-        const e=d2-d1;let c;if(e<1.1)c=mort;else{const base=pal[Math.floor(hs(bx,by,3)*pal.length)];if(e<2.2){const dd=(px-fx)+(py-fy);c=dd>0?sh:hi}else c=base}
-        const k=(py*W+px)*4;D[k]=c[0];D[k+1]=c[1];D[k+2]=c[2];D[k+3]=255}}
-    cg.putImageData(id,0,0);g.imageSmoothingEnabled=false;g.drawImage(cv,0,0)}
+      for(let sy=ty*T*SS;sy<(ty+1)*T*SS;sy++)for(let sx=tx*T*SS;sx<(tx+1)*T*SS;sx++){const px=(sx+.5)/SS,py=(sy+.5)/SS,cy=Math.floor(py/C),off=(cy&1)*C/2,cx=Math.floor((px-off)/C);let d1=1e9,d2=1e9,bx=0,by=0,fx=0,fy=0;
+        for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++){const gx=cx+i,gy=cy+j,o2=(gy&1)*C/2,qx=(gx+.3+.4*hs(gx,gy,1))*C+o2,qy=(gy+.3+.4*hs(gx,gy,2))*C,d=Math.hypot(px-qx,py-qy);if(d<d1){d2=d1;d1=d;bx=gx;by=gy;fx=qx;fy=qy}else if(d<d2)d2=d}
+        const e=d2-d1;let c;if(e<.8)c=mort;else if(e<1.8)c=(px-fx)+(py-fy)>0?sh:hi;else c=pal[Math.floor(hs(bx,by,3)*pal.length)];
+        const k=(sy*W+sx)*4;D[k]=c[0];D[k+1]=c[1];D[k+2]=c[2];D[k+3]=255}}
+    cg.putImageData(id,0,0);g.save();g.setTransform(1,0,0,1,0,0);g.drawImage(cv,0,0);g.restore()}
   for(const k of TRAIL){const x=k%MW,y=(k/MW)|0,cx=x*T+T/2,cy=y*T+T/2,w=4;const nb=(dx,dy)=>{const n=(y+dy)*MW+x+dx;return TRAIL.has(n)||tAt(x+dx,y+dy)===ROAD||B.some(b=>b.door.x===x&&b.door.y===y&&dy===-1)};
     for(const[c,o]of[['#b89a68',1],['#d9c49a',0]]){g.fillStyle=c;g.fillRect(cx-w-o,cy-w-o,2*(w+o),2*(w+o));if(nb(0,-1))g.fillRect(cx-w-o,y*T,2*(w+o),T/2);if(nb(0,1))g.fillRect(cx-w-o,cy,2*(w+o),T/2);if(nb(-1,0))g.fillRect(x*T,cy-w-o,T/2,2*(w+o));if(nb(1,0))g.fillRect(cx,cy-w-o,T/2,2*(w+o))}
     g.fillStyle='#c9b080';for(let i=0;i<3;i++)g.fillRect(cx-3+Math.floor(vr()*6),cy-3+Math.floor(vr()*6),1,1)}
