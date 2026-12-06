@@ -196,8 +196,8 @@ function buildMap(){
   {const b=blk(1,0);addB({x:b.x+2,y:b.y+1,w:11,h:5,kind:'school',name:'小學',roof:'#f08a24',art:'school',icon:'bell'});for(let y=b.y+7;y<=b.y+9;y++)for(let x=b.x+2;x<=b.x+12;x++)setT(x,y,SAND);labels.push({name:'操場',x:(b.x+7.5)*T,y:(b.y+8.5)*T});chestSpots.push([b.x,b.y])}
   // shops
   {const b=blk(0,1);
-    addB({x:b.x+1,y:b.y,w:6,h:4,kind:'shop',name:'麵包店',roof:'#d9913f',awn:'#e8443a',art:'shop_bakery',icon:'bread',items:['麵包','菠蘿麵包','吐司']});
-    addB({x:b.x+8,y:b.y,w:6,h:4,kind:'shop',name:'花店',roof:'#4cbb4a',awn:'#ff6fa8',art:'shop_flower',icon:'flower',items:['花束','盆栽']});
+    addB({x:b.x+1,y:b.y+1,w:6,h:4,kind:'shop',name:'麵包店',roof:'#d9913f',awn:'#e8443a',art:'shop_bakery',icon:'bread',items:['麵包','菠蘿麵包','吐司']});
+    addB({x:b.x+8,y:b.y+1,w:6,h:4,kind:'shop',name:'花店',roof:'#4cbb4a',awn:'#ff6fa8',art:'shop_flower',icon:'flower',items:['花束','盆栽']});
     addB({x:b.x+1,y:b.y+7,w:6,h:4,kind:'shop',name:'玩具店',roof:'#9b5de5',awn:'#ffd23f',art:'shop_toy',icon:'toy',items:['玩具熊','積木']});
     addB({x:b.x+8,y:b.y+7,w:6,h:4,kind:'shop',name:'書店',roof:'#3b82e0',awn:'#2bb3a8',art:'shop_book',icon:'book',items:['故事書','漫畫']});}
   // post office plaza
@@ -246,8 +246,8 @@ function buildMountain(){DISTS=['雲杉里','楓林里','溪谷里','溫泉里']
   {const b=blk(1,0);const cx=b.x+7.5,cy=b.y+5;for(let y=b.y;y<b.y+11;y++)for(let x=b.x;x<b.x+15;x++){const dx=(x+.5-cx)/6.2,dy=(y+.5-cy)/4.2;if(dx*dx+dy*dy<=1)setT(x,y,WATER)}
     for(let x=b.x;x<b.x+15;x++)if(tAt(x,b.y+10)!==WATER)setT(x,b.y+10,PATH);labels.push({name:'山中湖',x:cx*T,y:cy*T});chestSpots.push([b.x+1,b.y+1])}
   {const b=blk(0,1);
-    addB({x:b.x+1,y:b.y,w:6,h:4,kind:'shop',name:'山城麵包',roof:'#d9913f',awn:'#e8443a',art:'shop_bakery',icon:'bread',items:['山藥麵包','吐司']});
-    addB({x:b.x+8,y:b.y,w:6,h:4,kind:'shop',name:'野花店',roof:'#4cbb4a',awn:'#ff6fa8',art:'shop_flower',icon:'flower',items:['野花束','盆栽']});
+    addB({x:b.x+1,y:b.y+1,w:6,h:4,kind:'shop',name:'山城麵包',roof:'#d9913f',awn:'#e8443a',art:'shop_bakery',icon:'bread',items:['山藥麵包','吐司']});
+    addB({x:b.x+8,y:b.y+1,w:6,h:4,kind:'shop',name:'野花店',roof:'#4cbb4a',awn:'#ff6fa8',art:'shop_flower',icon:'flower',items:['野花束','盆栽']});
     addB({x:b.x+1,y:b.y+7,w:6,h:4,kind:'shop',name:'木頭玩具',roof:'#9b5de5',awn:'#ffd23f',art:'shop_toy',icon:'toy',items:['木頭火車','陀螺']});
     addB({x:b.x+8,y:b.y+7,w:6,h:4,kind:'shop',name:'登山書屋',roof:'#3b82e0',awn:'#2bb3a8',art:'shop_book',icon:'book',items:['登山地圖','昆蟲圖鑑']});}
   {const b=blk(1,1);for(let y=b.y;y<b.y+11;y++)for(let x=b.x;x<b.x+15;x++)setT(x,y,PATH);
@@ -278,8 +278,8 @@ function buildHarbor(){DISTS=['港口里','燈塔里','漁村里','沙灘里'];D
     labels.push({name:'港灣',x:(b.x+3)*T,y:(b.y+5)*T});chestSpots.push([b.x+5,b.y+3])}
   // shops
   {const b=blk(0,1);
-    addB({x:b.x+1,y:b.y,w:6,h:4,kind:'shop',name:'港口麵包',roof:'#d9913f',awn:'#e8443a',art:'shop_bakery',icon:'bread',items:['魚麵包','吐司']});
-    addB({x:b.x+8,y:b.y,w:6,h:4,kind:'shop',name:'貝殼花店',roof:'#4cbb4a',awn:'#ff6fa8',art:'shop_flower',icon:'flower',items:['花束','盆栽']});
+    addB({x:b.x+1,y:b.y+1,w:6,h:4,kind:'shop',name:'港口麵包',roof:'#d9913f',awn:'#e8443a',art:'shop_bakery',icon:'bread',items:['魚麵包','吐司']});
+    addB({x:b.x+8,y:b.y+1,w:6,h:4,kind:'shop',name:'貝殼花店',roof:'#4cbb4a',awn:'#ff6fa8',art:'shop_flower',icon:'flower',items:['花束','盆栽']});
     addB({x:b.x+1,y:b.y+7,w:6,h:4,kind:'shop',name:'海灘玩具',roof:'#9b5de5',awn:'#ffd23f',art:'shop_toy',icon:'toy',items:['水桶鏟子','游泳圈']});
     addB({x:b.x+8,y:b.y+7,w:6,h:4,kind:'shop',name:'燈塔書屋',roof:'#3b82e0',awn:'#2bb3a8',art:'shop_book',icon:'book',items:['海盜故事書','地圖']});}
   {const b=blk(2,1);addB({x:b.x+9,y:b.y+1,w:5,h:4,kind:'shop',name:'海產拉麵',roof:'#2b2540',awn:'#e8443a',art:'shop_ramen',icon:'ramen',items:['拉麵','魚丸']});
