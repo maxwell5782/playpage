@@ -478,7 +478,7 @@ const COND={
  en60:{n:'能量有 60',i:'c_en60',h:'夠放必殺技'},
  enfull:{n:'能量滿了',i:'c_enfull',h:'100'},
  pack:{n:'場上有補給包',i:'c_pack',h:'撿到補 60 血'},
- eshield:{n:'敵人開著護盾',i:'c_eshield',h:'打他很難痛'},
+ eshield:{n:'敵人開著護盾',i:'c_eshield',h:'現在打他不會痛'},
  late:{n:'最後 20 秒',i:'c_late',h:'時間快到了'},
  detour:{n:'敵人要繞路',i:'c_detour',h:'走過去比直線遠很多'},
  onbridge:{n:'我在橋上',i:'bridge',h:'只有橋的地圖才會'},
@@ -496,7 +496,7 @@ const COND={
  inatk:{n:'現在是進攻模式',i:'a_chase',h:'一開始就是進攻模式'},
  indef:{n:'現在是防守模式',i:'a_shield',h:'要先切到防守模式'}};
 const ACT={
- circle:{n:'繞著敵人轉',i:'a_circle',h:'邊走邊打'},
+ circle:{n:'繞著敵人轉',i:'a_circle',h:'邊走邊打，但繞太久會被預判'},
  chase:{n:'衝向敵人',i:'a_chase',h:'邊走邊打'},
  back:{n:'後退拉開',i:'a_back',h:'邊退邊打'},
  fire:{n:'停下來瞄準',i:'a_fire',h:'站著打最準（太遠會先走近）'},
@@ -506,7 +506,7 @@ const ACT={
  pack:{n:'去撿補給包',i:'a_pack',h:'沒有就跳過'},
  dashin:{n:'衝刺貼近',i:'a_dashin',h:'用 30 能量'},
  dashout:{n:'衝刺逃開',i:'a_dashout',h:'用 30 能量'},
- shield:{n:'開護盾',i:'a_shield',h:'用 40 能量，擋 2 秒，用完要等 3 秒才能再開'},
+ shield:{n:'開護盾',i:'a_shield',h:'用 40 能量，完全擋住 1 秒，要抓準時機！用完要等 4 秒才能再開'},
  super:{n:'必殺技',i:'a_super',h:'用 60 能量，每種武器不一樣'},
  center:{n:'搶佔補血圈',i:'a_center',h:'站在綠色光圈裡會慢慢補血'},
  head:{n:'守在橋頭',i:'head',h:'沒有橋就跳過'},
@@ -609,10 +609,10 @@ const LV=[
  {n:'衝衝小子',map:0,d:'一直衝過來，離很遠還會衝刺貼近，貼近了就繞著你轉',b:'light',w:'laser',p:[[['far'],'dashin'],[['near'],'circle'],[['always'],'chase']]},
  {n:'黃蜂拳手',map:2,d:'輕型鐵拳，能量夠就衝刺貼臉，還會閃子彈',b:'light',w:'fist',p:[[['see','en40'],'dashin'],[['bullet'],'dodge'],[['always'],'chase']]},
  {n:'金冠火箭',map:2,d:'看到你就去搶補血圈，平常到處找你',b:'mid',w:'rocket',p:[[['see'],'center'],[['en40'],'pack'],[['always'],'roam']]},
- {n:'光環衝鋒手',map:4,d:'被打就開護盾，能量夠就衝刺貼過來，貼近了就繞著你轉',b:'mid',w:'shot',p:[[['hit'],'shield'],[['en40'],'dashin'],[['near'],'circle'],[['always'],'chase']]},
+ {n:'光環衝鋒手',map:4,d:'被打就開護盾，能量夠就衝刺貼過來，貼近了就往旁邊閃',b:'mid',w:'shot',p:[[['hit'],'shield'],[['en40'],'dashin'],[['near'],'dodge'],[['always'],'chase']]},
  {n:'水晶砲台',map:3,d:'一看到你就衝刺逃開再打，平常守在補血圈',b:'heavy',w:'laser',p:[[['see'],'dashout'],[['see'],'fire'],[['pack'],'back'],[['always'],'center']]},
  {n:'銀盾守橋兵',map:1,d:'血少了被打就開護盾，你離很遠時他躲起來，靠近就衝過來',b:'mid',w:'laser',p:[[['hit','hp60'],'shield'],[['far'],'cover'],[['always'],'chase']]},
- {n:'獠牙雷射',map:1,d:'雷射隔著河打你，快沒血就去補血圈',b:'heavy',w:'laser',p:[[['hp30'],'center'],[['see'],'fire'],[['always'],'chase']]},
+ {n:'獠牙雷射',map:1,d:'雷射隔著河打你，被打會開護盾，快沒血就去補血圈',b:'heavy',w:'laser',p:[[['hp30'],'center'],[['hit','en40'],'shield'],[['see'],'fire'],[['always'],'chase']]},
  {n:'沙漠堡壘',map:0,d:'火箭兵佔住補血圈，邊補血邊轟',b:'heavy',w:'rocket',p:[[['see'],'fire'],[['always'],'center']]},
  {n:'冰晶獵手',map:4,d:'會閃子彈、會衝刺，快沒血會去撿補給包',b:'mid',w:'shot',p:[[['hp30'],'pack'],[['bullet'],'dodge'],[['far','en40'],'dashin'],[['always'],'chase']]},
  {n:'夜行火箭',map:4,d:'在大廳遠遠用火箭轟你，看不到就躲起來',b:'heavy',w:'rocket',p:[[['see'],'fire'],[['always'],'cover']]},
@@ -621,7 +621,7 @@ const LV=[
  {n:'雪翼狙擊手',map:4,d:'站著不動遠遠打，被打就回你一招必殺技',b:'mid',w:'laser',p:[[['hit'],'super'],[['see'],'fire']]},
  {n:'雷達閃避王',map:0,d:'一被打就往旁邊閃，能量夠就放必殺技',b:'mid',w:'shot',p:[[['hit'],'dodge'],[['en60'],'super'],[['always'],'roam']]},
  {n:'粉貓鐵拳',map:1,d:'重型鐵拳，被打就開護盾，離很遠會到處找你，靠近就衝過來',b:'heavy',w:'fist',p:[[['hit'],'shield'],[['far'],'roam'],[['always'],'chase']]},
- {n:'紫能火箭',map:0,d:'會切換模式！血少了就切到防守模式回補血圈，補回 90% 才切回進攻模式出來轟你',b:'heavy',w:'rocket',p:[[['hpx'],'todef',{v:[60]}],[['indef','hpx'],'toatk',{n:2,v:[null,90]}],[['indef'],'center'],[['bullet'],'dodge'],[['see'],'fire'],[['always'],'roam']]},
+ {n:'紫能火箭',map:0,need:4,d:'會切換模式！血少了就切到防守模式回補血圈，補回 90% 才切回進攻模式出來轟你',b:'heavy',w:'rocket',p:[[['hpx'],'todef',{v:[60]}],[['indef','hpx'],'toatk',{n:2,v:[null,90]}],[['indef'],'center'],[['bullet'],'dodge'],[['see'],'fire'],[['always'],'roam']]},
  {n:'警示重砲',map:4,d:'重型火箭加必殺技，大廳裡打很遠',b:'heavy',w:'rocket',p:[[['en60'],'super'],[['see'],'fire'],[['always'],'roam']]},
  {n:'橋頭砲台',map:1,d:'守在補血圈用火箭等你過橋，血少了被打就開護盾',b:'mid',w:'rocket',p:[[['hit','hp60'],'shield'],[['see'],'fire'],[['always'],'center']]},
  {n:'冠軍・夜皇冠',map:2,d:'最後一關！離很遠會閃子彈、放必殺技，在雙橋等你',b:'mid',w:'laser',skin:20,tur:20,pet:8,p:[[['bullet','far'],'dodge'],[['en60'],'super'],[['always'],'roam']]}
@@ -674,7 +674,8 @@ const CF={always:()=>true,bullet:(G,b)=>!!incoming(G,b),hit:(G,b)=>b.hitT<.6,nea
  edash:(G,b,e)=>!e.ghost&&e.dash>0,een60:(G,b,e)=>!e.ghost&&e.en>=60,ecen:(G,b,e)=>!e.ghost&&onCen(e),eback:(G,b,e)=>!e.ghost&&(e.act==='back'||e.act==='dashout'),
  inatk:(G,b)=>!b.mode,indef:(G,b)=>b.mode===1};
 /* 平衡數字：護盾用完要等 shcd 秒才能再開、補給包補多少血 */
-const BAL={shcd:3,pack:60};
+/* 護盾：完全擋住，但只有 SH_T 秒（一直開沒用，要抓時機）。繞圈：太規律，對手的子彈會瞄你等一下會到的地方（CIRC_LEAD 倍） */
+const BAL={shcd:4,pack:60},SH_T=1,CIRC_LEAD=.5;
 /* 最順手距離：一般子彈打中時，看開火的人和目標的距離，比 n 近傷害 ×nf、比 f 遠傷害 ×ff（必殺技不算） */
 function fallK(u,sh,t){const W=WEP[u.k];if(!W||!sh)return 1;const d=Math.sqrt((sh.x-t.x)*(sh.x-t.x)+(sh.y-t.y)*(sh.y-t.y));return W.n&&d<W.n?W.nf:W.f&&d>W.f?W.ff:1}
 const AOK={pack:G=>!!G.pack,dashin:(G,b)=>b.en>=30,dashout:(G,b)=>b.en>=30,shield:(G,b)=>b.en>=40&&b.sh<=0&&!(b.shc>0),super:(G,b)=>b.en>=60&&b.see,head:()=>MP.hd.length>0};
@@ -689,7 +690,7 @@ function think(G,b,e){
     if(ok&&(!AOK[r.a]||AOK[r.a](G,b,e))){b.ri=i;b.act=r.a;const k=ruleKey(r);b.ru[k]=(b.ru[k]||0)+1;if(r.a2){b.q=r.a2;b.qd=r.d||0}else if(r.d)b.hold=HOLD_CY(r.d);start(G,b,e,r.a);return}}}
 function start(G,b,e,a){const d=dist(b,e)||1,tx=(e.x-b.x)/d,ty=(e.y-b.y)/d;
   if(a==='dashin'||a==='dashout'){b.en-=30;b.dash=.35;const s=a==='dashin'?1:-1;b.dx=tx*s;b.dy=ty*s;G.fx.push({k:'dash',x:b.x,y:b.y,s:b.side})}
-  if(a==='shield'){b.en-=40;b.sh=2;b.shc=2+BAL.shcd;G.fx.push({k:'shield',x:b.x,y:b.y,s:b.side})}
+  if(a==='shield'){b.en-=40;b.sh=SH_T;b.shc=SH_T+BAL.shcd;G.fx.push({k:'shield',x:b.x,y:b.y,s:b.side})}
   if(a==='super'){b.en-=60;b.ax=tx;b.ay=ty;G.fx.push({k:'super',x:b.x,y:b.y,s:b.side,w:b.spec.wep});superFire(G,b,e,tx,ty)}
   if(a==='center'||a==='head'){let bd=1e9;for(const p of a==='center'?MP.cen:MP.hd){if(a==='head'&&p.s!==b.side)continue;const d2=(p.x-b.x)*(p.x-b.x)+(p.y-b.y)*(p.y-b.y);if(d2<bd){bd=d2;b.gx=p.x;b.gy=p.y}}}
   if(a==='roam'){if(b.see||G.rng()<.3){for(let i=0;i<8;i++){const x=60+G.rng()*(AW-120),y=60+G.rng()*(AH-120);if(!blocked(x,y,RR+6)){b.wx=x;b.wy=y;break}}}}}
@@ -722,7 +723,7 @@ function navDir(b,tx,ty){const vx=tx-b.x,vy=ty-b.y,l=Math.sqrt(vx*vx+vy*vy);if(l
   if(D[me]<0)return[vx/l,vy/l];const mi=me%GW,mj=(me-mi)/GW;let bn=-1,bd=1e9;
   for(let dj=-1;dj<=1;dj++)for(let di=-1;di<=1;di++){const ni=mi+di,nj=mj+dj;if(ni<0||nj<0||ni>=GW||nj>=GH)continue;const n=ni+nj*GW;if(D[n]<0)continue;const v=D[n]+(di&&dj?.4:0);if(v<bd){bd=v;bn=n}}
   if(bn<0)return[vx/l,vy/l];const wx=(bn%GW)*GC+GC/2,wy=Math.floor(bn/GW)*GC+GC/2,ux=wx-b.x,uy=wy-b.y,ul=Math.sqrt(ux*ux+uy*uy)||1;return[ux/ul,uy/ul]}
-function shoot(G,b,e,moving){const W=WEP[b.spec.wep],d0=dist(b,e)||1;let px=e.x,py=e.y;if(W.lead){const T=d0/W.sp;px+=e.mvx*T;py+=e.mvy*T}/* 機槍會預判：瞄敵人等一下會走到的地方 */
+function shoot(G,b,e,moving){const W=WEP[b.spec.wep],d0=dist(b,e)||1;let px=e.x,py=e.y;{const lf=W.lead?1:e.act==='circle'?CIRC_LEAD:0;if(lf){const T=d0/W.sp;px+=e.mvx*T*lf;py+=e.mvy*T*lf}}/* 機槍會預判：瞄敵人等一下會走到的地方 */
   const d=Math.hypot(px-b.x,py-b.y)||1;let tx=(px-b.x)/d,ty=(py-b.y)/d;b.ax=tx;b.ay=ty;
   if(W.mel){if(d<=W.rg+BODY[e.spec.body].r){b.cd=W.cd;b.shots++;hurt(G,e,W.dmg,b);G.fx.push({k:'punch',x:e.x-tx*BODY[e.spec.body].r,y:e.y-ty*BODY[e.spec.body].r,s:b.side})}return}
   if(d>W.rg+RR)return;b.cd=W.cd;b.shots++;const spr=moving?(W.mv!==undefined?W.mv:.13):.03,n=b.spec.wep==='shot'?[-.17,0,.17]:[0];
@@ -744,7 +745,7 @@ function segHitLen(ox,oy,dx,dy,r){const p=3,x0=r.x-p,x1=r.x+r.w+p,y0=r.y-p,y1=r.
   if(Math.abs(dx)<1e-9){if(ox<x0||ox>x1)return 1e9}else{let a=(x0-ox)/dx,c=(x1-ox)/dx;if(a>c)[a,c]=[c,a];tn=Math.max(tn,a);tf=Math.min(tf,c)}
   if(Math.abs(dy)<1e-9){if(oy<y0||oy>y1)return 1e9}else{let a=(y0-oy)/dy,c=(y1-oy)/dy;if(a>c)[a,c]=[c,a];tn=Math.max(tn,a);tf=Math.min(tf,c)}
   return tn<=tf&&tn>0?tn:1e9}
-function hurt(G,e,dmg,from){const v=e.sh>0?dmg*.25:dmg,S2=e.st;if(e.sh>0)from.st.blk+=dmg-v;if(WEP[from.spec.wep].mel)S2.hMel+=v;else S2.hRng+=v;if(!(e.mvx||e.mvy))S2.hStill+=v;if(inR(MP.br,e.x,e.y,0))S2.hBr+=v;e.hp-=v;e.hitT=0;from.dealt+=v;from.hits++;G.fx.push({k:'hit',x:e.x,y:e.y,s:e.side,v:Math.round(v*10)/10,sh:e.sh>0})}
+function hurt(G,e,dmg,from){const v=e.sh>0?0:dmg,S2=e.st;if(e.sh>0)from.st.blk+=dmg-v;if(WEP[from.spec.wep].mel)S2.hMel+=v;else S2.hRng+=v;if(!(e.mvx||e.mvy))S2.hStill+=v;if(inR(MP.br,e.x,e.y,0))S2.hBr+=v;e.hp-=v;e.hitT=0;from.dealt+=v;from.hits++;G.fx.push({k:'hit',x:e.x,y:e.y,s:e.side,v:Math.round(v*10)/10,sh:e.sh>0})}
 /* 最後 30 秒場地開始縮小：四邊的牆往中間推，兩台機器人一定會碰面，不會整場對峙沒開火 */
 const ZONE_T=30,ZONE_D=25,ZONE_MX=250,ZONE_MY=140;let ZN={x0:0,y0:0,x1:AW,y1:AH};
 function zoneF(t){return Math.max(0,Math.min(1,(t-(DUR-ZONE_T))/ZONE_D))}
@@ -808,7 +809,7 @@ function diagnose(G,me,prog){const b=G.bots[me],e=G.bots[1-me],T=b.st,E=e.st,t=M
   if(T.pkMiss>2.5)add(`你快沒血的時候，場上明明有補給包卻沒去撿。`,{c:['hp30','pack'],a:'pack'},'top','你快沒血的時候，場上明明有補給包卻沒去撿。','快沒血的時候，場上有什麼可以幫你？');
   if(E.heal>80&&E.cen>6)add(`對手站在綠色補血圈補了 ${sec(E.heal)} 血。受傷的時候你也去搶補血圈。`,{c:['hp60'],a:'center'},'top',`對手站在綠色補血圈補了 ${sec(E.heal)} 血。`,'那個圈圈只有他能用嗎？');
   if(T.enF>15&&!has('super')&&!has('shield'))add(`你的能量滿了 ${sec(T.enF)} 秒都沒用。能量夠就放必殺技！`,{c:['en60','see'],a:'super'},'top',`你的能量滿了 ${sec(T.enF)} 秒都沒用。`,'能量是拿來用的！');
-  if(T.hRng+T.hMel>b.max*.5&&!has('shield')&&!out.length)add(`被打的時候可以開護盾，擋掉大部分傷害。`,{c:['hit','en40'],a:'shield'},'top',`你被打掉 ${sec(T.hRng+T.hMel)} 血。`,'被打的時候，有沒有辦法擋一下？');
+  if(T.hRng+T.hMel>b.max*.5&&!has('shield')&&!out.length)add(`被打的時候可以開護盾，完全擋住 1 秒。`,{c:['hit','en40'],a:'shield'},'top',`你被打掉 ${sec(T.hRng+T.hMel)} 血。`,'被打的時候，有沒有辦法擋一下？');
   if(!out.length){let best=null,bc=0;for(const r of e.spec.prog){const k=ruleKey(r),n=e.ru[k]||0;if(n>bc&&!P.some(q=>sameRule(q,r))&&r.c[0]!=='always'&&(!r.n||canNeg())&&r.c.every(keyOpen)&&keyOpen(r.a)&&(!(r.a2||r.d)||canCombo())){bc=n;best=r}}
     if(best)out.push({why:`對手最常用的規則是 ${ruleTxt(best)}，你也可以學起來。`,r:cpRule(best),pos:'top',rs:'對手有一條規則用得特別多，你卻沒辦法對付。',tip:'看看對手的程式，哪一條讓你最頭痛？'})}
   const CT={laser:'shot',shot:'rocket',rocket:'shot',fist:'laser',mg:'shot'};
@@ -1042,7 +1043,7 @@ const stzHTML=m=>`<span class="stz">${[0,1,2].map(k=>`<i class="${m>>k&1?'on':''
 let PTAB='lv';
 function openPractice(sel,tab){const n=LV.length;sel=sel===undefined?Math.min(S.lv|0,n-1):sel;if(tab)PTAB=tab;const L0=LV[sel],won=sel<(S.lv|0),isL=PTAB==='lv';
   const tabs=`<div class="ptabs"><button class="${isL?'on':''}" data-tab="lv">${ic('trophy',20)}單人關卡 ${Math.min(S.lv|0,n)}/${n}</button><button class="${isL?'':'on'}" data-tab="fp">${ic('play',20)}自由練習</button></div>`;
-  modal(tabs+(isL?`<div class="lvd"><canvas data-lv="${sel}" width="84" height="84"></canvas><div style="flex:1"><div class="t">第 ${sel+1} 關　${L0.n}　<span style="font-size:13px;color:var(--mu);font-weight:400">難度 ${L0.st}/5</span></div>${ic('map',16)} ${MAPS[L0.map].n}・${BODY[L0.b].n}${WEP[L0.w].n}<br>${L0.d}<div class="sgoal">${[0,1,2].map(k=>`<span class="${lvStars(sel)>>k&1?'on':''}"><i>★</i>${starT(sel,k)}</span>`).join('')}</div><div class="rw">${won?ic('trophy',16)+'打贏過了':sel+1<SKINS.length?`獎品：解鎖外觀「${SKINS[sel+1]}」`:'獎品：冠軍獎盃'}</div></div><div class="lvgo">${TUT[sel]?`<button class="big s" data-tut="${sel}">${ic('idea')}看教學</button>`:''}<button class="big y" data-go="${sel}">${ic('play')}開打</button></div></div>
+  modal(tabs+(isL?`<div class="lvd"><canvas data-lv="${sel}" width="84" height="84"></canvas><div style="flex:1"><div class="t">第 ${sel+1} 關　${L0.n}　<span style="font-size:13px;color:var(--mu);font-weight:400">難度 ${L0.st}/5</span></div>${ic('map',16)} ${MAPS[L0.map].n}・${BODY[L0.b].n}${WEP[L0.w].n}<br>${L0.d}${L0.need?'<br><b style="color:var(--y)">規定：程式裡要用到「看穿對手」或「模式」的積木，贏了才算過關。</b>':''}<div class="sgoal">${[0,1,2].map(k=>`<span class="${lvStars(sel)>>k&1?'on':''}"><i>★</i>${starT(sel,k)}</span>`).join('')}</div><div class="rw">${won?ic('trophy',16)+'打贏過了':sel+1<SKINS.length?`獎品：解鎖外觀「${SKINS[sel+1]}」`:'獎品：冠軍獎盃'}</div></div><div class="lvgo">${TUT[sel]?`<button class="big s" data-tut="${sel}">${ic('idea')}看教學</button>`:''}<button class="big y" data-go="${sel}">${ic('play')}開打</button></div></div>
   <div class="lvs">${LV.map((l,i)=>{const op=lvOpen(i);return `<button class="lvb${i===sel?' cur':''}${i<(S.lv|0)?' ok':''}" data-lv="${i}" ${op?'':'disabled'} title="${op?l.n:''}"><span class="no">${i+1}</span>${op?`<canvas data-lv="${i}" width="64" height="64"></canvas>${stzHTML(lvStars(i))}`:`<span class="lk">${ic('lock',26)}</span>`}</button>`}).join('')}</div>
   <p class="lvtip">一關一關打，打贏就能用那台戰車的外觀。每一關的對手都不一樣，要看他的程式改你的程式！</p>`
   :`<p style="margin-top:0">不用解鎖，隨時可以挑地圖和對手練習。打贏練習對手也能拿到外觀。</p>${mapsHTML(S.map|0,true)}
@@ -1063,7 +1064,7 @@ const TUT=[
  {r:{c:['near'],a:'chase'},why:'衝衝小子貼近了就繞著你轉。加一條「敵人很近 → 衝向敵人」，貼著他打，放在最上面。',
   steps:[{t:null,x:'衝衝小子會衝過來，貼近了就<b>繞著你轉</b>，你的子彈一直打不到。<br>這關要學：<b>敵人很近的時候，就衝向他！</b>'}]},
  {r:{c:['near'],a:'shield'},why:'黃蜂拳手貼臉的拳頭很痛。加一條「敵人很近 → 開護盾」，放在最上面。',
-  steps:[{t:null,x:'黃蜂拳手會衝刺貼臉，<b>一拳很痛</b>。<br>這關要學：<b>敵人很近的時候，先開護盾</b>，擋掉大部分傷害！'}]}];
+  steps:[{t:null,x:'黃蜂拳手會衝刺貼臉，<b>一拳很痛</b>。<br>這關要學：<b>敵人很近的時候，先開護盾</b>，把拳頭完全擋住！'}]}];
 /* 第 5 關：第二階的教學關，學「不是」。光環衝鋒手是散彈砲，要靠近才痛：只要他「不是很遠」就後退（一條抵兩條：很近＋不近不遠） */
 TUT[4]={r:{c:['far'],a:'back',n:1},why:'光環衝鋒手的散彈砲要靠近才痛。加一條「不是 敵人很遠 → 後退拉開」，放在最上面。',
   steps:[{t:null,x:'<b>新本領：「不是」！</b><br>點條件的時候，上面多了一個「<b>不是</b>」的按鈕，按了條件就會<b>翻成相反</b>。'},
@@ -1078,14 +1079,20 @@ TUT[8]={r:{c:['dx'],a:'circle',v:[400]},why:'沙漠堡壘的火箭飛得慢，�
 TUT[12]={r:{c:['see'],a:'dodge',a2:'super'},why:'火焰快腿很會閃，必殺技直接放會被閃掉。加一條「看得到敵人 → 往旁邊閃 然後 必殺技」，放在最上面。',
   steps:[{t:null,x:'<b>新本領：連招和持續！</b><br>動作後面多了兩個格子：「<b>然後</b>」可以接第二個動作，「<b>持續</b>」可以讓動作做久一點、不要一直換。'},
    {t:null,x:'火焰快腿<b>很會閃子彈</b>，必殺技直接放常常被他閃掉。<br>這關要學：<b>先往旁邊閃，然後馬上放必殺技</b>，一條規則做兩件事！'}]};
-/* 第 17 關：第五階的教學關，介紹「看穿對手」和「模式」。紫能火箭自己就用模式（對戰時右邊會顯示他現在的模式），讓玩家看懂模式怎麼運作。
-   這一階沒有指定要加的規則：模擬找不到「只有新積木才打得贏」的對手（單一條護盾／閃避／繞圈規則就很強），所以只介紹不強制 */
-TUT[16]={why:'紫能火箭血少了會切到防守模式回去補血。看懂他的模式，趁他在補血圈的時候打他！',
+/* 第 17 關：第五階的教學關，學「模式」。一次加 3 條：子彈飛過來就切到防守模式，防守的時候一直往旁邊閃，直到不再被打到才切回進攻。
+   模擬（各 40 場）：這 3 條贏 85%，只用「子彈飛過來 → 往旁邊閃」60%。但單一條舊積木也打得贏很多關，所以這關另外規定（LV[16].need）：程式裡要用到看穿對手或模式積木，贏了才算過關 */
+TUT[16]={rs:[{c:['bullet'],a:'todef'},{c:['indef','hit'],a:'toatk',n:2},{c:['indef'],a:'dodge'}],why:'子彈飛過來就切到防守模式，一直往旁邊閃，直到不再被打到才切回進攻模式。',
   steps:[{t:null,x:'<b>新本領：看穿對手和模式！</b><br>條件多了「<b>看穿對手</b>」：敵人在衝刺、能量有 60、在補血圈、在後退。'},
    {t:null,x:'還有「<b>模式</b>」：動作可以「<b>切到防守模式</b>」，條件可以用「<b>現在是防守模式</b>」。<br>切模式不花時間，切完馬上從第 1 條重新看。規則最多也變成 <b>10 條</b>！'},
-   {t:null,x:'紫能火箭<b>自己就會切模式</b>：血少於 60% 切到防守模式回去補血，補回 90% 才出來。對戰時右邊會顯示他<b>現在是什麼模式</b>。<br>想想看：<b>他在補血圈的時候</b>，你要做什麼？'}]};
+   {t:null,x:'<b>這關有規定：</b>程式裡一定要用到「<b>看穿對手</b>」或「<b>模式</b>」的積木，<b>贏了才算過關</b>！'},
+   {t:null,x:'紫能火箭的火箭很痛。只在「子彈飛過來」的一下下閃開，常常閃不乾淨。<br>用<b>模式</b>就能記住「我正在躲」：'+
+     '<br>1. 子彈飛過來 → <b>切到防守模式</b><br>2. 現在是防守模式 且 <b>不是</b> 剛被打中 → <b>切到進攻模式</b><br>3. 現在是防守模式 → <b>往旁邊閃</b>'}]};
+const tutRsOk=rs=>rs.every((r,i)=>S.spec.prog[i]&&ruleKey(S.spec.prog[i])===ruleKey(r));
 const tutHas=r=>S.spec.prog.findIndex(q=>q.c[0]===r.c[0]&&!q.c[1]&&q.a===r.a&&(q.n|0)===(r.n|0)&&(!r.v||q.v&&q.v[0]>=r.v[0])&&(q.a2||'')===(r.a2||'')&&(q.d|0)===(r.d|0));
-function tutSteps(k){const T=TUT[k],st=T.steps.map(x=>({...x}));if(T.r){const r=T.r,cn=condTxt(r,0),an=ACT[r.a].n;let base=0;
+function tutSteps(k){const T=TUT[k],st=T.steps.map(x=>({...x}));if(T.rs){const rs=T.rs;
+  st.push({t:'#rules',x:'把這 <b>3 條</b>照順序放在<b>最上面</b>。可以自己用「新增規則」加，也可以按「<b>幫我加這 3 條</b>」。',ok:()=>tutRsOk(rs),help:'幫我加這 3 條',
+   doHelp:()=>{const P=S.spec.prog.filter(q=>!rs.some(r=>ruleKey(r)===ruleKey(q)));P.unshift(...rs.map(cpRule));P.length=Math.min(P.length,maxRules());S.spec.prog=P}})}
+  if(T.r){const r=T.r,cn=condTxt(r,0),an=ACT[r.a].n;let base=0;
   st.push({t:'#addRule',x:'按「<b>新增規則</b>」加一條。',pre:()=>{base=S.spec.prog.length},ok:()=>S.spec.prog.length>base||tutHas(r)>=0},
    {t:()=>{const p=$('pop');if(!p.hidden)return p.querySelector(`button[data-v="${r.c[0]}"]`);const i=S.spec.prog.length-1;return document.querySelector(`#rules .rule:nth-child(${i+1}) [data-k="c0"]`)},x:`點「如果」後面的格子，選「<b>${r.v?condLabel(r.c[0]):cn}</b>」。`,ok:()=>tutHas(r)>=0||S.spec.prog.some(q=>q.c[0]===r.c[0])},
    ...(r.v?[{t:()=>{const p=$('pop');if(!p.hidden&&p.querySelector('.numbar'))return p.querySelector('.numbar input');const i=S.spec.prog.findIndex(q=>q.c[0]===r.c[0]);return document.querySelector(`#rules .rule:nth-child(${(i>=0?i:S.spec.prog.length-1)+1}) [data-k="c0"]`)},x:`拖拉滑桿（或按 ＋），把數字調到 <b>${r.v[0]}</b>${r.c[0]==='dx'?'：粉紅色的線會跟白色虛線（武器射程）疊在一起':''}。調好按「好了」。`,ok:()=>tutHas(r)>=0||S.spec.prog.some(q=>q.c[0]===r.c[0]&&q.v&&q.v[0]>=r.v[0])}]:[]),
@@ -1113,6 +1120,8 @@ function tutPlace(){if(!TU)return;const c=$('coach'),h=$('coachHi');if(!c)return
   else{h.style.display='none';c.style.left=Math.max(8,(innerWidth-c.offsetWidth)/2)+'px';c.style.top=Math.max(8,innerHeight*.3)+'px'}}
 function tutTick(){if(!TU)return;if($('garage').hidden){tutEnd();return}const s0=TU.st[TU.i];if(s0.ok&&s0.ok()){TU.i++;tutShow();return}tutPlace()}
 setInterval(tutTick,250);addEventListener('resize',tutPlace);
+/* 有 need 的關卡：程式裡要用到第 need 階以上的積木（KEY_TIER），贏了才算過關 */
+const usesTier=(P,t)=>P.some(r=>r.c.some(c=>(KEY_TIER[c]|0)>=t)||(KEY_TIER[r.a]|0)>=t||!!r.a2&&(KEY_TIER[r.a2]|0)>=t);
 function startLevel(i,noTut){if(!noTut&&TUT[i]&&!(S.tut&&S.tut[i])&&(S.lv|0)<=i){tutStart(i);return}startMatch({a:S.spec,b:LV[i].sp,seed:(Math.random()*2**31)|0,me:0,mode:'level',lv:i,map:LV[i].map})}
 
 /* ================= 戰鬥畫面 ================= */
@@ -1333,8 +1342,9 @@ function finish(){engineOff();jingle(M.G.over.w===M.me?1:M.G.over.w===-1?0:-1);c
   if(M.mode==='online'){if(NET.host)sigPub({ty:'res',h:gHash(G),w});M.myHash=gHash(G);if(M.hostRes)checkRes()}
   if(M.ord[me].some((k,j)=>k!==j)){S.spec.prog=M.ord[me].map(k=>cpRule(M.P0[me][k]));M.saved=1}
   if(M.mode==='practice'&&w===me&&!S.beat[FOES[M.foe].id]){S.beat[FOES[M.foe].id]=1;M.newTrophy=1;M.unl=21+M.foe}
-  if(M.mode==='level'&&w===me&&M.lv>=(S.lv|0)){const t0=myTier();S.lv=M.lv+1;if(myTier()>t0)M.tierUp=myTier();M.unl=M.lv+1<SKINS.length?M.lv+1:-1}
-  if(M.mode==='level'&&w===me){if(!S.stars||typeof S.stars!=='object')S.stars={};const n=LV[M.lv].n,old=S.stars[n]|0,got=1|(mine.hp>=mine.max*.5?2:0)|(M.P0[me].length<=starMaxR(M.lv)?4:0);S.stars[n]=old|got;M.stars={old,got}}
+  const lvOk=M.mode==='level'&&w===me&&(!LV[M.lv].need||usesTier(M.P0[me],LV[M.lv].need));if(M.mode==='level'&&w===me&&!lvOk)M.needFail=1;
+  if(lvOk&&M.lv>=(S.lv|0)){const t0=myTier();S.lv=M.lv+1;if(myTier()>t0)M.tierUp=myTier();M.unl=M.lv+1<SKINS.length?M.lv+1:-1}
+  if(lvOk){if(!S.stars||typeof S.stars!=='object')S.stars={};const n=LV[M.lv].n,old=S.stars[n]|0,got=1|(mine.hp>=mine.max*.5?2:0)|(M.P0[me].length<=starMaxR(M.lv)?4:0);S.stars[n]=old|got;M.stars={old,got}}
   if(M.mode==='friend'&&w===me&&S.fr[M.fr]&&!S.fr[M.fr].beat){S.fr[M.fr].beat=1;M.newTrophy=1}
   if(M.mode==='online'){if(w===me){S.onW++;if(S.onW<=20)M.unl=29+S.onW}else if(w===1-me)S.onL++;
     /* 幻影：記下對手最後的程式（含對戰中換的順序），最近 10 場 */const o=1-me,os=M[o?'b':'a'];S.gh.unshift({spec:cleanSpec({...os,prog:M.ord[o].map(k=>cpRule(M.P0[o][k]))}),w:w===me?1:w===-1?.5:0,map:M.map|0,t:Date.now(),beat:0});if(S.gh.length>10)S.gh.length=10}
@@ -1347,8 +1357,8 @@ function finish(){engineOff();jingle(M.G.over.w===M.me?1:M.G.over.w===-1?0:-1);c
   /* 教學關（第 2、3 關）：輸一次就直接給這關要學的規則 */if(M.mode==='level'&&TUT[M.lv]&&TUT[M.lv].r&&w!==me){const T=TUT[M.lv];M.hints=[{why:T.why,r:{c:T.r.c.slice(),a:T.r.a},pos:'top'}];M.lstreak=Math.max(6,M.lstreak|0)}
   setTimeout(()=>{if(M)showRes()},700)}
 function showRes(){const r=M.res,me=M.me,w=r.w;$('res').hidden=false;$('quit').hidden=false;$('resT').textContent=w===-1?'平手！':w===me?'你贏了！':'輸了…';$('resT').style.color=w===me?'var(--y)':w===-1?'var(--tx)':'var(--r)';
-  $('resP').innerHTML=`${r.ko?(w===me?'把對手打倒了':w===-1?'同時倒下':'被打倒了'):'時間到，比剩下的血'}<br>你造成 <b>${r.dealt}</b> 傷害，打中 ${r.hits} 次　對手造成 <b>${r.tdealt}</b>`+(M.saved?'<br><span style="font-size:13px">你在對戰中換的順序已經存回車庫了。</span>':'')+(M.newTrophy?`<br>${ic('trophy',20)} 拿到 ${esc(M.mode==='friend'||M.mode==='ghost'||M.mode==='wall'?M.b.name:FOES[M.foe].sp.name)} 的獎盃！`:'')+(M.stars?`<div class="rstar">${[0,1,2].map(k=>`<div class="${M.stars.got>>k&1?'on':''}${M.stars.got>>k&1&&!(M.stars.old>>k&1)?' nw':''}"><b>★</b>${starT(M.lv,k)}</div>`).join('')}</div>`:'')+(M.tierUp?`<div class="unl tup">${ic('idea',40)}<div><b>新本領解鎖！</b>${TIER_NEW[M.tierUp]?`「<b>${TIER_NEW[M.tierUp]}</b>」，`:''}${TIER_SLOTS[M.tierUp]>TIER_SLOTS[M.tierUp-1]?`規則最多 <b>${TIER_SLOTS[M.tierUp]}</b> 條`:''}<br><span style="font-size:13px">下一關會教你怎麼用</span></div></div>`:'')+(M.unl?`<div class="unl"><canvas id="unlC" width="72" height="72"></canvas><div>${M.unl>0?`解鎖新外觀：<b>${SKINS[M.unl]}</b><br><span style="font-size:13px">到車庫按「換外觀」就能用</span>`:'<b>你打贏全部關卡，拿到冠軍！</b>'}</div></div>`:'')+hintHTML();
-  const nx=M.mode==='level'&&r.w===me&&M.lv+1<LV.length?`<button class="big g" data-b="next">${ic('play')}下一關</button>`:'';
+  $('resP').innerHTML=`${r.ko?(w===me?'把對手打倒了':w===-1?'同時倒下':'被打倒了'):'時間到，比剩下的血'}<br>你造成 <b>${r.dealt}</b> 傷害，打中 ${r.hits} 次　對手造成 <b>${r.tdealt}</b>`+(M.needFail?'<br><b style="color:var(--r)">可是這關規定程式裡要用到「看穿對手」或「模式」的積木，這次不算過關！</b>':'')+(M.saved?'<br><span style="font-size:13px">你在對戰中換的順序已經存回車庫了。</span>':'')+(M.newTrophy?`<br>${ic('trophy',20)} 拿到 ${esc(M.mode==='friend'||M.mode==='ghost'||M.mode==='wall'?M.b.name:FOES[M.foe].sp.name)} 的獎盃！`:'')+(M.stars?`<div class="rstar">${[0,1,2].map(k=>`<div class="${M.stars.got>>k&1?'on':''}${M.stars.got>>k&1&&!(M.stars.old>>k&1)?' nw':''}"><b>★</b>${starT(M.lv,k)}</div>`).join('')}</div>`:'')+(M.tierUp?`<div class="unl tup">${ic('idea',40)}<div><b>新本領解鎖！</b>${TIER_NEW[M.tierUp]?`「<b>${TIER_NEW[M.tierUp]}</b>」，`:''}${TIER_SLOTS[M.tierUp]>TIER_SLOTS[M.tierUp-1]?`規則最多 <b>${TIER_SLOTS[M.tierUp]}</b> 條`:''}<br><span style="font-size:13px">下一關會教你怎麼用</span></div></div>`:'')+(M.unl?`<div class="unl"><canvas id="unlC" width="72" height="72"></canvas><div>${M.unl>0?`解鎖新外觀：<b>${SKINS[M.unl]}</b><br><span style="font-size:13px">到車庫按「換外觀」就能用</span>`:'<b>你打贏全部關卡，拿到冠軍！</b>'}</div></div>`:'')+hintHTML();
+  const nx=M.mode==='level'&&r.w===me&&!M.needFail&&M.lv+1<LV.length?`<button class="big g" data-b="next">${ic('play')}下一關</button>`:'';
   const brag=M.mode==='friend'&&r.w===me?`<button class="big b" data-b="brag">${ic('share')}告訴朋友我贏了</button>`:'';
   const again=M.mode==='online'?`<button class="big g" data-b="ready">${ic('play')}再打一場</button>`:`<button class="big y" data-b="again">${ic('play')}再打一次</button>`;
   $('resB').innerHTML=`<button class="big s" data-b="edit">改程式</button><button class="big s" data-b="replay">${ic('replay')}看重播</button>`+(nx?`<button class="big s" data-b="again">再一次</button>`+nx:again)+brag;
@@ -1498,7 +1508,7 @@ async function sigOpen(code,onMsg){const topic='gearbot/v1/'+code;
   if(first)return{pub:m=>{const s2=JSON.stringify(Object.assign({_i:mid+'.'+(n++)},m));cls.forEach(c=>{try{c.publish(topic,s2,{qos:1})}catch(e){}})},close:()=>{cls.forEach(c=>{try{c.end(true)}catch(e){}})}};
   return null}
 /* 規則版本：兩邊程式不一樣會算出不同結果，版本不同就不讓開房（加了新的程式概念就 +1） */
-const PV=5,PV_MSG='對方的遊戲版本跟你不一樣，請兩邊都重新整理網頁再試一次';
+const PV=6,PV_MSG='對方的遊戲版本跟你不一樣，請兩邊都重新整理網頁再試一次';
 function sigPub(m){if(NET.sig)NET.sig.pub(Object.assign({f:NET.pid},m))}
 function onSig(m){if(!NET.on||!m||m.f===NET.pid||(m.to&&m.to!==NET.pid))return;
   if(NET.host){
