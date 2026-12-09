@@ -298,7 +298,7 @@ footer{padding:8px 10px 12px;gap:8px;flex-wrap:wrap}.codeb{order:-1;flex-basis:1
 .lvm{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}.lvm button{min-width:0}.lvm button{height:44px;border-radius:12px;background:#0f1830;border:2px solid #2a4580;font-weight:900;font-size:17px;display:grid;place-items:center;color:#fff}
 .lvm button.ok{background:linear-gradient(180deg,#5a4510,#3a2c08);border-color:#b8901a;color:var(--y)}.lvm button.cur{border-color:var(--y);box-shadow:0 0 12px #ffd23f99;animation:chp 1s infinite alternate}.lvm button:disabled{opacity:.45}
 .lvm button{line-height:1;align-content:center;gap:1px}.lvm .stz{font-size:10px}
-#garage.vh .gmain,#garage.vh footer,#garage.vh #toHome{display:none}#garage:not(.vh) #home,#garage:not(.vh) a.home{display:none}
+#garage.vh .gmain,#garage.vh footer,#garage.vh #toHome{display:none}#garage:not(.vh) #home{display:none}
 #toHome{font-weight:900;color:#fff;background:linear-gradient(180deg,#24396e,#182850);border:1px solid #3a5fa8}
 .hmain{flex:1;display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:14px;padding:14px 18px;min-height:0}
 .mcard{background:linear-gradient(180deg,#1a2a4d,#121d38);border:2px solid #3a5fa8;border-radius:22px;padding:14px;display:flex;flex-direction:column;gap:12px;box-shadow:inset 0 1px 0 #5a8aff33,0 0 14px #2a6fff22;min-height:0;overflow:auto}
@@ -332,7 +332,7 @@ footer #netbar{flex:none;max-width:40%}
 <body>
 
 <div id="garage" class="scr">
-  <header><a class="home" href="../">← 遊戲屋</a><button class="home" id="toHome">← 大廳</button><h1><canvas class="ic" data-i="gear"></canvas>齒輪擂台</h1><div class="rec" id="rec"></div><button class="sndb" id="sndG" aria-label="聲音"></button></header>
+  <header><button class="home" id="toHome">← 大廳</button><h1><canvas class="ic" data-i="gear"></canvas>齒輪擂台</h1><div class="rec" id="rec"></div><button class="sndb" id="sndG" aria-label="聲音"></button></header>
   <div id="home" class="hmain">
     <section class="mcard mc1"><h2><img src="ui/b_mid.png" alt="">我的戰車<small>最多 3 台，點一台就換它出戰</small></h2><div class="slots" id="slots"></div>
       <button class="big y" id="hEdit"><canvas class="ic" data-i="gear"></canvas>改裝・寫程式</button></section>
