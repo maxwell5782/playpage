@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>齒輪擂台</title>
+<script src="lang_en.js"></script>
+<script src="i18n.js"></script>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -25,6 +27,9 @@ header{display:flex;align-items:center;gap:14px;padding:10px 18px;background:#0f
 header h1{margin:0;font-size:24px;letter-spacing:.08em;display:flex;align-items:center;gap:8px}
 header .home{color:var(--mu);text-decoration:none;font-size:15px;padding:6px 10px;border-radius:10px;background:var(--pn)}
 header .sndb{width:44px;height:40px;border-radius:10px;background:var(--pn);display:grid;place-items:center}
+/* 英文模式：字比較長，武器、車身按鈕改成圖在上字在下 */
+html.en #weps .opt{flex-direction:column;font-size:12px;gap:2px;padding:6px 2px;line-height:1.1}html.en #weps .opt .ic.gi{width:28px!important;height:28px!important}html.en #bodies .opt{font-size:14px;gap:4px;padding:10px 2px}html.en #bodies .opt .ic.gi{width:26px!important;height:26px!important;flex:none}html.en .bside .who{flex-wrap:wrap;gap:4px 6px;font-size:13px}html.en .bside .who>div{flex-basis:100%;min-width:0}
+.langb{display:flex;gap:2px;padding:3px;height:40px;border-radius:10px;background:var(--pn)}.langb[hidden]{display:none}.langb button{padding:0 10px;border-radius:8px;color:var(--mu);font-weight:900;font-size:15px;white-space:nowrap;background:none}.langb button.on{background:var(--y);color:#1a1a1a}
 .bctl .sndb{padding:6px 12px;display:grid;place-items:center}
 header .rec{margin-left:auto;display:flex;gap:10px;align-items:center;color:var(--mu);font-size:15px}
 .gmain{flex:1;display:flex;gap:14px;padding:14px 18px;min-height:0}
@@ -229,7 +234,7 @@ header{padding:8px 10px;gap:8px;flex-wrap:wrap}
 header h1{font-size:19px}
 header .home{font-size:13px;padding:5px 8px}
 header .rec{font-size:12px;gap:4px;order:5;width:100%;margin-left:0}
-header .sndb{margin-left:auto}
+header .langb{margin-left:auto}.langb+.sndb{margin-left:0}
 .gmain{flex-direction:column;overflow:auto;padding:8px 10px;gap:10px}
 .bot{width:auto;flex:none;display:grid;grid-template-columns:96px 1fr;gap:6px 10px;padding:10px;overflow:visible}
 .hero{grid-column:1/-1}.avbig{width:130px;height:114px}.tile canvas{width:56px;height:56px}
@@ -298,7 +303,7 @@ footer{padding:8px 10px 12px;gap:8px;flex-wrap:wrap}.codeb{order:-1;flex-basis:1
 .lvm{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}.lvm button{min-width:0}.lvm button{height:44px;border-radius:12px;background:#0f1830;border:2px solid #2a4580;font-weight:900;font-size:17px;display:grid;place-items:center;color:#fff}
 .lvm button.ok{background:linear-gradient(180deg,#5a4510,#3a2c08);border-color:#b8901a;color:var(--y)}.lvm button.cur{border-color:var(--y);box-shadow:0 0 12px #ffd23f99;animation:chp 1s infinite alternate}.lvm button:disabled{opacity:.45}
 .lvm button{line-height:1;align-content:center;gap:1px}.lvm .stz{font-size:10px}
-#garage.vh .gmain,#garage.vh footer,#garage.vh #toHome{display:none}#garage:not(.vh) #home,#garage:not(.vh) a.home{display:none}
+#garage.vh .gmain,#garage.vh footer,#garage.vh #toHome{display:none}#garage:not(.vh) #home{display:none}
 #toHome{font-weight:900;color:#fff;background:linear-gradient(180deg,#24396e,#182850);border:1px solid #3a5fa8}
 .hmain{flex:1;display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:14px;padding:14px 18px;min-height:0}
 .mcard{background:linear-gradient(180deg,#1a2a4d,#121d38);border:2px solid #3a5fa8;border-radius:22px;padding:14px;display:flex;flex-direction:column;gap:12px;box-shadow:inset 0 1px 0 #5a8aff33,0 0 14px #2a6fff22;min-height:0;overflow:auto}
@@ -332,7 +337,7 @@ footer #netbar{flex:none;max-width:40%}
 <body>
 
 <div id="garage" class="scr">
-  <header><a class="home" href="../">← 遊戲屋</a><button class="home" id="toHome">← 大廳</button><h1><canvas class="ic" data-i="gear"></canvas>齒輪擂台</h1><div class="rec" id="rec"></div><button class="sndb" id="sndG" aria-label="聲音"></button></header>
+  <header><button class="home" id="toHome">← 大廳</button><h1><canvas class="ic" data-i="gear"></canvas>齒輪擂台</h1><div class="rec" id="rec"></div><div class="langb" id="langB" role="group" aria-label="Language"><button data-lang="zh">中文</button><button data-lang="en">EN</button></div><button class="sndb" id="sndG" aria-label="聲音"></button></header>
   <div id="home" class="hmain">
     <section class="mcard mc1"><h2><img src="ui/b_mid.png" alt="">我的戰車<small>最多 3 台，點一台就換它出戰</small></h2><div class="slots" id="slots"></div>
       <button class="big y" id="hEdit"><canvas class="ic" data-i="gear"></canvas>改裝・寫程式</button></section>
@@ -1389,7 +1394,7 @@ $('res').onclick=ev=>{const b=ev.target.closest('button');if(!b||!M)return;const
   if(k==='hnext'){M.hi++;M.hdone=0;showRes();return}
   if(k==='replay'){startReplay();return}
   if(k==='brag'){/* 打贏朋友的代碼：把「我贏了」和自己的代碼連結傳回去，換朋友來挑戰 */const url=codeLink(),txt=`我的「${S.spec.name}」打贏了你的「${M.b.name}」！換你來挑戰我的機器人：`;
-    (async()=>{try{if(navigator.share){await navigator.share({title:'齒輪擂台',text:txt,url});b.textContent='傳好了！'}else{await navigator.clipboard.writeText(txt+' '+url);b.textContent='複製好了，貼給朋友！'}}catch(e){if(e&&e.name!=='AbortError')b.textContent='沒辦法分享，請用「機器人代碼」傳'}})();return}
+    (async()=>{try{if(navigator.share){await navigator.share({title:I18N.T('齒輪擂台'),text:I18N.T(txt),url});b.textContent='傳好了！'}else{await navigator.clipboard.writeText(I18N.T(txt)+' '+url);b.textContent='複製好了，貼給朋友！'}}catch(e){if(e&&e.name!=='AbortError')b.textContent='沒辦法分享，請用「機器人代碼」傳'}})();return}
   if(k==='again'){const o=M;startMatch({a:S.spec,b:o.b,seed:(Math.random()*2**31)|0,me:0,mode:o.mode,foe:o.foe,fr:o.fr,gh:o.gh,lv:o.lv,map:o.map})}
   if(k==='next'){startLevel(M.lv+1);return}
   if(k==='edit'){leaveBattle();showView('build')}
@@ -1481,7 +1486,7 @@ function openCodes(msg){const my=botCode(S.spec);NET.cmsg=msg||NET.cmsg||'';
     if(b.dataset.x!==undefined){NET.cmsg='';return closeModal()}
     if(b.dataset.mp!==undefined){S.map=+b.dataset.mp;save();openCodes();return}
     if(c==='copy'){try{await navigator.clipboard.writeText(my);say('複製好了！貼給朋友就可以。')}catch(e){say('沒辦法自動複製，請把上面的代碼抄給朋友。')}}
-    if(c==='share'){const url=codeLink();try{if(navigator.share){await navigator.share({title:'齒輪擂台',text:'來打我的機器人「'+S.spec.name+'」！',url});say('')}else{await navigator.clipboard.writeText(url);say('連結複製好了！貼給朋友，他打開就能跟你的機器人打。')}}catch(e){}}
+    if(c==='share'){const url=codeLink();try{if(navigator.share){await navigator.share({title:I18N.T('齒輪擂台'),text:I18N.T('來打我的機器人「'+S.spec.name+'」！'),url});say('')}else{await navigator.clipboard.writeText(url);say('連結複製好了！貼給朋友，他打開就能跟你的機器人打。')}}catch(e){}}
     if(c==='add'){const v=$('fcode').value;const i=addFriend(v);if(i===null)return say('代碼不對，檢查看看有沒有打錯字');NET.cmsg='加好了！可以按「對戰」。';openCodes()}
     if(b.dataset.frd!==undefined){S.fr.splice(+b.dataset.frd,1);save();openCodes()}
     if(b.dataset.fr!==undefined){const i=+b.dataset.fr;NET.cmsg='';closeModal();startMatch({a:S.spec,b:S.fr[i].spec,seed:(Math.random()*2**31)|0,me:0,mode:'friend',fr:i,map:S.map|0})}};
@@ -1569,7 +1574,7 @@ function roomRender(){renderNetbar();if($('modal').hidden)return;const st=NET.st
     if(b.dataset.mp!==undefined&&NET.host){NET.map=+b.dataset.mp;if(NET.oppPid)sigPub({ty:'map',to:NET.oppPid,v:NET.map});roomRender()}
     if(n==='go'){NET.meRdy=true;NET.opRdy=true;tryStart()}
     if(k!==undefined){if(k==='b')NET.inp=NET.inp.slice(0,-1);else if(k==='ok'){if(NET.inp.length===6)netJoin(NET.inp);else NET.err='密碼是 6 個數字'}else if(NET.inp.length<6)NET.inp+=k;roomRender()}}}
-function renderNetbar(){const on=NET.on,inR=!!(on&&NET.oppPid);$('bReady').hidden=!inR;$('hReady').hidden=!inR;$('hReady').disabled=!!NET.meRdy;$('hCodes').hidden=inR;$('hGhost').hidden=inR;$('hWall').hidden=inR;$('hNew').hidden=on;$('hRoom').hidden=!on;$('hRoom').innerHTML=`${ic('link')}${inR?(NET.host?'換地圖・速度':'看房間'):'回到房間'}`;$('hOn').innerHTML=on?`<div class="hst on">${ic('link')} 連線中・密碼 <b>${NET.code}</b><br>${NET.opp?'對手：'+esc(NET.opp.name):'等朋友加入…'}${NET.meRdy?'<br>你準備好了':''}${NET.opRdy&&NET.oppPid?'<br>對手準備好了':''}</div>`:`<div class="hst">和朋友即時對戰，或挑戰朋友傳來的機器人。<br>連線 <b>${S.onW}</b> 勝 <b>${S.onL}</b> 敗・朋友代碼 <b>${S.fr.length}</b> 個・幽靈對手 <b>${S.gh.length}</b> 個</div>`;
+function renderNetbar(){const on=NET.on,inR=!!(on&&NET.oppPid);$('langB').hidden=on;/* 連線中換語言會重新載入網頁、斷線，先藏起來 */$('bReady').hidden=!inR;$('hReady').hidden=!inR;$('hReady').disabled=!!NET.meRdy;$('hCodes').hidden=inR;$('hGhost').hidden=inR;$('hWall').hidden=inR;$('hNew').hidden=on;$('hRoom').hidden=!on;$('hRoom').innerHTML=`${ic('link')}${inR?(NET.host?'換地圖・速度':'看房間'):'回到房間'}`;$('hOn').innerHTML=on?`<div class="hst on">${ic('link')} 連線中・密碼 <b>${NET.code}</b><br>${NET.opp?'對手：'+esc(NET.opp.name):'等朋友加入…'}${NET.meRdy?'<br>你準備好了':''}${NET.opRdy&&NET.oppPid?'<br>對手準備好了':''}</div>`:`<div class="hst">和朋友即時對戰，或挑戰朋友傳來的機器人。<br>連線 <b>${S.onW}</b> 勝 <b>${S.onL}</b> 敗・朋友代碼 <b>${S.fr.length}</b> 個・幽靈對手 <b>${S.gh.length}</b> 個</div>`;
   $('netbar').innerHTML=on?`${ic('link')} 連線中（密碼 ${NET.code}）${NET.opp?'對手：'+esc(NET.opp.name):'等朋友加入'}　速度 ${NET.spd}x　地圖 ${MAPS[NET.map].n}${NET.meRdy?'　你準備好了':''}${NET.opRdy&&NET.oppPid?'　對手準備好了':''}${NET.oppPid?`<button class="nbset" data-nb>${ic('map',20)}${NET.host?'換地圖・速度':'看房間'}</button>`:''}`:'';
   $('bReady').disabled=NET.meRdy}
 $('netbar').onclick=ev=>{if(ev.target.closest('[data-nb]'))openOnline()};
@@ -1631,6 +1636,7 @@ function musTick(){const c=AU.ctx;if(!c||c.state!=='running')return;const bat=AU
     AU.step++;AU.next+=sp}}
 function sndBtns(){for(const id of['sndG','sndB']){const b=$(id);b.innerHTML=ic(S.mute?'mute':'snd',24);b.title=S.mute?'目前靜音，點一下打開聲音':'點一下靜音'}}
 function toggleSnd(){S.mute=!S.mute;save();sndBtns();if(AU.ctx){const t=AU.ctx.currentTime;AU.mus.gain.setTargetAtTime(S.mute?0:.16,t,.05);AU.fx.gain.setTargetAtTime(S.mute?0:.5,t,.05)}}
+$('langB').querySelectorAll('button').forEach(b=>{b.classList.toggle('on',b.dataset.lang===I18N.lang);b.onclick=()=>{if(b.dataset.lang!==I18N.lang)I18N.set(b.dataset.lang)}});
 $('sndG').onclick=toggleSnd;$('sndB').onclick=toggleSnd;sndBtns();
 paintIcons(document);showView('home');
 if(QS.get('bot')){const i=addFriend(QS.get('bot'));try{history.replaceState(null,'',location.pathname)}catch(e){}openCodes(i===null?'這個連結的代碼不對':'收到朋友的機器人「'+S.fr[i].spec.name+'」！挑一張地圖，按「對戰」。')}
