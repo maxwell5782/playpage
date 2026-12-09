@@ -29,7 +29,7 @@ header .home{color:var(--mu);text-decoration:none;font-size:15px;padding:6px 10p
 header .sndb{width:44px;height:40px;border-radius:10px;background:var(--pn);display:grid;place-items:center}
 /* 英文模式：字比較長，武器、車身按鈕改成圖在上字在下 */
 html.en #weps .opt{flex-direction:column;font-size:12px;gap:2px;padding:6px 2px;line-height:1.1}html.en #weps .opt .ic.gi{width:28px!important;height:28px!important}html.en #bodies .opt{font-size:14px;gap:4px;padding:10px 2px}html.en #bodies .opt .ic.gi{width:26px!important;height:26px!important;flex:none}html.en .bside .who{flex-wrap:wrap;gap:4px 6px;font-size:13px}html.en .bside .who>div{flex-basis:100%;min-width:0}
-.langb{height:40px;padding:0 12px;border-radius:10px;background:var(--pn);color:#fff;font-weight:900;font-size:15px;white-space:nowrap}
+.langb{display:flex;gap:2px;padding:3px;height:40px;border-radius:10px;background:var(--pn)}.langb[hidden]{display:none}.langb button{padding:0 10px;border-radius:8px;color:var(--mu);font-weight:900;font-size:15px;white-space:nowrap;background:none}.langb button.on{background:var(--y);color:#1a1a1a}
 .bctl .sndb{padding:6px 12px;display:grid;place-items:center}
 header .rec{margin-left:auto;display:flex;gap:10px;align-items:center;color:var(--mu);font-size:15px}
 .gmain{flex:1;display:flex;gap:14px;padding:14px 18px;min-height:0}
@@ -337,7 +337,7 @@ footer #netbar{flex:none;max-width:40%}
 <body>
 
 <div id="garage" class="scr">
-  <header><button class="home" id="toHome">← 大廳</button><h1><canvas class="ic" data-i="gear"></canvas>齒輪擂台</h1><div class="rec" id="rec"></div><button class="langb" id="langB"></button><button class="sndb" id="sndG" aria-label="聲音"></button></header>
+  <header><button class="home" id="toHome">← 大廳</button><h1><canvas class="ic" data-i="gear"></canvas>齒輪擂台</h1><div class="rec" id="rec"></div><div class="langb" id="langB" role="group" aria-label="Language"><button data-lang="zh">中文</button><button data-lang="en">EN</button></div><button class="sndb" id="sndG" aria-label="聲音"></button></header>
   <div id="home" class="hmain">
     <section class="mcard mc1"><h2><img src="ui/b_mid.png" alt="">我的戰車<small>最多 3 台，點一台就換它出戰</small></h2><div class="slots" id="slots"></div>
       <button class="big y" id="hEdit"><canvas class="ic" data-i="gear"></canvas>改裝・寫程式</button></section>
@@ -1636,7 +1636,7 @@ function musTick(){const c=AU.ctx;if(!c||c.state!=='running')return;const bat=AU
     AU.step++;AU.next+=sp}}
 function sndBtns(){for(const id of['sndG','sndB']){const b=$(id);b.innerHTML=ic(S.mute?'mute':'snd',24);b.title=S.mute?'目前靜音，點一下打開聲音':'點一下靜音'}}
 function toggleSnd(){S.mute=!S.mute;save();sndBtns();if(AU.ctx){const t=AU.ctx.currentTime;AU.mus.gain.setTargetAtTime(S.mute?0:.16,t,.05);AU.fx.gain.setTargetAtTime(S.mute?0:.5,t,.05)}}
-$('langB').textContent=I18N.lang==='en'?'中文':'English';$('langB').onclick=()=>I18N.set(I18N.lang==='en'?'zh':'en');
+$('langB').querySelectorAll('button').forEach(b=>{b.classList.toggle('on',b.dataset.lang===I18N.lang);b.onclick=()=>{if(b.dataset.lang!==I18N.lang)I18N.set(b.dataset.lang)}});
 $('sndG').onclick=toggleSnd;$('sndB').onclick=toggleSnd;sndBtns();
 paintIcons(document);showView('home');
 if(QS.get('bot')){const i=addFriend(QS.get('bot'));try{history.replaceState(null,'',location.pathname)}catch(e){}openCodes(i===null?'這個連結的代碼不對':'收到朋友的機器人「'+S.fr[i].spec.name+'」！挑一張地圖，按「對戰」。')}
