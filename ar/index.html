@@ -27,6 +27,7 @@
     <div class="score"><b id="score">0</b><span id="combo"></span></div>
   </div>
   <div id="vsTop"><b id="vsTime"></b><span id="vsRank"></span></div><div id="feed"></div>
+  <div id="lock" hidden><i></i><b></b><span><u></u></span></div><p id="faceTip" role="status"></p>
   <div id="stick" aria-label="移動搖桿"><i></i></div>
   <div id="boss"><span>大章魚王</span><div><i id="bossBar"></i></div></div>
   <div id="cross"><i></i><i></i><i></i><i></i><u></u></div>
@@ -77,9 +78,11 @@
   <div id="join">
     <h2>多人對戰</h2>
     <label for="nick">你的名字</label><input id="nick" maxlength="8" autocomplete="off" enterkeyhint="done">
-    <button id="bMake" class="big">建立房間</button>
+    <button id="bMake" class="big">面對面對戰</button>
+    <p class="hint">大家在同一個地方，用家裡的牆和家具當掩體，瞄準對方的手機。</p>
     <label for="code">或輸入朋友的房號</label>
     <div class="line"><input id="code" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="4 位數字"><button id="bJoin" class="big">加入</button></div>
+    <button id="bFar" class="txt">朋友在別的地方？開虛擬場地</button>
     <button id="bBots" class="txt">先跟電腦練習</button>
   </div>
   <div id="inroom" hidden>
@@ -87,6 +90,7 @@
     <ol id="rList"></ol>
     <button id="bGo" class="big">開始對戰</button>
     <button id="bShare" class="big alt" hidden>傳連結給朋友</button>
+    <div id="faceHow" hidden><p>你的手機就是目標，背面的閃光燈會閃。拿好手機，別遮住燈。</p><p>對準對手手機的閃光燈約 2 秒，出現名字就能開火。被牆或家具擋住就打不到。</p><p>閃光每秒約 2 次，對閃光敏感的人請不要玩。請用走的，並和對方保持 1 公尺以上，不要近看燈。</p></div>
     <claude-share class="inl"></claude-share>
   </div>
   <p id="rNote" role="status"></p>
@@ -99,6 +103,7 @@
 <script src="peerjs.min.js"></script>
 <script src="mqtt.min.js"></script>
 <script src="net.js"></script>
+<script src="beacon.js"></script>
 <script src="versus.js"></script>
 </body>
 </html>

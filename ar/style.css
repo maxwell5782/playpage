@@ -65,6 +65,15 @@ b,.final,dd{font-family:"Lilita One","Noto Sans TC",sans-serif;font-weight:400}
 .vs .bl{bottom:auto;top:calc(var(--st) + 68px);display:flex;flex-direction:column-reverse}
 .vs #combo{display:none}
 
+#lock,#faceTip{display:none}
+.face #lock{display:block;position:absolute;left:0;top:0;width:0;height:0;--c:var(--yel)}
+#lock>i{position:absolute;width:64px;height:64px;margin:-32px;border:5px solid var(--c);border-radius:16px;box-shadow:0 0 0 3px var(--ink),inset 0 0 0 3px var(--ink)}
+#lock>b{position:absolute;bottom:52px;transform:translateX(-50%);white-space:nowrap;font-size:20px;line-height:1;-webkit-text-stroke:5px var(--ink);paint-order:stroke fill}
+#lock>span{position:absolute;bottom:38px;left:-40px;width:80px;height:11px;border-radius:6px;background:var(--ink);padding:2px}
+#lock u{display:block;height:100%;border-radius:4px;background:var(--c);transform-origin:0 50%}
+.face #faceTip{display:block;position:absolute;left:16px;right:16px;top:calc(50% + 74px);text-align:center;font-size:16px;-webkit-text-stroke:5px var(--ink);paint-order:stroke fill}
+.face #stick,.face .bl{display:none}
+
 /* panels */
 .big.alt{background:var(--wht);color:var(--ink);border:5px solid var(--ink);margin-top:10px;min-height:58px}
 #join,#inroom{width:100%;max-width:400px;display:grid;gap:10px}
@@ -72,6 +81,7 @@ b,.final,dd{font-family:"Lilita One","Noto Sans TC",sans-serif;font-weight:400}
 input{font:700 20px/1 "Noto Sans TC",sans-serif;width:100%;height:58px;border:0;border-radius:18px;padding:0 18px;background:var(--wht);color:var(--ink);user-select:text;-webkit-user-select:text;touch-action:auto}
 input:focus-visible{outline:4px solid var(--yel)}
 .line{display:grid;grid-template-columns:minmax(0,1fr) 120px;gap:10px}.line .big{min-height:58px}
+#join .hint,#faceHow{font-size:14px;line-height:1.5}#faceHow{text-align:left;display:grid;gap:6px;background:var(--ink);border-radius:14px;padding:12px 16px}
 #rCode b{display:block;font-size:76px;line-height:1;color:var(--yel);letter-spacing:.06em}
 #rList{list-style:none;padding:0;display:grid;gap:6px;margin:6px 0 10px}
 #rList li{display:flex;align-items:center;gap:12px;background:var(--ink);border-radius:14px;padding:9px 16px;text-align:left}

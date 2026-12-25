@@ -304,6 +304,7 @@ function menuPose(t) {
 
 /* ---------- 流程 ---------- */
 const show = m => { S.mode = m; document.body.classList.toggle('menu', m === 'menu'); $('hud').hidden = m === 'lobby'; $('pause').hidden = m !== 'pause'; $('over').hidden = m !== 'over'; $('lobby').hidden = m !== 'lobby'; S.firing = false; $('bFire').classList.remove('on'); };
+const VIDEO = { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } };
 let stream, camOn = false, blocked = false, lock, perms = null, granted = false;
 Promise.resolve(window.claude?.use?.('permissions')).then(async p => { if (!p) return; perms = p; try { blocked = await p.state('camera') === 'unavailable'; granted = await p.state('camera') === 'granted' && await p.state('motion') === 'granted'; } catch {} }).catch(() => {});
 try { if (sessionStorage.getItem('arfps.resume') === '1') { sessionStorage.removeItem('arfps.resume'); $('tip').textContent = '權限已開啟，再按一次就開始。'; } } catch {}
@@ -312,7 +313,7 @@ async function openCam() {
   if (blocked) return '這個 App 內不能用相機，請用手機的 Safari 或 Chrome 開啟連結';
   if (!navigator.mediaDevices?.getUserMedia) return '這個瀏覽器不能用相機，請改用 Safari 或 Chrome 開啟';
   try {
-    stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } } });
+    stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: VIDEO });
     $('cam').srcObject = stream; await $('cam').play().catch(() => {}); camOn = true; return '';
   } catch (e) { camOn = false; return e.name === 'NotFoundError' ? '找不到相機，先用虛擬場景玩' : '沒有相機權限，先用虛擬場景玩。要開 AR 請到瀏覽器設定允許相機'; }
 }
@@ -375,6 +376,6 @@ function frame(dt) { aim(dt); if (S.vs) game.vs.update(dt); else if (S.mode === 
 let hudT = 0;
 reset(); show('menu');
 const loop = now => { const dt = Math.min(.05, (now - last) / 1000); last = now; if (!game.hold) frame(dt); requestAnimationFrame(loop); };
-const game = window.game = { kit: { $, V, rnd, clamp, store, scene, room, cam, look, beam, burst, sfx, buzz, tone, say, hud, drawGuns, show, reset, home, prepare, backdrop, along, recenter, GUNS, pops }, S, foes, shots, gifts, rifts, look, cam, frame, spawn, shoot, nextWave, hold: false };
+const game = window.game = { kit: { $, V, rnd, clamp, store, scene, room, cam, look, beam, burst, sfx, buzz, tone, say, hud, drawGuns, show, reset, home, prepare, backdrop, along, recenter, GUNS, pops, VIDEO, stream: () => stream }, S, foes, shots, gifts, rifts, look, cam, frame, spawn, shoot, nextWave, hold: false };
 requestAnimationFrame(loop);
 }
