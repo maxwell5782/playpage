@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>外星人在我家</title>
+<meta name="claude:search" content="A phone browser AR first-person shooter. The rear camera is the background; you turn the phone to aim at cartoon aliens that burst out of rifts around you, and tap to fire. Three guns, waves, boss fights, radar, combo score. Friends can join a room by a four digit code and duel each other live with movement and cover, or practise against bots. Cel-shaded, tomato red and yellow arcade look. Interface in Traditional Chinese.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Noto+Sans+TC:wght@500;700;900&display=swap">
+<meta property="og:title" content="外星人在我家">
+<meta property="og:description" content="用手機相機玩的 AR 射擊遊戲，點開就能跟朋友對戰。">
+<meta name="theme-color" content="#ff4a2f">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="menu">
+<video id="cam" playsinline muted autoplay></video>
+<canvas id="gl"></canvas>
+<div id="hurt"></div>
+<div id="look" aria-hidden="true"></div>
+
+<section id="hud" aria-label="遊戲畫面">
+  <div class="top">
+    <button id="bPause" class="ic" aria-label="暫停"><svg viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg></button>
+    <div class="hp"><i id="hpBar"></i><b id="hpTxt">100</b></div>
+    <div class="score"><b id="score">0</b><span id="combo"></span></div>
+  </div>
+  <div id="vsTop"><b id="vsTime"></b><span id="vsRank"></span></div><div id="feed"></div>
+  <div id="stick" aria-label="移動搖桿"><i></i></div>
+  <div id="boss"><span>大章魚王</span><div><i id="bossBar"></i></div></div>
+  <div id="cross"><i></i><i></i><i></i><i></i><u></u></div>
+  <div id="arrows"></div><div id="pops"></div>
+  <div id="msg" role="status"></div>
+  <div class="bl">
+    <button id="bCenter" class="ic" aria-label="重設正前方"><svg viewBox="0 0 24 24"><path d="M11 2h2v5h-2zM11 17h2v5h-2zM2 11h5v2H2zM17 11h5v2h-5zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/></svg></button>
+    <canvas id="radar" width="184" height="184" aria-label="雷達"></canvas>
+  </div>
+  <div class="br">
+    <div id="guns"></div>
+    <div class="row">
+      <button id="bReload" aria-label="換彈"><b id="ammo">30</b><span>換彈</span></button>
+      <button id="bFire" aria-label="開火"><svg viewBox="0 0 24 24"><path d="M12 1l2.6 6.2L21 5l-2.6 6L24 14l-6.3 1.4L18 22l-6-3.6L6 22l.3-6.6L0 14l5.6-3L3 5l6.4 2.2z"/></svg></button>
+    </div>
+  </div>
+</section>
+
+<section id="menu" class="panel">
+  <claude-share></claude-share>
+  <h1>外星人<br>在我家</h1>
+  <div class="foot">
+    <p id="tip">打開相機，轉動手機找出牠們，點擊開火。</p>
+    <button id="bStart" class="big">開啟相機，開始</button>
+    <button id="bVs" class="big alt">多人對戰</button>
+    <button id="bNoCam" class="txt">不用相機玩</button>
+    <p class="best">最高分 <b id="best">0</b></p>
+    <p class="safe">玩的時候請留在原地轉身，注意周圍的人和家具。相機畫面只在這支手機上顯示，不會上傳。</p>
+  </div>
+</section>
+
+<section id="pause" class="panel dim" hidden>
+  <h2>暫停</h2>
+  <button id="bResume" class="big">繼續</button>
+  <button id="bMute" class="txt">聲音：開</button>
+  <button id="bQuit" class="txt">回到開始畫面</button>
+</section>
+
+<section id="over" class="panel dim" hidden>
+  <h2 id="oTitle">你家淪陷了</h2>
+  <p class="final" id="oScore">0</p>
+  <dl><div><dt>撐到</dt><dd id="oWave"></dd></div><div><dt>擊退</dt><dd id="oKill"></dd></div><div><dt>命中率</dt><dd id="oAcc"></dd></div></dl>
+  <button id="bAgain" class="big">再來一次</button>
+  <button id="bHome" class="txt">回到開始畫面</button>
+</section>
+
+<section id="lobby" class="panel dim" hidden>
+  <div id="join">
+    <h2>多人對戰</h2>
+    <label for="nick">你的名字</label><input id="nick" maxlength="8" autocomplete="off" enterkeyhint="done">
+    <button id="bMake" class="big">建立房間</button>
+    <label for="code">或輸入朋友的房號</label>
+    <div class="line"><input id="code" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="4 位數字"><button id="bJoin" class="big">加入</button></div>
+    <button id="bBots" class="txt">先跟電腦練習</button>
+  </div>
+  <div id="inroom" hidden>
+    <h2 id="rTitle"></h2><p id="rCode"></p>
+    <ol id="rList"></ol>
+    <button id="bGo" class="big">開始對戰</button>
+    <button id="bShare" class="big alt" hidden>傳連結給朋友</button>
+    <claude-share class="inl"></claude-share>
+  </div>
+  <p id="rNote" role="status"></p>
+  <button id="bOut" class="txt">回到開始畫面</button>
+</section>
+
+<script src="three.min.js"></script>
+<script src="models.js"></script>
+<script src="game.js"></script>
+<script src="peerjs.min.js"></script>
+<script src="mqtt.min.js"></script>
+<script src="net.js"></script>
+<script src="versus.js"></script>
+</body>
+</html>
