@@ -366,6 +366,49 @@ function addHair(g, o) {
     for (const s of [-1, 1]) clump(g, mat2, .14, s * .31, cy - .1, .04, .8, 1.3, 1);
   }
 }
+// 衣服：洋裝、吊帶裙、連帽衣、條紋、吊帶褲、廚師服、背心
+function addOutfit(g, o, arms) {
+  const f = o.outfit; if (!f) return;
+  const sh = M(o.shirt);
+  const skirt = (col, len) => {
+    const sk = new T.Mesh(new T.CylinderGeometry(.19, .34, len || .3, 20, 1, true), M(col)); sk.material.side = T.DoubleSide;
+    sk.position.y = .5 - (len || .3) / 2; g.add(sk); outline(sk, 1.04);
+    const hem = new T.Mesh(new T.TorusGeometry(.335, .02, 6, 24), M(o.trim || '#ffffff')); hem.rotation.x = Math.PI / 2; hem.position.y = .5 - (len || .3); g.add(hem);
+    return sk;
+  };
+  if (f === 'dress' || f === 'jumper') {
+    const col = f === 'dress' ? o.shirt : o.dress;
+    const sk = skirt(col, .32);
+    if (o.dots) for (let i = 0; i < 14; i++) { const a = i * 2.4, h = .08 + (i % 3) * .08, r = .2 + h * .4; const d = new T.Mesh(CLUMP, M(o.dots)); d.scale.setScalar(.025); d.position.set(Math.sin(a) * (r + .3 * (.3 - h) * 0 + .02 + (1 - h / .32) * .1), .5 - h - .02, Math.cos(a) * (r + .02 + (1 - h / .32) * .1)); g.add(d); }
+    if (f === 'jumper') {
+      box(.26, .2, .05, o.dress, 0, .6, .18, g); for (const s of [-1, 1]) { box(.05, .26, .05, o.dress, s * .1, .66, .12, g).rotation.x = -.35; const b = new T.Mesh(CLUMP, M('#ffd84a')); b.scale.setScalar(.025); b.position.set(s * .09, .68, .21); g.add(b); }
+    } else {
+      const belt = new T.Mesh(new T.TorusGeometry(.2, .03, 6, 20), M(o.trim || '#ffffff')); belt.rotation.x = Math.PI / 2; belt.position.y = .5; g.add(belt);
+      if (!o.apron) for (const s of [-1, 1]) { const bw = new T.Mesh(CLUMP, M(o.trim || '#ffffff')); bw.scale.set(.06, .045, .03); bw.position.set(s * .055, .5, -.21); bw.rotation.z = s * .4; g.add(bw); }
+    }
+    for (const a of arms) { const pf = new T.Mesh(CLUMP, sh); pf.scale.setScalar(.095); pf.position.y = -.02; a.add(pf); outline(pf, 1.12); }
+  } else if (f === 'overall') {
+    box(.27, .22, .05, o.pants, 0, .55, .18, g); for (const s of [-1, 1]) { box(.05, .28, .05, o.pants, s * .1, .64, .1, g).rotation.x = -.45; box(.05, .28, .05, o.pants, s * .1, .64, -.1, g).rotation.x = .45; const b = new T.Mesh(CLUMP, M('#ffd84a')); b.scale.setScalar(.028); b.position.set(s * .1, .64, .21); g.add(b); }
+    box(.12, .08, .02, o.pants, 0, .5, .21, g);
+    const waist = new T.Mesh(new T.CylinderGeometry(.205, .21, .14, 20), M(o.pants)); waist.position.y = .42; g.add(waist); outline(waist, 1.05);
+  } else if (f === 'hoodie') {
+    const hood = new T.Mesh(new T.TorusGeometry(.15, .075, 8, 18, Math.PI * 1.3), sh); hood.position.set(0, .78, -.04); hood.rotation.set(Math.PI / 2 + .3, 0, Math.PI * .85); g.add(hood); outline(hood, 1.08);
+    box(.24, .1, .04, o.trim || '#ffffff', 0, .46, .19, g);
+    for (const s of [-1, 1]) cyl(.012, .012, .14, '#ffffff', s * .05, .66, .2, g);
+    const cuff = new T.Mesh(new T.CylinderGeometry(.2, .2, .05, 20), M(o.trim || '#ffffff')); cuff.position.y = .38; g.add(cuff);
+  } else if (f === 'stripes') {
+    for (const y of [.43, .52, .61, .7]) { const r = y > .66 ? .17 : .205; const st = new T.Mesh(new T.TorusGeometry(r, .022, 6, 24), M(o.trim || '#ffffff')); st.rotation.x = Math.PI / 2; st.position.y = y; st.scale.set(1, .9, 1); g.add(st); }
+    for (const a of arms) for (const y of [-.06, -.14]) { const st = new T.Mesh(new T.TorusGeometry(.062, .015, 6, 14), M(o.trim || '#ffffff')); st.rotation.x = Math.PI / 2; st.position.y = y; a.add(st); }
+  } else if (f === 'chef') {
+    for (const s of [-1, 1]) for (const y of [.46, .56, .66]) { const b = new T.Mesh(CLUMP, M('#3a2a20')); b.scale.setScalar(.022); b.position.set(s * .06, y, .2); g.add(b); }
+    const sc = new T.Mesh(new T.ConeGeometry(.08, .14, 8), M('#e8413a')); sc.position.set(0, .7, .18); sc.rotation.x = Math.PI; g.add(sc);
+    const kn = new T.Mesh(new T.TorusGeometry(.13, .035, 8, 18), M('#e8413a')); kn.position.y = .77; kn.rotation.x = Math.PI / 2; g.add(kn);
+  } else if (f === 'vest') {
+    for (const s of [-1, 1]) { const v = box(.13, .32, .05, o.vest, s * .075, .56, .17, g); v.rotation.y = s * .25; }
+    for (const y of [.48, .56]) { const b = new T.Mesh(CLUMP, M('#ffd84a')); b.scale.setScalar(.02); b.position.set(0, y, .21); g.add(b); }
+    for (const s of [-1, 1]) { const bw = new T.Mesh(CLUMP, M('#e8413a')); bw.scale.set(.05, .035, .025); bw.position.set(s * .045, .73, .19); bw.rotation.z = s * .5; g.add(bw); }
+  }
+}
 function makePerson(o) {
   // Q 版比例：大頭、短手短腳
   const g = new T.Group();
@@ -379,6 +422,7 @@ function makePerson(o) {
     const h = new T.Mesh(new T.SphereGeometry(.07, 10, 8), M(o.skin)); h.position.y = -.24; a.add(h); arms.push(a);
   }
   const body = new T.Mesh(new T.CapsuleGeometry(.2, .14, 6, 14), M(o.shirt)); body.position.y = .55; body.scale.set(1, 1, .9); g.add(body);
+  addOutfit(g, o, arms);
   if (o.apron) { const ap = new T.Mesh(new T.SphereGeometry(.19, 12, 10, 0, Math.PI * 2, Math.PI * .3, Math.PI * .5), M(o.apron)); ap.position.set(0, .52, .03); ap.scale.set(1, 1.1, 1); g.add(ap); }
   const head = new T.Mesh(new T.SphereGeometry(.34, 22, 16), M(o.skin)); head.position.y = 1.08; head.scale.set(1.05, .95, 1); g.add(head);
   const hair = new T.Mesh(new T.SphereGeometry(.36, 22, 14, 0, Math.PI * 2, 0, Math.PI * .5), M(o.hair)); hair.position.set(0, 1.1, -.03); hair.rotation.x = -.35; hair.scale.set(1.06, 1, 1.02); g.add(hair);
@@ -429,7 +473,7 @@ function carryPos(i, type) { // 手上第 i 個的位置（本地座標）
 }
 
 // ---------------- 玩家 ----------------
-const player = makePerson({ style: 'long', tuft: true, collar: '#ffcf3a', shirt: '#6ec6ff', pants: '#3a4a7a', skin: '#ffe0c2', hair: '#e8742a', pony: true, apron: '#ffffff', shoe: '#ff6b8a' });
+const player = makePerson({ outfit: 'dress', dots: '#ffffff', trim: '#ffffff', style: 'long', tuft: true, collar: '#ffcf3a', shirt: '#6ec6ff', pants: '#3a4a7a', skin: '#ffe0c2', hair: '#e8742a', pony: true, apron: '#ffffff', shoe: '#ff6b8a' });
 player.g.position.set(0, 0, 3); scene.add(player.g);
 player.trays = [];
 // 背上的鈔票堆
@@ -564,9 +608,9 @@ iconSprite('tray', 1.8, trash, 0, 0, .75);
 addObst(-7.05, -6.15, -5.05, -4.15);
 
 const STAFF_LOOK = {
-  cashier: { style: 'bob', shirt: '#ff8fb8', pants: '#5a4a6a', skin: '#ffe0c2', hair: '#3a2010', apron: '#ffffff', buns: true },
-  runner: { style: 'fluffy', shirt: '#ffcf3a', pants: '#5a4a3a', skin: '#f0c49a', hair: '#2a1a10', hat: '#ffffff' },
-  cleaner: { style: 'fluffy', shirt: '#6bd04a', pants: '#3a5a4a', skin: '#ffe0c2', hair: '#8a4a20', cap: '#3f9a4a' },
+  cashier: { outfit: 'dress', trim: '#ffffff', style: 'bob', shirt: '#ff8fb8', pants: '#5a4a6a', skin: '#ffe0c2', hair: '#3a2010', apron: '#ffffff', buns: true },
+  runner: { outfit: 'chef', style: 'fluffy', shirt: '#ffffff', pants: '#5a4a3a', skin: '#f0c49a', hair: '#2a1a10', hat: '#ffffff' },
+  cleaner: { outfit: 'overall', style: 'fluffy', shirt: '#6bd04a', pants: '#3a6ad8', skin: '#ffe0c2', hair: '#8a4a20', cap: '#3f9a4a' },
 };
 function buildStaff(u) {
   const p = makePerson(STAFF_LOOK[u.role]); p.g.position.set(u.x, 0, u.z); scene.add(p.g);
@@ -631,13 +675,13 @@ function finishPad(id) {
 
 // ---------------- 客人 ----------------
 const CUST_LOOKS = [
-  { style: 'spiky', shirt: '#ff6b4a', pants: '#3a5a9a', skin: '#ffe0c2', hair: '#2a1a10', cap: '#3a7bd5' },
-  { style: 'long', shirt: '#9a6bff', pants: '#3a3a4a', skin: '#e8b48a', hair: '#e8c040', pony: true },
-  { style: 'curly', shirt: '#4ac2b0', pants: '#5a3a2a', skin: '#c98a5a', hair: '#1a1010' },
-  { style: 'bob', shirt: '#ffb02a', pants: '#2a4a2a', skin: '#ffe0c2', hair: '#8a3a1a', buns: true },
-  { style: 'long', shirt: '#ff8fb8', pants: '#4a4a6a', skin: '#f5c9a0', hair: '#5a3010' },
-  { style: 'spiky', shirt: '#6b9aff', pants: '#2a2a2a', skin: '#8a5a3a', hair: '#1a1010' },
-  { style: 'curly', shirt: '#ffffff', pants: '#c04040', skin: '#ffe0c2', hair: '#c0c0c0', shoe: '#c04040' },
+  { outfit: 'hoodie', style: 'spiky', shirt: '#ff6b4a', pants: '#3a5a9a', skin: '#ffe0c2', hair: '#2a1a10', cap: '#3a7bd5' },
+  { outfit: 'dress', dots: '#ffe08a', trim: '#ffe08a', style: 'long', shirt: '#9a6bff', pants: '#3a3a4a', skin: '#e8b48a', hair: '#e8c040', pony: true },
+  { outfit: 'stripes', style: 'curly', shirt: '#4ac2b0', pants: '#5a3a2a', skin: '#c98a5a', hair: '#1a1010' },
+  { outfit: 'dress', trim: '#e8413a', style: 'bob', shirt: '#ffb02a', pants: '#2a4a2a', skin: '#ffe0c2', hair: '#8a3a1a', buns: true },
+  { outfit: 'jumper', dress: '#4a7ad8', dots: '#ffffff', style: 'long', shirt: '#ff8fb8', pants: '#4a4a6a', skin: '#f5c9a0', hair: '#5a3010' },
+  { outfit: 'stripes', trim: '#1a3a7a', style: 'spiky', shirt: '#6b9aff', pants: '#2a2a2a', skin: '#8a5a3a', hair: '#1a1010' },
+  { outfit: 'vest', vest: '#6a4a8a', style: 'curly', shirt: '#ffffff', pants: '#c04040', skin: '#ffe0c2', hair: '#c0c0c0', shoe: '#c04040' },
 ];
 function bubbleTex(c, need, mood) {
   const g = c.getContext('2d'); g.clearRect(0, 0, c.width, c.height);
