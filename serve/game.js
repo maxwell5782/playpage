@@ -1436,19 +1436,29 @@ function updateStaff(dt) {
       if (s.state === 'idle') {
         s.wait -= dt;
         if (s.wait <= 0) {
-          let best = null, bn = 0;
+          // 先補客人在等、檯面最缺的餐；拿的量不超過檯面放得下的（算進別的送餐員手上的）
+          let best = null, bs = 0, broom = 0;
           const ctr = ctrOf(s.floor);
-          if (ctr) for (const f in stations) { const st = stations[f]; if (st.floor !== s.floor) continue; const n = st.items.length; if (n > bn && ctr.shelf[f].length < SHELF_MAX - 2) { bn = n; best = st; } }
-          if (best && bn >= 1) { s.target = best; go(new T.Vector3(best.pick.x + (staff.indexOf(s) % 2 ? .5 : -.5), 0, best.pick.z)); s.state = 'toStation'; }
+          if (ctr) for (const f in stations) {
+            const st = stations[f]; if (st.floor !== s.floor || !st.items.length) continue;
+            const inHands = staff.reduce((a, r) => a + (r !== s && r.role === 'runner' && r.floor === s.floor ? r.carry.filter(it => it.userData.type === f).length + (r.state === 'toStation' && r.target === st ? (r.limit || 0) : 0) : 0), 0);
+            const have = ctr.shelf[f].length + inHands, room = SHELF_MAX - have;
+            if (room <= 0) continue;
+            let want = 0; ctr.queue.forEach(q => { want += q.need[f] || 0; });
+            const front = ctr.queue[0] && ctr.queue[0].need[f] > 0 && !ctr.shelf[f].length;
+            const sc = (front ? 300 : 0) + (want > have ? 100 + want - have : 0) + Math.min(st.items.length, room) + (SHELF_MAX - have) * .1;
+            if (sc > bs) { bs = sc; best = st; broom = room; }
+          }
+          if (best) { s.target = best; s.limit = Math.min(staffCap(), broom); go(new T.Vector3(best.pick.x + (staff.indexOf(s) % 2 ? .5 : -.5), 0, best.pick.z)); s.state = 'toStation'; }
           else s.wait = .5;
         }
       } else if (s.state === 'toStation') {
         moving = moveAlong(s, staffSpeed(), dt);
-        if (!s.path.length) { s.state = 'pick'; s.wait = 1.6; }
+        if (!s.path.length) { s.state = 'pick'; s.wait = 1.0; }
       } else if (s.state === 'pick') {
         s.wait -= dt; s.pickT = (s.pickT || 0) - dt;
-        if (s.pickT <= 0) { if (takeFromStation(s.target, s, staffCap())) s.pickT = .18; }
-        if (s.carry.length >= staffCap() || (s.wait <= 0 && s.carry.length) || (s.wait <= -1)) {
+        if (s.pickT <= 0) { if (takeFromStation(s.target, s, s.limit || staffCap())) s.pickT = .18; }
+        if (s.carry.length >= (s.limit || staffCap()) || (s.wait <= 0 && s.carry.length) || (s.wait <= -1)) {
           if (s.carry.length) { go(new T.Vector3(ctrOf(s.floor).ox + (staff.filter(r => r.role === 'runner' && r.floor === s.floor).indexOf(s) % 2 ? -.9 : -1.8), 0, -4.3)); s.state = 'toCounter'; } else s.state = 'idle';
         }
       } else if (s.state === 'toCounter') {
@@ -1457,7 +1467,15 @@ function updateStaff(dt) {
       } else if (s.state === 'drop') {
         faceTo(s.p, 0, 1, dt);
         s.dropT = (s.dropT || 0) - dt;
-        if (s.dropT <= 0) { s.dropT = .12; if (!dropToShelf(s, ctrOf(s.floor))) { if (s.carry.length) { s.wait = (s.wait || 0) + .12; } } }
+        if (s.dropT <= 0) { s.dropT = .12; if (dropToShelf(s, ctrOf(s.floor))) s.stuckT = 0; else if (s.carry.length) s.stuckT = (s.stuckT || 0) + .12; }
+        if (!s.carry.length) { s.state = 'idle'; s.wait = .2; s.stuckT = 0; }
+        else if (s.stuckT > 1.5) { const tb = trashOf(s.floor).position; go(new T.Vector3(tb.x, 0, tb.z + 1)); s.state = 'toTrash'; s.stuckT = 0; } // 檯面滿了放不下：丟掉再去忙別的
+      } else if (s.state === 'toTrash') {
+        moving = moveAlong(s, staffSpeed(), dt);
+        if (!s.path.length) s.state = 'toss';
+      } else if (s.state === 'toss') {
+        s.dropT = (s.dropT || 0) - dt;
+        if (s.dropT <= 0 && s.carry.length) { s.dropT = .1; const it = s.carry.pop(); const from = new T.Vector3(); it.getWorldPosition(from); cancelFly(it); if (it.parent) it.parent.remove(it); const tb = trashOf(s.floor).position; fly(it, from, () => new T.Vector3(tb.x, 1.1, tb.z), .22, () => scene.remove(it), 1.2); sPop(); }
         if (!s.carry.length) { s.state = 'idle'; s.wait = .2; }
       }
     } else if (s.role === 'cleaner') {
