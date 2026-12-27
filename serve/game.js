@@ -12,6 +12,7 @@ const FOODS = {
   fries: { name: '薯條', price: 6, t: 2.6, h: .32 },
   ice: { name: '霜淇淋', price: 9, t: 3.0, h: .36 },
 };
+const TIP_MUL = [0.5, 1, 1.6], MOOD_COL = ['#3a8ad8', '#c08a10', '#2f9a3a'];
 const ICE_COLORS = ['#ffffff', '#ffb3cf', '#ffe08a'];
 // 解鎖格子，照順序出現
 const UNLOCKS = [
@@ -157,6 +158,19 @@ function icon(g, type, cx, cy, s) {
     rr(g, -34, -6, 68, 48, 4); g.fillStyle = '#fff3dc'; g.fill(); ol();
     for (let i = 0; i < 4; i++) { g.fillStyle = i % 2 ? '#fff' : '#e8413a'; g.fillRect(-34 + i * 17, -6, 17, 10); }
     rr(g, -12, 14, 24, 28, 3); g.fillStyle = '#8a5a32'; g.fill(); ol('#4a2a14', 4);
+  } else if (type === 'face2' || type === 'face1' || type === 'face0') {
+    const m = +type[4];
+    g.beginPath(); g.arc(0, 0, 44, 0, 7); g.fillStyle = ['#8fc7ff', '#ffd84a', '#7fe07a'][m]; g.fill(); ol();
+    g.fillStyle = '#4a2a14';
+    if (m === 2) { g.lineWidth = 6; g.strokeStyle = '#4a2a14'; g.beginPath(); g.arc(-15, -6, 8, Math.PI * 1.1, Math.PI * 1.9); g.stroke(); g.beginPath(); g.arc(15, -6, 8, Math.PI * 1.1, Math.PI * 1.9); g.stroke(); }
+    else { g.beginPath(); g.arc(-15, -8, 6, 0, 7); g.arc(15, -8, 6, 0, 7); g.fill(); }
+    g.lineWidth = 6; g.strokeStyle = '#4a2a14'; g.beginPath();
+    if (m === 2) { g.arc(0, 6, 22, .15 * Math.PI, .85 * Math.PI); }
+    else if (m === 1) { g.moveTo(-16, 18); g.lineTo(16, 18); }
+    else { g.arc(0, 30, 18, 1.2 * Math.PI, 1.8 * Math.PI); }
+    g.stroke();
+    if (m === 2) { g.fillStyle = 'rgba(255,120,120,.6)'; g.beginPath(); g.ellipse(-28, 10, 8, 5, 0, 0, 7); g.ellipse(28, 10, 8, 5, 0, 0, 7); g.fill(); }
+    if (m === 0) { g.fillStyle = '#4fb6ff'; g.beginPath(); g.moveTo(32, -30); g.quadraticCurveTo(44, -10, 32, -6); g.quadraticCurveTo(20, -10, 32, -30); g.fill(); g.lineWidth = 3; g.stroke(); }
   } else if (type === 'tray') {
     rr(g, -44, -8, 88, 26, 10); g.fillStyle = '#d0563a'; g.fill(); ol();
     g.beginPath(); g.ellipse(-10, -6, 18, 7, 0, 0, 7); g.fillStyle = '#fff'; g.fill(); ol('#4a2a14', 3);
@@ -550,17 +564,18 @@ const CUST_LOOKS = [
   { shirt: '#6b9aff', pants: '#2a2a2a', skin: '#8a5a3a', hair: '#1a1010' },
   { shirt: '#ffffff', pants: '#c04040', skin: '#ffd7b0', hair: '#c0c0c0' },
 ];
-function bubbleTex(c, need) {
+function bubbleTex(c, need, mood) {
   const g = c.getContext('2d'); g.clearRect(0, 0, c.width, c.height);
   const types = Object.keys(need).filter(k => need[k] > 0);
   if (!types.length) return;
-  const w = 20 + types.length * 110;
+  const w = 20 + types.length * 110 + 84;
   const x0 = (c.width - w) / 2;
   rr(g, x0, 6, w, 96, 30); g.fillStyle = '#fff'; g.fill(); g.lineWidth = 6; g.strokeStyle = '#4a2a14'; g.stroke();
   g.beginPath(); g.moveTo(c.width / 2 - 14, 100); g.lineTo(c.width / 2, 124); g.lineTo(c.width / 2 + 14, 100); g.fillStyle = '#fff'; g.fill(); g.stroke();
   g.fillStyle = '#fff'; g.fillRect(c.width / 2 - 12, 96, 24, 6);
+  icon(g, 'face' + (mood == null ? 2 : mood), x0 + 50, 54, 64);
   types.forEach((t, i) => {
-    const x = x0 + 20 + i * 110;
+    const x = x0 + 104 + i * 110;
     icon(g, t, x + 32, 54, 64);
     g.font = '900 40px sans-serif'; g.textAlign = 'left'; g.textBaseline = 'middle'; g.lineWidth = 6; g.strokeStyle = '#fff'; g.strokeText(need[t], x + 66, 58); g.fillStyle = '#4a2a14'; g.fillText(need[t], x + 66, 58);
   });
@@ -576,11 +591,11 @@ function spawnCustomer() {
   const n = 1 + Math.floor(Math.random() * maxN);
   const need = {};
   for (let i = 0; i < n; i++) { const t = types[(Math.random() * types.length) | 0]; need[t] = (need[t] || 0) + 1; }
-  const bc = document.createElement('canvas'); bc.width = 256; bc.height = 128;
-  bubbleTex(bc, need);
+  const bc = document.createElement('canvas'); bc.width = 512; bc.height = 128;
+  bubbleTex(bc, need, 2);
   const bt = canvasTex(bc);
-  const bubble = new T.Sprite(new T.SpriteMaterial({ map: bt, transparent: true, depthTest: false })); bubble.scale.set(2, 1, 1); bubble.position.y = 2.35; bubble.renderOrder = 5; bubble.visible = false; p.g.add(bubble);
-  const c = { p, need, items: n, bubble, bc, bt, state: 'enter', path: [], speed: rnd(2.6, 3.2), seat: null, t: 0, carry: [], fromTerrace };
+  const bubble = new T.Sprite(new T.SpriteMaterial({ map: bt, transparent: true, depthTest: false })); bubble.scale.set(4, 1, 1); bubble.position.y = 2.35; bubble.renderOrder = 5; bubble.visible = false; p.g.add(bubble);
+  const c = { p, need, items: n, bubble, bc, bt, state: 'enter', path: [], speed: rnd(2.6, 3.2), seat: null, t: 0, carry: [], fromTerrace, wait: 0, mood: 2, patience: 22 + n * 6 };
   c.path = fromTerrace ? [new T.Vector3(11.5, 0, 9.5), new T.Vector3(8.5, 0, -1.2), new T.Vector3(3, 0, -1.2)] : [new T.Vector3(0, 0, 9.5)];
   counter.queue.push(c); customers.push(c);
   c.path.push(queueSpot(counter.queue.length - 1));
@@ -732,7 +747,7 @@ function serveOne() {
       fly(it, from, () => worldOf(c.p.g, carryPos(idx, t)), .25, () => { c.p.g.add(it); it.position.copy(carryPos(idx, t)); });
       const pay = priceOf(t);
       addToPile(counter.pile, pay);
-      bubbleTex(c.bc, c.need); c.bt.needsUpdate = true;
+      bubbleTex(c.bc, c.need, c.mood); c.bt.needsUpdate = true;
       sPop();
       if (Object.values(c.need).every(v => v <= 0)) orderDone(c);
       return true;
@@ -755,6 +770,7 @@ function orderDone(c) {
     c.state = 'leave';
     c.path = [new T.Vector3(pos.x + 1.2, 0, pos.z), new T.Vector3(1.2, 0, 9.5), new T.Vector3(1.2, 0, 16)];
     floatText('外帶', pos.clone().setY(2.4), '#ff8a1a');
+    if (c.mood === 2) addToPile(counter.pile, c.items);
   }
 }
 
@@ -770,6 +786,11 @@ function updateCustomers(dt) {
   for (let i = customers.length - 1; i >= 0; i--) {
     const c = customers[i]; const pos = c.p.g.position;
     let moving = false;
+    if (c.state === 'enter' || c.state === 'queue') {
+      c.wait += dt;
+      const m = c.wait < c.patience ? 2 : c.wait < c.patience * 2 ? 1 : 0;
+      if (m !== c.mood) { c.mood = m; bubbleTex(c.bc, c.need, m); c.bt.needsUpdate = true; if (m === 0) S.sawSad = (S.sawSad || 0) + 1; }
+    }
     if (c.state === 'enter') {
       moving = moveAlong(c, c.speed, dt);
       if (!c.path.length) { c.state = 'queue'; faceTo(c.p, 0, -1, 1); }
@@ -793,9 +814,9 @@ function updateCustomers(dt) {
         c.carry.forEach(it => scene.remove(it)); const n = c.eaten || 0;
         const s = c.seat; s.cust = null; s.dirty = true;
         const tr = makeItem('tray'); tr.position.copy(s.plate); scene.add(tr); s.tray = tr;
-        const tip = Math.max(2, Math.round(c.items * 1.5 * (1 + .2 * S.upg.price)));
+        const tip = Math.max(1, Math.round(c.items * 1.5 * (1 + .2 * S.upg.price) * TIP_MUL[c.mood]));
         addToPile(c.table.pile, tip);
-        floatText('+' + tip, pos.clone().setY(2.2));
+        floatText('+' + tip, pos.clone().setY(2.2), MOOD_COL[c.mood]);
         c.state = 'leave';
         const ex = c.table.x > 7.5 ? 11.5 : (c.table.x < 0 ? -1.2 : 1.2);
         c.path = [tableApproach(c.table, s), new T.Vector3(ex, 0, 9.5), new T.Vector3(ex, 0, 16)];
@@ -1029,6 +1050,7 @@ function updateGuide(dt) {
     else if (shelf.burger.length) h = '站到櫃台後面賣給客人';
     else h = '走到烤爐前面拿漢堡';
   }
+  else if ((S.sawSad || 0) > 0 && (S.sawSad || 0) < 4 && counter.queue.some(q => q.mood === 0)) h = '客人等太久了，小費會變少！快一點出餐';
   else if (counter.pile.amount > 0 && S.collected < 3) h = '走到櫃台旁邊把錢撿起來';
   else if (tables.some(t => t.seats.some(s => s.dirty)) && S.trashed < 3) h = player.trays.length ? '把髒盤子丟進垃圾桶' : '客人吃完了，去收髒盤子';
   else if (player.carry.length >= carryCap() && player.atRegister && counter.queue[0] && !player.carry.some(it => counter.queue[0].need[it.userData.type] > 0) && !Object.keys(counter.queue[0].need).some(k => counter.queue[0].need[k] > 0 && shelf[k].length)) h = '客人要別的東西！多的可以丟垃圾桶';
