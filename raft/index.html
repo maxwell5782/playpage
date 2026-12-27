@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>海上漂漂家</title>
 <style>
-:root{--f:'PingFang TC','Microsoft JhengHei','Noto Sans TC',system-ui,sans-serif;color-scheme:light}
+:root{--f:'Microsoft JhengHei','微軟正黑體','PingFang TC','Noto Sans TC',system-ui,sans-serif;color-scheme:light}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
 html,body{margin:0;height:100%;overflow:hidden;background:#2f86d6;font-family:var(--f);touch-action:none;overscroll-behavior:none}
 canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
@@ -38,6 +38,11 @@ canvas.px{image-rendering:pixelated;image-rendering:crisp-edges}
 .quest{display:flex;align-items:center;gap:8px;background:#fff6e4;border:3px solid #6b3f22;border-radius:14px;padding:4px 10px;color:#5a3418;font-weight:900;font-size:15px;max-width:94vw;box-shadow:0 3px 0 rgba(0,0,0,.2)}
 .quest canvas{width:22px;height:22px;flex:none}
 .quest span{color:#c06a1a;margin-left:2px}
+.next{display:none;align-items:center;gap:6px;background:rgba(20,50,90,.72);border-radius:12px;padding:3px 10px 3px 4px;color:#fff;font-weight:700;font-size:13px;max-width:92vw;margin-top:-2px}
+.next b{background:#ffd23f;color:#6b3f22;border-radius:8px;padding:1px 6px;font-size:12px;flex:none}
+.next canvas{width:18px;height:18px;flex:none}
+.next.on{display:flex;animation:pop .3s}
+@keyframes pop{from{transform:scale(.8);opacity:0}}
 .quest.done{background:#ffe27a;transform:scale(1.06);transition:transform .2s}
 .btns{position:fixed;left:10px;bottom:calc(env(safe-area-inset-bottom,0px) + 10px);display:flex;gap:6px}
 .btns button.on{background:rgba(240,150,40,.85)}
@@ -91,6 +96,7 @@ canvas.px{image-rendering:pixelated;image-rendering:crisp-edges}
     <div class="need" id="nWater"><canvas class="px" id="icWater" width="10" height="10"></canvas><span class="nl">口渴<em>渴不渴</em></span><div class="bar"><i id="bWater"></i></div><b><em>清水</em><span id="cWater">0</span></b></div>
   </div>
   <div class="quest" id="quest"><canvas class="px" id="qIcon" width="10" height="10"></canvas><div id="qText"></div></div>
+  <div class="next" id="next"><b>下一步</b><canvas class="px" id="nIcon" width="10" height="10"></canvas><span id="nText"></span></div>
 </div>
 <div class="btns"><button id="snd">聲音：開</button><button id="help">怎麼玩</button><button id="namesBtn">名字：開</button><button id="floorBtn" style="display:none">看一樓</button></div>
 <div class="tipbox" id="tipbox"></div>
