@@ -1237,9 +1237,18 @@ function render() {
     ctx.globalAlpha = 1;
   }
 }
+// 不要把釣魚台、撈網最後一面海也蓋掉
+function blocksEdge(i, j) {
+  for (const [dx, dy] of D4) {
+    const bk = key(i + dx, j + dy), b = S.bld[bk]; if (!b || !BLD[b.t].edge) continue;
+    let water = 0; for (const [ex, ey] of D4) { const a = i + dx + ex, c = j + dy + ey; if ((a !== i || c !== j) && !isRaft(a, c) && !isGhost(a, c)) water++; }
+    if (!water) return true;
+  }
+  return false;
+}
 function addable() {
   const out = new Set();
-  for (const k of S.tiles) { const [i, j] = unkey(k); for (const [dx, dy] of D4) { const ni = i + dx, nj = j + dy; if (inGrid(ni, nj) && !isRaft(ni, nj) && !isGhost(ni, nj)) out.add(key(ni, nj)); } }
+  for (const k of S.tiles) { const [i, j] = unkey(k); for (const [dx, dy] of D4) { const ni = i + dx, nj = j + dy; if (inGrid(ni, nj) && !isRaft(ni, nj) && !isGhost(ni, nj) && !blocksEdge(ni, nj)) out.add(key(ni, nj)); } }
   return [...out];
 }
 
@@ -1381,7 +1390,7 @@ function floor2Menu(k) {
 }
 function floorMenu(k) {
   const tc = tileCenter(k); const cost = floorCost();
-  { const [i, j] = unkey(k); if (!D4.some(([dx, dy]) => walkable(key(i + dx, j + dy)))) { SND.no(); toast('旁邊要有空的木板，才能站著釘新木板'); return; } }
+  { const [i, j] = unkey(k); if (!D4.some(([dx, dy]) => walkable(key(i + dx, j + dy)))) { SND.no(); toast('旁邊要有空的木板，才能站著釘新木板'); return; } if (blocksEdge(i, j)) { SND.no(); toast('這裡是釣魚台／撈網要用的海，不能蓋木板'); return; } }
   if (S.tiles.length + Object.keys(S.ghost).length >= maxTiles()) { toast('升級之後木筏才能再加大（' + maxTiles() + ' 塊）'); return; }
   showMenu('加一塊木板', 'wood', '', [opt(null, '加木板', cost, () => {
     if (!have(cost)) { SND.no(); toast('材料不夠，先撈一些木頭和塑膠吧'); return; }
