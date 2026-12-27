@@ -82,13 +82,10 @@ $('pPrev').onclick=()=>{page--;cards()};$('pNext').onclick=()=>{page++;cards()};
 
 // ---------- game ----------
 let G=null; // {i,n,reg,sol,st[] 0 empty 1 X 2 auto 3 cat, hp, flash, hints}
-let tool='cat';
 function startLevel(i){S.cur=i;save();const L=parse(i);
   G={i,...L,cm:colorMap(L.n,L.reg,i*7919+13),st:new Array(L.n*L.n).fill(0),hp:3,flash:-1,ft:0,cats:0,hints:0,over:false};
-  $('gTitle').textContent=`第${i+1}關`;setTool('cat');hud();show('game');
+  $('gTitle').textContent=`第${i+1}關`;lastTap=null;hud();show('game');
   if(!S.how&&i===0){ov('ovHow',true);howDraw()}}
-function setTool(t){tool=t;$('tCat').classList.toggle('on',t==='cat');$('tX').classList.toggle('on',t==='x')}
-$('tCat').onclick=()=>setTool('cat');$('tX').onclick=()=>setTool('x');
 $('gRestart').onclick=()=>startLevel(G.i);
 function hud(){$('gCount').textContent=`${G.cats}/${G.n}`;
   $('gHp').innerHTML=HEART.repeat(G.hp)+HEART0.repeat(3-G.hp);
@@ -149,11 +146,15 @@ function rr(x,y,w,h,r){cx.beginPath();cx.moveTo(x+r,y);cx.arcTo(x+w,y,x+w,y+h,r)
 let drag=null;
 function cellAt(e){const b=cv.getBoundingClientRect();const c=Math.floor((e.clientX-b.left)/cs),r=Math.floor((e.clientY-b.top)/cs);
   if(r<0||c<0||r>=G.n||c>=G.n)return -1;return r*G.n+c}
+let lastTap=null; // single tap = toggle X, double tap = cat
 cv.addEventListener('pointerdown',e=>{if(!G||G.over)return;const k=cellAt(e);if(k<0)return;e.preventDefault();
-  if(tool==='cat'){tapCat(k);return}
-  if(G.st[k]===3)return;const to=G.st[k]===1?0:1;drag={to,last:k};G.st[k]=to;cv.setPointerCapture(e.pointerId);draw()});
+  const now=performance.now();
+  if(lastTap&&lastTap.k===k&&now-lastTap.t<400){G.st[k]=lastTap.prev;lastTap=null;drag=null;tapCat(k);draw();return}
+  if(G.st[k]===3){lastTap=null;return}
+  lastTap={k,t:now,prev:G.st[k]};
+  const to=G.st[k]===1?0:1;drag={to,last:k};G.st[k]=to;cv.setPointerCapture(e.pointerId);draw()});
 cv.addEventListener('pointermove',e=>{if(!drag)return;const k=cellAt(e);if(k<0||k===drag.last)return;drag.last=k;
-  if(G.st[k]!==3&&!(drag.to===0&&G.st[k]===2)){G.st[k]=drag.to;draw()}});
+  lastTap=null;if(G.st[k]!==3){G.st[k]=drag.to;draw()}});
 const end=()=>{drag=null};cv.addEventListener('pointerup',end);cv.addEventListener('pointercancel',end);
 
 // ---------- how-to mini boards ----------

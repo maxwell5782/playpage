@@ -33,7 +33,8 @@ h2{margin:0;font-size:26px;font-weight:900}
 .tool{flex:1;max-width:170px;height:62px;border-radius:18px;background:#fff;display:flex;align-items:center;justify-content:center;gap:8px;font-size:19px;font-weight:900;box-shadow:0 3px 0 #E4D6C6}
 .tool svg{width:34px;height:34px}
 .tool.on{background:#FFD9A8;box-shadow:0 3px 0 #E8A860}
-.tool.small{max-width:110px}
+.tool.small{max-width:120px;flex:none;padding:0 18px}
+.tip{flex:1;display:flex;line-height:1.35;align-items:center;justify-content:center;font-size:16px;font-weight:800;color:#8a6a5e;background:#fff;border-radius:18px;padding:0 10px;box-shadow:0 3px 0 #E4D6C6;text-align:center}
 .cards{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;width:100%}
 .lvb{aspect-ratio:1;border-radius:14px;background:#fff;font-weight:900;font-size:18px;display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:0 2px 0 #E4D6C6;position:relative}
 .lvb small{font-size:11px;font-weight:700;color:#a08a7e}
@@ -83,8 +84,7 @@ h2{margin:0;font-size:26px;font-weight:900}
   <div class="rules"><button id="r1">每色1隻貓</button><button id="r2">每行每列1隻</button><button id="r3">貓咪不相鄰</button></div>
   <div id="boardWrap"><div id="board"><canvas id="cv"></canvas></div></div>
   <div class="tools">
-    <button class="tool on" id="tCat"><svg viewBox="0 0 100 100" class="mini"></svg>放貓咪</button>
-    <button class="tool" id="tX"><svg viewBox="0 0 40 40"><path d="M10 10l20 20M30 10L10 30" stroke="#8a6a5e" stroke-width="6" stroke-linecap="round"/></svg>打叉</button>
+    <div class="tip">點一下：打叉<br>點兩下：放貓咪</div>
     <button class="tool small" id="tHint"><svg viewBox="0 0 40 40"><path d="M20 5a11 11 0 0 0-6.5 19.9c1 .8 1.5 1.9 1.5 3.1v1h10v-1c0-1.2.5-2.3 1.5-3.1A11 11 0 0 0 20 5z" fill="#FFD23F" stroke="#C9930A" stroke-width="2.2"/><rect x="15" y="31" width="10" height="4" rx="2" fill="#8a6a5e"/></svg>提示</button>
   </div>
 </section>
@@ -95,7 +95,7 @@ h2{margin:0;font-size:26px;font-weight:900}
   <div class="howrow"><canvas id="how1" width="96" height="96" style="width:72px;height:72px"></canvas><div>每個<b>顏色區塊</b>裡剛好躲著 <b>1 隻</b>貓。</div></div>
   <div class="howrow"><canvas id="how2" width="96" height="96" style="width:72px;height:72px"></canvas><div>每一<b>橫行</b>、每一<b>直列</b>也都剛好 <b>1 隻</b>。</div></div>
   <div class="howrow"><canvas id="how3" width="96" height="96" style="width:72px;height:72px"></canvas><div>貓咪不喜歡擠，<b>旁邊 8 格</b>（斜的也算）不會有別的貓。</div></div>
-  <p style="font-size:15px;color:#8a6a5e">確定不會有貓的格子可以先「打叉」。放錯貓會扣 1 顆愛心。每一關都只有一個答案，不用猜，用推理就找得到！</p>
+  <p style="font-size:15px;color:#8a6a5e"><b>點一下</b>格子打叉（再點一下取消，可以拖著連續打叉），<b>點兩下</b>放貓咪。放錯貓會扣 1 顆愛心。每一關都只有一個答案，不用猜，用推理就找得到！</p>
   <button class="big" id="howOk">知道了</button></div></div>
 <div class="ov" id="ovRule"><div class="box"><p id="ruleTxt"></p><button class="big" id="ruleOk">好</button></div></div>
 
