@@ -357,17 +357,20 @@ function lockGeo(len, w, bend) { // 一絡頭髮：上圓下尖、扁扁的、�
   const pos = geo.attributes.position;
   for (let i = 0; i < pos.count; i++) { const y = pos.getY(i), t = -y / len; pos.setZ(i, pos.getZ(i) * .62 + bend * t * t * len); }
   geo.computeVertexNormals();
+  // 尖端和頂端的法線會是 0（看起來一條黑線），補成朝上／朝下
+  const nr = geo.attributes.normal;
+  for (let i = 0; i < nr.count; i++) { const l = Math.hypot(nr.getX(i), nr.getY(i), nr.getZ(i)); if (!(l > .2)) nr.setXYZ(i, 0, pos.getY(i) > -len / 2 ? 1 : -1, 0); else nr.setXYZ(i, nr.getX(i) / l, nr.getY(i) / l, nr.getZ(i) / l); }
   return LOCK_GEO[k] = geo;
 }
 function lock(g, mat, len, w, theta, elev, tilt, bend, twist, R) {
   const m = new T.Mesh(lockGeo(len, w, bend || 0), mat);
   const rad = R || .35;
   m.position.set(Math.sin(elev) * Math.sin(theta) * rad, 1.08 + Math.cos(elev) * rad * .95, Math.sin(elev) * Math.cos(theta) * rad - .01);
-  m.rotation.order = 'YXZ'; m.rotation.set(-tilt, theta, twist || 0);
+  m.rotation.order = 'YXZ'; m.rotation.set(-tilt, theta, twist || 0); m.userData.noShadow = true;
   g.add(m); return m;
 }
 function clump(g, mat, r, x, y, z, sx, sy, sz) { const m = new T.Mesh(CLUMP, mat); m.scale.set(r * (sx || 1), r * (sy || 1), r * (sz || 1)); m.position.set(x, y, z); g.add(m); return m; }
-let HAIR_MODE = 0;
+let HAIR_MODE = 1;
 const SOLID_HAIR = {};
 function solidHair(hex) { return SOLID_HAIR[hex] || (SOLID_HAIR[hex] = new T.MeshStandardMaterial({ color: hex, roughness: .5, metalness: 0 })); }
 function hairMatFor(o) { return (o.hm != null ? o.hm : HAIR_MODE) ? solidHair(o.hair) : hairMat(o.hair); }
@@ -379,12 +382,12 @@ function addHairV(g, o, hm) {
   if (hm === 1) {
     const cap = new T.Mesh(new T.SphereGeometry(.4, 28, 18, 0, Math.PI * 2, 0, Math.PI * .52), mat); cap.position.set(0, 1.1, -.04); cap.rotation.x = -.45; cap.scale.set(1.08, 1.08, 1.06); g.add(cap);
     // 大片瀏海：5 片厚厚的尖髮束，左右交疊
-    for (let i = 0; i < 5; i++) { const u = (i - 2) / 2; lock(g, i % 2 ? mat2 : mat, (st === 'spiky' ? .26 : .34) - Math.abs(u) * .05, .19, u * .9 + .08, .28 + Math.abs(u) * .2, .7 + Math.abs(u) * .1, .38, -u * .35 + .15, .39); }
+    for (let i = 0; i < 5; i++) { const u = (i - 2) / 2; lock(g, i % 2 ? mat2 : mat, (st === 'spiky' ? .26 : .34) - Math.abs(u) * .05, .19, u * .9 + .08, .28 + Math.abs(u) * .2, .7 + Math.abs(u) * .1, .38, -u * .35 + .15, .35); }
     const sideLen = longish ? .66 : bobish ? .46 : .3, backLen = longish ? .76 : bobish ? .48 : .34;
-    for (const sd of [-1, 1]) for (let j = 0; j < 3; j++) lock(g, j % 2 ? mat2 : mat, sideLen - j * .03, .22, sd * (1.2 + j * .32), .95 + j * .05, .1, .1, sd * .05, .4);
-    for (let j = 0; j < 8; j++) { const th = Math.PI * (.62 + .76 * j / 7); lock(g, j % 2 ? mat2 : mat, backLen - (j % 2) * .05, .25, th, 1.0, .16, .08, (j - 3.5) * .04, .4); }
+    for (const sd of [-1, 1]) for (let j = 0; j < 3; j++) lock(g, j % 2 ? mat2 : mat, sideLen - j * .03, .22, sd * (1.2 + j * .32), .95 + j * .05, .1, .1, sd * .05, .37);
+    for (let j = 0; j < 8; j++) { const th = Math.PI * (.62 + .76 * j / 7); lock(g, j % 2 ? mat2 : mat, backLen - (j % 2) * .05, .25, th, 1.0, .16, .08, (j - 3.5) * .04, .37); }
     // 外層：頭頂往外翻的大髮束，讓輪廓有起伏
-    if (!covered) for (let j = 0; j < 7; j++) { const th = j / 7 * Math.PI * 2 + .3; lock(g, j % 2 ? mat : mat2, .26, .2, th, .55, 1.15, .3, 0, .38); }
+    if (!covered) for (let j = 0; j < 7; j++) { const th = j / 7 * Math.PI * 2 + .3; lock(g, j % 2 ? mat : mat2, .3, .2, th, .55, 1.15, .3, 0, .3); }
     if (st === 'spiky' && !covered) for (let k = 0; k < 6; k++) lock(g, mat, .24, .13, k / 6 * Math.PI * 2, .3, 2.5, -.15, 0, .34);
     if (longish) clump(g, mat, .34, 0, .95, -.18, 1.1, 1.45, .75);
     if (bobish) clump(g, mat, .34, 0, 1.0, -.13, 1.14, 1.1, .86);
@@ -539,7 +542,7 @@ function makePerson(o) {
     lock(g, hairMatFor(o), .5, .15, Math.PI, 1.0, .55, .25, 0, .42); lock(g, hairMatFor(o), .4, .11, Math.PI + .25, 1.05, .45, .2, .2, .42);
     const tie = new T.Mesh(new T.TorusGeometry(.06, .025, 6, 12), M('#ff5a8a')); tie.position.set(0, 1.2, -.33); tie.rotation.x = .3; g.add(tie);
   }
-  if (o.buns) for (const s of [-1, 1]) { const bn = new T.Mesh(new T.SphereGeometry(.13, 16, 12), hairMatFor(o)); bn.position.set(s * .26, 1.36, -.05); g.add(bn); }
+  if (o.buns) for (const s of [-1, 1]) { const bn = new T.Mesh(new T.SphereGeometry(.13, 16, 12), hairMatFor(o)); if (hm) { bn.scale.setScalar(1.15); bn.position.set(s * .3, 1.47, -.06); } else bn.position.set(s * .26, 1.36, -.05); g.add(bn); }
   if (o.hat) { cyl(.25, .3, .24, o.hat, 0, 1.47, -.03, g); const top = new T.Mesh(new T.SphereGeometry(.24, 14, 10), M(o.hat)); top.position.set(0, 1.64, -.03); top.scale.set(1.25, .75, 1.25); g.add(top); }
   if (o.cap) { const cp = new T.Mesh(new T.SphereGeometry(.44, 22, 12, 0, Math.PI * 2, 0, Math.PI * .42), M(o.cap)); cp.position.set(0, 1.1, -.03); cp.rotation.x = -.2; g.add(cp); outline(cp, 1.03); const brim = new T.Mesh(new T.CylinderGeometry(.24, .24, .035, 16, 1, false, -Math.PI / 2, Math.PI), M(o.cap)); brim.position.set(0, 1.33, .33); brim.rotation.x = .12; g.add(brim); }
   for (const s of [-1, 1]) {
@@ -551,12 +554,12 @@ function makePerson(o) {
   for (const s of [-1, 1]) { const ear = new T.Mesh(new T.SphereGeometry(.07, 10, 8), M(o.skin)); ear.position.set(s * .345, 1.04, 0); ear.scale.set(.6, 1, .8); outline(ear, 1.12); g.add(ear); }
   const nose = new T.Mesh(new T.SphereGeometry(.025, 8, 6), M(o.skin)); nose.position.set(0, 1.0, .335); g.add(nose);
   const collar = new T.Mesh(new T.TorusGeometry(.13, .035, 8, 18), M(o.collar || '#ffffff')); collar.position.set(0, .76, 0); collar.rotation.x = Math.PI / 2; g.add(collar);
-  outline(head, 1.045); outline(hair, 1.035); outline(body, 1.07);
+  outline(head, 1.045); if (!hm) outline(hair, 1.035); outline(body, 1.07);
   legs.forEach(l => l.children.slice().forEach(m => outline(m, 1.12))); arms.forEach(a => a.children.slice().forEach(m => outline(m, 1.13)));
   const mouth = new T.Mesh(MOUTH_GEO, M('#8a3a2a')); mouth.position.set(0, .97, .325); mouth.rotation.z = Math.PI; g.add(mouth);
   const shadow = new T.Mesh(new T.CircleGeometry(.35, 16), new T.MeshBasicMaterial({ color: '#000', transparent: true, opacity: .15, depthWrite: false }));
   shadow.rotation.x = -Math.PI / 2; shadow.position.y = .02; g.add(shadow);
-  g.traverse(m => { if (m.isMesh && m !== shadow && m.material !== BLUSH_MAT && !m.userData.ol) m.castShadow = true; });
+  g.traverse(m => { if (m.isMesh && m !== shadow && m.material !== BLUSH_MAT && !m.userData.ol && !m.userData.noShadow) m.castShadow = true; });
   return { g, legs, arms, phase: Math.random() * 6, carry: [] };
 }
 function animPerson(p, moving, dt, carrying, sitting) {
