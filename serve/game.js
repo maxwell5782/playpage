@@ -367,6 +367,66 @@ function lock(g, mat, len, w, theta, elev, tilt, bend, twist, R) {
   g.add(m); return m;
 }
 function clump(g, mat, r, x, y, z, sx, sy, sz) { const m = new T.Mesh(CLUMP, mat); m.scale.set(r * (sx || 1), r * (sy || 1), r * (sz || 1)); m.position.set(x, y, z); g.add(m); return m; }
+let HAIR_MODE = 0;
+const SOLID_HAIR = {};
+function solidHair(hex) { return SOLID_HAIR[hex] || (SOLID_HAIR[hex] = new T.MeshStandardMaterial({ color: hex, roughness: .5, metalness: 0 })); }
+function hairMatFor(o) { return (o.hm != null ? o.hm : HAIR_MODE) ? solidHair(o.hair) : hairMat(o.hair); }
+// 三種新髮型做法：1 大片厚髮束（公仔風）2 蓬鬆大波浪 3 厚實齊瀏海
+function addHairV(g, o, hm) {
+  const st = o.style || 'fluffy', covered = o.cap || o.hat;
+  const mat = solidHair(o.hair), mat2 = solidHair('#' + new T.Color(o.hair).multiplyScalar(.86).getHexString());
+  const longish = st === 'long', bobish = st === 'bob';
+  if (hm === 1) {
+    const cap = new T.Mesh(new T.SphereGeometry(.4, 28, 18, 0, Math.PI * 2, 0, Math.PI * .52), mat); cap.position.set(0, 1.1, -.04); cap.rotation.x = -.45; cap.scale.set(1.08, 1.08, 1.06); g.add(cap);
+    // 大片瀏海：5 片厚厚的尖髮束，左右交疊
+    for (let i = 0; i < 5; i++) { const u = (i - 2) / 2; lock(g, i % 2 ? mat2 : mat, (st === 'spiky' ? .26 : .34) - Math.abs(u) * .05, .19, u * .9 + .08, .28 + Math.abs(u) * .2, .7 + Math.abs(u) * .1, .38, -u * .35 + .15, .39); }
+    const sideLen = longish ? .66 : bobish ? .46 : .3, backLen = longish ? .76 : bobish ? .48 : .34;
+    for (const sd of [-1, 1]) for (let j = 0; j < 3; j++) lock(g, j % 2 ? mat2 : mat, sideLen - j * .03, .22, sd * (1.2 + j * .32), .95 + j * .05, .1, .1, sd * .05, .4);
+    for (let j = 0; j < 8; j++) { const th = Math.PI * (.62 + .76 * j / 7); lock(g, j % 2 ? mat2 : mat, backLen - (j % 2) * .05, .25, th, 1.0, .16, .08, (j - 3.5) * .04, .4); }
+    // 外層：頭頂往外翻的大髮束，讓輪廓有起伏
+    if (!covered) for (let j = 0; j < 7; j++) { const th = j / 7 * Math.PI * 2 + .3; lock(g, j % 2 ? mat : mat2, .26, .2, th, .55, 1.15, .3, 0, .38); }
+    if (st === 'spiky' && !covered) for (let k = 0; k < 6; k++) lock(g, mat, .24, .13, k / 6 * Math.PI * 2, .3, 2.5, -.15, 0, .34);
+    if (longish) clump(g, mat, .34, 0, .95, -.18, 1.1, 1.45, .75);
+    if (bobish) clump(g, mat, .34, 0, 1.0, -.13, 1.14, 1.1, .86);
+    return cap;
+  }
+  if (hm === 2) {
+    const cap = new T.Mesh(new T.SphereGeometry(.4, 24, 16, 0, Math.PI * 2, 0, Math.PI * .5), mat); cap.position.set(0, 1.1, -.05); cap.rotation.x = -.45; cap.scale.set(1.06, 1.05, 1.05); g.add(cap);
+    // 一圈一圈蓬蓬的大波浪
+    const pts = covered ? 18 : 34;
+    for (let k = 0; k < pts; k++) {
+      const el = Math.acos(1 - (k + .5) / pts * 1.2), th = k * 2.399 + .4;
+      if (Math.cos(th) > .45 && el > .62) continue;
+      if (covered && el < .95) continue;
+      const r = .16 + (k % 3) * .015;
+      clump(g, k % 2 ? mat : mat2, r, Math.sin(el) * Math.sin(th) * .38, 1.1 + Math.cos(el) * .35, Math.sin(el) * Math.cos(th) * .37 - .03);
+    }
+    // 波浪瀏海
+    for (let i = 0; i < 5; i++) { const th = (i - 2) * .32 + .05; clump(g, i % 2 ? mat2 : mat, .12, Math.sin(th) * .31, 1.31 - Math.abs(i - 2) * .025, Math.cos(th) * .27, 1.15, .8, .8); }
+    const rows = longish ? 4 : bobish ? 2 : 0;
+    for (let rI = 0; rI < rows; rI++) for (let k = 0; k < 9; k++) {
+      const th = Math.PI * (.45 + 1.1 * k / 8), y = .98 - rI * .13, rad = .36 + rI * .02;
+      clump(g, (k + rI) % 2 ? mat : mat2, .14, Math.sin(th) * rad + Math.sin(rI * 2 + k) * .015, y, Math.cos(th) * rad - .04);
+    }
+    return cap;
+  }
+  // hm === 3 齊瀏海、實心大塊
+  const cap = new T.Mesh(new T.SphereGeometry(.405, 30, 18, 0, Math.PI * 2, 0, Math.PI * .5), mat); cap.position.set(0, 1.11, -.03); cap.rotation.x = -.15; cap.scale.set(1.08, 1.06, 1.06); g.add(cap);
+  if (!covered) { // 頭頂髮旋小隆起
+    clump(g, mat, .2, 0, 1.42, -.08, 1.25, .45, 1.2);
+  }
+  // 齊瀏海：順著頭形的一片厚瀏海，下緣切齊
+  const PL = Math.PI * .78; // 前方的弧（瀏海寬度）
+  const fr = new T.Mesh(new T.SphereGeometry(.425, 30, 10, Math.PI / 2 - PL / 2, PL, Math.PI * .15, Math.PI * .28), mat); fr.material.side = T.DoubleSide;
+  fr.position.set(0, 1.1, -.03); fr.scale.set(1.08, 1.06, 1.06); g.add(fr);
+  const frEdge = new T.Mesh(new T.TorusGeometry(.425 * Math.sin(Math.PI * .43), .03, 8, 24, PL), mat2); frEdge.rotation.set(Math.PI / 2, 0, Math.PI / 2 - PL / 2); frEdge.position.set(0, 1.1 + .425 * 1.06 * Math.cos(Math.PI * .43), -.03); frEdge.scale.set(1.08, 1.06, 1); g.add(frEdge);
+  // 後面和兩側：順著頭形往下，長髮再接一段直直的
+  const bk = new T.Mesh(new T.SphereGeometry(.43, 30, 12, Math.PI / 2 + PL / 2, Math.PI * 2 - PL, Math.PI * .15, Math.PI * (bobish || longish ? .5 : .42)), mat); bk.material.side = T.DoubleSide;
+  bk.position.set(0, 1.1, -.03); bk.scale.set(1.08, 1.06, 1.06); g.add(bk);
+  if (longish) { const ln = new T.Mesh(new T.CylinderGeometry(.46, .5, .4, 30, 1, true, PL / 2, Math.PI * 2 - PL), mat); ln.material.side = T.DoubleSide; ln.position.set(0, .9, -.03); ln.scale.set(1.08, 1, 1.06); g.add(ln); }
+  if (longish || bobish) for (const sd of [-1, 1]) { const sl = new T.Mesh(new T.CapsuleGeometry(.08, longish ? .4 : .2, 6, 12), mat); sl.position.set(sd * .38, longish ? .88 : 1.0, .14); sl.scale.set(.85, 1, .9); g.add(sl); outline(sl, 1.06); }
+  return cap;
+}
 function addHair(g, o) {
   const mat = hairMat(o.hair), st = o.style || 'fluffy';
   const covered = o.cap || o.hat;
@@ -471,13 +531,15 @@ function makePerson(o) {
   addOutfit(g, o, arms);
   if (o.apron) { const ap = new T.Mesh(new T.SphereGeometry(.19, 12, 10, 0, Math.PI * 2, Math.PI * .3, Math.PI * .5), M(o.apron)); ap.position.set(0, .52, .03); ap.scale.set(1, 1.1, 1); g.add(ap); }
   const head = new T.Mesh(new T.SphereGeometry(.34, 22, 16), M(o.skin)); head.position.y = 1.08; head.scale.set(1.05, .95, 1); g.add(head);
-  const hair = new T.Mesh(new T.SphereGeometry(.385, 28, 18, 0, Math.PI * 2, 0, Math.PI * .55), hairMat(o.hair)); hair.position.set(0, 1.1, -.04); hair.rotation.x = -.5; hair.scale.set(1.08, 1.06, 1.06); g.add(hair);
-  addHair(g, o);
+  const hm = o.hm != null ? o.hm : HAIR_MODE;
+  let hair;
+  if (hm) hair = addHairV(g, o, hm);
+  else { hair = new T.Mesh(new T.SphereGeometry(.385, 28, 18, 0, Math.PI * 2, 0, Math.PI * .55), hairMat(o.hair)); hair.position.set(0, 1.1, -.04); hair.rotation.x = -.5; hair.scale.set(1.08, 1.06, 1.06); g.add(hair); addHair(g, o); }
   if (o.pony) {
-    lock(g, hairMat(o.hair), .5, .13, Math.PI, 1.0, .55, .25, 0, .4); lock(g, hairMat(o.hair), .4, .09, Math.PI + .25, 1.05, .45, .2, .2, .4);
+    lock(g, hairMatFor(o), .5, .15, Math.PI, 1.0, .55, .25, 0, .42); lock(g, hairMatFor(o), .4, .11, Math.PI + .25, 1.05, .45, .2, .2, .42);
     const tie = new T.Mesh(new T.TorusGeometry(.06, .025, 6, 12), M('#ff5a8a')); tie.position.set(0, 1.2, -.33); tie.rotation.x = .3; g.add(tie);
   }
-  if (o.buns) for (const s of [-1, 1]) { const bn = new T.Mesh(new T.SphereGeometry(.12, 16, 12), hairMat(o.hair)); bn.position.set(s * .26, 1.36, -.05); g.add(bn); }
+  if (o.buns) for (const s of [-1, 1]) { const bn = new T.Mesh(new T.SphereGeometry(.13, 16, 12), hairMatFor(o)); bn.position.set(s * .26, 1.36, -.05); g.add(bn); }
   if (o.hat) { cyl(.25, .3, .24, o.hat, 0, 1.47, -.03, g); const top = new T.Mesh(new T.SphereGeometry(.24, 14, 10), M(o.hat)); top.position.set(0, 1.64, -.03); top.scale.set(1.25, .75, 1.25); g.add(top); }
   if (o.cap) { const cp = new T.Mesh(new T.SphereGeometry(.44, 22, 12, 0, Math.PI * 2, 0, Math.PI * .42), M(o.cap)); cp.position.set(0, 1.1, -.03); cp.rotation.x = -.2; g.add(cp); outline(cp, 1.03); const brim = new T.Mesh(new T.CylinderGeometry(.24, .24, .035, 16, 1, false, -Math.PI / 2, Math.PI), M(o.cap)); brim.position.set(0, 1.33, .33); brim.rotation.x = .12; g.add(brim); }
   for (const s of [-1, 1]) {
@@ -1298,5 +1360,6 @@ function step(dt) {
   camera.position.copy(camPos); camera.lookAt(camLook);
   sun.position.set(camLook.x - 6, 14, camLook.z + 8); sun.target.position.copy(camLook);
 }
+window.__setHair = m => { HAIR_MODE = m; };
 window.__game = { piles, trash, route, UPGRADES, upgCost, get upgStand() { return upgStand; }, S, step, player, stations, shelf, counter: () => counter, customers, tables, staff, pads, finishPad, UNLOCKS };
 requestAnimationFrame(frame);
