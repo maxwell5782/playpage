@@ -167,6 +167,10 @@ function howDraw(){const ex=[
       if(e.cats.includes(k)){if(catImg.complete)x.drawImage(catImg,cc*s+3,r*s+3,s-6,s-6)}
       else if(e.hl(k)&&e.id!=='how1'){x.strokeStyle='rgba(70,45,38,.7)';x.lineWidth=3.5;x.lineCap='round';x.beginPath();x.moveTo(cc*s+10,r*s+10);x.lineTo(cc*s+s-10,r*s+s-10);x.moveTo(cc*s+s-10,r*s+10);x.lineTo(cc*s+10,r*s+s-10);x.stroke()}}
   }}
+// iOS Safari ignores user-scalable=no: block pinch and double-tap zoom ourselves
+for(const ev of['gesturestart','gesturechange','gestureend'])document.addEventListener(ev,e=>e.preventDefault(),{passive:false});
+document.addEventListener('touchmove',e=>{if(e.touches.length>1)e.preventDefault()},{passive:false});
+let lastTouchEnd=0;document.addEventListener('touchend',e=>{const t=Date.now();if(t-lastTouchEnd<350&&!e.target.closest('#cv'))e.preventDefault();lastTouchEnd=t},{passive:false});
 homeUpd();
 window.__cats={get G(){return G},S,startLevel,tapCat,parse,TOTAL};
 })();
