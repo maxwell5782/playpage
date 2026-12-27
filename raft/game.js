@@ -59,7 +59,7 @@ const BLD = {
   fishspot: { name: '釣魚台', cost: { wood: 5, plastic: 2 }, lv: 3, desc: '放在邊邊，站上去就能釣魚', edge: true, walk: true, icon: 'fishspot' },
   flower: { name: '小花盆', cost: { wood: 1, leaf: 2 }, lv: 3, desc: '裝飾，讓木筏更像家', icon: 'flower' },
   planter: { name: '菜園', cost: { wood: 4, leaf: 3, plastic: 1 }, lv: 4, desc: '澆水就會長出蔬菜', icon: 'planter' },
-  chest: { name: '儲物箱', cost: { wood: 8, metal: 1 }, lv: 5, desc: '每樣東西可以多放 30 個', icon: 'chest' },
+  chest: { name: '儲物箱', cost: { wood: 8, metal: 1 }, lv: 3, desc: '每樣東西可以多放 40 個', icon: 'chest' },
   lantern: { name: '燈籠', cost: { wood: 2, cloth: 1, metal: 1 }, lv: 5, desc: '裝飾，暴風雨的時候會亮', icon: 'lantern' },
   lookout: { name: '瞭望台', cost: { wood: 10, metal: 3, cloth: 2 }, lv: 6, desc: '看得更遠：漂來的東西更多，也更常遇到落海的人', one: true, icon: 'lookout' },
   sail: { name: '船帆', cost: { wood: 8, cloth: 6 }, lv: 7, desc: '木筏漂得更快，漂流物更多', one: true, icon: 'sail' },
@@ -154,7 +154,7 @@ const isRaft = (i, j) => TS.has(key(i, j));
 const isGhost = (i, j) => S.ghost[key(i, j)] !== undefined;
 const inGrid = (i, j) => i >= 0 && j >= 0 && i < GW && j < GH;
 const D4 = [[0, -1], [1, 0], [-1, 0], [0, 1]];
-const capOf = () => 30 + 30 * countB('chest');
+const capOf = () => 50 + 40 * countB('chest');
 const ghostN = fl => Object.keys(S.ghost).filter(k => is2(k) === !!fl).length;
 function countB(t) { let n = 0; for (const k in S.bld) if (S.bld[k].t === t) n++; return n; }
 function bedCount() { let n = 0; for (const k in S.bld) { const b = S.bld[k]; if (b.bp >= 1) n += b.t === 'bed' ? 1 : b.t === 'room' ? 2 : 0; } return n; }
@@ -382,6 +382,8 @@ function chooseTask(c) {
     else at = standNear(c, pk);
     if (at) return { k: 'build', bk: pk, ghost: pbi.ghost, at, job: 'build' };
   }
+  // 清水快不夠了：誰有空就去收
+  if (S.res.water < 6) for (const k in S.bld) { const b = S.bld[k]; if (isCatch(b.t) && b.bp >= 1 && b.w >= 1 && !b.claim) { const at = standNear(c, k); if (at) return { k: 'collect', b, bk: k, at, job, help: true }; } }
   // 自己的工作沒事做：去幫別人的工作
   for (const j of ['farm', 'cook', 'fish', 'hook']) { if (j === job) continue; t = tryJob(c, j); if (t) { t.help = true; return t; } }
   // 都沒事：休息一下
@@ -594,7 +596,7 @@ const Q = [
   { t: '把木筏加到 16 塊', ic: 'wood', f: () => [S.tiles.length, 16], r: { metal: 2 } },
   { get t() { return (bedCount() > S.ps.length ? '' : '多蓋一張床，') + '救起 3 位夥伴'; }, ic: 'ring', f: () => [S.stat.rescued, 3], r: { wood: 6 } },
   { t: '撐過一場暴風雨', ic: 'drop', f: () => [S.stat.storms, 1], r: { metal: 2, cloth: 2 } },
-  { t: '蓋一個儲物箱（5 級）', ic: 'chest', f: () => [builtN('chest'), 1], r: { plastic: 4 } },
+  { t: '蓋一個儲物箱（3 級）', ic: 'chest', f: () => [builtN('chest'), 1], r: { plastic: 4 } },
   { t: '蓋瞭望台（6 級）', ic: 'lookout', f: () => [builtN('lookout'), 1], r: { metal: 2 } },
   { t: '在上面那格有木板的地方蓋樓梯', ic: 'stairs', f: () => [builtN('stairs'), 1], r: { wood: 6 } },
   { t: '點「看二樓」，把二樓加到 4 塊', ic: 'wood', f: () => [S.tiles2.length, 4], r: { metal: 2 } },
@@ -711,7 +713,7 @@ function update(dt) {
   // 建築
   for (const k in S.bld) {
     const b = S.bld[k]; if (b.bp < 1 || S.cracks[k]) continue;
-    if (isCatch(b.t)) b.w = Math.min(capW(b.t), (b.w || 0) + dt / 32 * (b.t === 'tank' ? 1.6 : 1) * (1 + storm * 4) * nearWind(k));
+    if (isCatch(b.t)) b.w = Math.min(capW(b.t), (b.w || 0) + dt / 22 * (b.t === 'tank' ? 1.6 : 1) * (1 + storm * 4) * nearWind(k));
     if (b.t === 'planter') { if (b.wet > 0) { b.wet -= dt; b.g = Math.min(1, (b.g || 0) + dt / 45 * nearWind(k)); } }
   }
   // 角色
@@ -1252,7 +1254,7 @@ function render() {
     if (f.txt) { ctx.font = `900 ${6 * SC}px ${getComputedStyle(document.body).fontFamily}`; ctx.lineWidth = SC * 1.4; ctx.strokeStyle = '#2b1d14'; ctx.strokeText(f.txt, x, y); ctx.fillStyle = '#fff'; ctx.fillText(f.txt, x, y); }
     else {
       const im = ISPR[f.k]; ctx.drawImage(im, x - im.width * SC * .5 - 4 * SC, y - im.height * SC * .5, im.width * SC * .8, im.height * SC * .8);
-      ctx.font = `900 ${6 * SC}px sans-serif`; ctx.lineWidth = SC * 1.4; ctx.strokeStyle = '#2b1d14'; const s = '+' + f.n; ctx.strokeText(s, x + 5 * SC, y); ctx.fillStyle = '#fff'; ctx.fillText(s, x + 5 * SC, y);
+      ctx.font = `900 ${6 * SC}px ${FAM || (FAM = getComputedStyle(document.body).fontFamily)}`; ctx.lineWidth = SC * 1.4; ctx.strokeStyle = '#2b1d14'; const s = '+' + f.n; ctx.strokeText(s, x + 5 * SC, y); ctx.fillStyle = '#fff'; ctx.fillText(s, x + 5 * SC, y);
     }
     ctx.globalAlpha = 1;
   }
@@ -1311,6 +1313,29 @@ $('nWater').addEventListener('pointerdown', e => { e.stopPropagation(); setTimeo
 $('icFood').replaceWith(Object.assign(iconCanvas('cfish', 22), { id: 'icFood' }));
 $('icWater').replaceWith(Object.assign(iconCanvas('water', 22), { id: 'icWater' }));
 let lastQ = -1, roomT = -9, roomV = false;
+// 「下一步」小提示：照現在的狀況建議可以做什麼（每 2 秒算一次）
+let nextT = -9, nextV = null, nextIc = '';
+function nextStep() {
+  if (gameT - nextT < 2) return nextV; nextT = gameT;
+  const cap = capOf(), np = S.ps.length, built = t => builtN(t) + Object.values(S.bld).filter(b => b.t === t && b.bp < 1).length;
+  const can = t => BLD[t].lv <= S.lv && have(BLD[t].cost);
+  const list = [];
+  if (Object.keys(S.cracks).length) list.push(['hammer', '點裂掉的木板，把它修好']);
+  if (S.res.water < 4 && built('catcher') + built('tank') * 2 < 1 + Math.ceil(np / 2)) list.push(['catcher', can('catcher') ? '清水不夠用，多蓋一個集水器' : '清水不夠用，撈塑膠來蓋集水器']);
+  if (S.res.cfish + S.res.veg + S.res.coco < 4 && S.lv >= 3) {
+    if (!built('grill')) list.push(['grill', '沒東西吃了，蓋一個烤架']);
+    else if (!built('fishspot')) list.push(['fishspot', '沒東西吃了，在邊邊蓋釣魚台']);
+    else if (!S.ps.some(p => p.job === 'fish' || p.job === 'cook') && np) list.push(['person', '點夥伴，叫一位去釣魚']);
+  }
+  if (built('planter') && np && !S.ps.some(p => p.job === 'farm') && (S.q < Q.length && Q[S.q].ic === 'veg' || S.res.veg < 3)) list.push(['sprout', '點夥伴選「種菜」，菜園才有人澆水']);
+  if (S.lv >= 2 && np < 8 && bedCount() <= np) list.push(['bed', can('bed') ? '多蓋一張床，就能救更多人' : '集木頭、葉子和布，蓋一張床']);
+  const nearFull = MATS.filter(k => S.res[k] >= cap * .8).length >= 2;
+  if (nearFull && !built('chest') && can('chest')) list.push(['chest', '材料快放滿了，蓋一個儲物箱']);
+  if (nearFull && S.tiles.length + Object.keys(S.ghost).length < maxTiles() && have(floorCost())) list.push(['wood', '材料很多，點木筏旁邊的海加大木筏']);
+  for (const t of BORDER) { const B = BLD[t]; if (B.lv <= S.lv && !built(t) && t !== 'flower' && t !== 'lantern' && can(t) && !(B.fl === '2' && !S.tiles2.length)) { list.push([t, '可以蓋「' + B.name + '」了：' + B.desc]); break; } }
+  nextV = list[0] ? list[0][1] : null; nextIc = list[0] ? list[0][0] : '';
+  return nextV;
+}
 // 有沒有地方可以蓋這個建築（每秒算一次）
 function noRoom(t) {
   if (gameT - roomT < 1) return roomV; roomT = gameT;
@@ -1330,11 +1355,17 @@ function updateHud() {
     const q = Q[S.q]; const [a, b] = q.f();
     if (lastQ !== S.q) { lastQ = S.q; const ic = iconCanvas(q.ic, 22); ic.id = 'qIcon'; $('qIcon').replaceWith(ic); }
     $('qText').innerHTML = ''; $('qText').append(q.t);
-    if (BLD[q.ic] && a < b && BLD[q.ic].lv <= S.lv && noRoom(q.ic)) $('qText').append('（沒空位了，先加木板）');
+    if (BLD[q.ic] && a < b && BLD[q.ic].lv <= S.lv && noRoom(q.ic)) $('qText').append('（沒空位，先加木板）');
     if (q.t.includes('二樓加到') && a < b && S.tiles2.length && !ghostN(true) && !addable2().length) $('qText').append('（二樓下面要有一樓木板，先在樓梯上面那格的左右加木板）');
     if (b > 1) { const sp = document.createElement('span'); sp.textContent = Math.min(a, b) + '/' + b; $('qText').append(sp); }
   } else { $('qText').textContent = '海上家園完成了！繼續收集吧'; }
   qe.classList.toggle('done', qFlash > 0);
+  { const nv = S.q >= 5 ? nextStep() : null, ne = $('next');
+    // 跟任務在講同一件事就不用重複
+    const qtxt = $('qText').textContent;
+    const show = !!nv && !(nextIc && BLD[nextIc] && qtxt.includes(BLD[nextIc].name));
+    if (show && $('nText').textContent !== nv) { $('nText').textContent = nv; const ic = iconCanvas(nextIc, 18); ic.id = 'nIcon'; $('nIcon').replaceWith(ic); }
+    ne.classList.toggle('on', show); }
   const fb = $('floorBtn'); const has2 = S.tiles2.length > 0; fb.style.display = has2 ? '' : 'none'; fb.textContent = view === 2 ? '看一樓' : '看二樓'; fb.classList.toggle('on', view === 2);
   const r = $('hud').getBoundingClientRect(); viewTop = Math.ceil(r.bottom * DPR / SC) + 22;
 }
