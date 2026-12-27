@@ -370,6 +370,65 @@ function lock(g, mat, len, w, theta, elev, tilt, bend, twist, R) {
   g.add(m); return m;
 }
 function clump(g, mat, r, x, y, z, sx, sy, sz) { const m = new T.Mesh(CLUMP, mat); m.scale.set(r * (sx || 1), r * (sy || 1), r * (sz || 1)); m.position.set(x, y, z); g.add(m); return m; }
+// 髮束：從髮旋沿著頭形長出去的一整條厚髮束（中間寬、根部和尾端尖）
+const HC = new T.Vector3(0, 1.08, -.02);
+function sdir(phi, th) { return new T.Vector3(Math.sin(phi) * Math.sin(th), Math.cos(phi), Math.sin(phi) * Math.cos(th)); }
+function strandPath(W, phiE, thE, ext, curl, flick) {
+  const a = sdir(W.phi, W.th), b = sdir(phiE, thE), ang = a.angleTo(b), pts = [];
+  const N1 = 16;
+  for (let i = 0; i <= N1; i++) {
+    const t = i / N1, d = ang < 1e-4 ? a.clone() : a.clone().multiplyScalar(Math.sin((1 - t) * ang) / Math.sin(ang)).add(b.clone().multiplyScalar(Math.sin(t * ang) / Math.sin(ang)));
+    const r = .352 + .03 * Math.sin(Math.PI * Math.min(1, t * 1.15)) + (ext ? 0 : flick * t * t * t * 3);
+    pts.push(HC.clone().add(d.multiplyScalar(r)));
+  }
+  if (ext > 0) { // 長髮：從頭的下緣直直往下垂，尾端往內彎
+    const last = pts[pts.length - 1], out = new T.Vector3(last.x - HC.x, 0, last.z - HC.z).normalize();
+    const N2 = 8;
+    for (let i = 1; i <= N2; i++) { const t = i / N2; pts.push(last.clone().add(new T.Vector3(0, -ext * t, 0)).add(out.clone().multiplyScalar(.035 * Math.sin(t * Math.PI * .8) - curl * t * t * 1.6))); }
+  }
+  return pts;
+}
+function strandGeo(pts, wmax, inflate, thick) {
+  const n = pts.length, R = 8, pos = [], idx = [];
+  const len = []; let L = 0; for (let i = 0; i < n; i++) { if (i) L += pts[i].distanceTo(pts[i - 1]); len.push(L); }
+  for (let i = 0; i < n; i++) {
+    const t = len[i] / L, p = pts[i];
+    const T_ = pts[Math.min(n - 1, i + 1)].clone().sub(pts[Math.max(0, i - 1)]).normalize();
+    const c = new T.Vector3(HC.x, Math.min(p.y, HC.y), HC.z), Nn = p.clone().sub(c).normalize();
+    Nn.sub(T_.clone().multiplyScalar(Nn.dot(T_))).normalize();
+    const B = new T.Vector3().crossVectors(T_, Nn).normalize();
+    const f = t < .45 ? .3 + .7 * Math.sin(t / .45 * Math.PI / 2) : Math.pow(Math.cos((t - .45) / .55 * Math.PI / 2), .75);
+    const ii = inflate * Math.min(1, f * 1.3), w = Math.max(.004, wmax * f) + ii, h = (.012 + .04 * f) * (thick || 1) + ii;
+    for (let k = 0; k < R; k++) { const q = k / R * Math.PI * 2; pos.push(...p.clone().add(B.clone().multiplyScalar(Math.cos(q) * w)).add(Nn.clone().multiplyScalar(Math.sin(q) * h + h * .35 - .01)).toArray()); }
+  }
+  for (let i = 0; i < n - 1; i++) for (let k = 0; k < R; k++) { const a = i * R + k, b = i * R + (k + 1) % R, c2 = a + R, d = b + R; idx.push(a, c2, b, b, c2, d); }
+  const tip = pos.length / 3; pos.push(...pts[n - 1].toArray()); for (let k = 0; k < R; k++) idx.push((n - 1) * R + k, tip, (n - 1) * R + (k + 1) % R);
+  const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
+  return g;
+}
+const STRAND_GEO = {};
+function strand(g, mat, W, phiE, thE, wmax, ext, curl, flick) {
+  const k = [phiE, thE, wmax, ext, curl, flick].map(v => v.toFixed(3)).join();
+  if (!STRAND_GEO[k]) { const pts = strandPath(W, phiE, thE, ext, curl, flick); STRAND_GEO[k] = [strandGeo(pts, wmax, 0), strandGeo(pts, wmax, .014)]; }
+  const m = new T.Mesh(STRAND_GEO[k][0], mat); m.userData.noShadow = true; g.add(m);
+  const o = new T.Mesh(STRAND_GEO[k][1], OUTLINE_MAT); o.userData.ol = true; m.add(o);
+  return m;
+}
+const HB_GEO = {};
+function hairBaseGeo(deep) { // 頭形的髮底，前面停在髮際線、兩側和後面比較低
+  const k = deep ? 1 : 0; if (HB_GEO[k]) return HB_GEO[k];
+  const geo = new T.SphereGeometry(.358, 32, 20), p = geo.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    const v = new T.Vector3(p.getX(i), p.getY(i), p.getZ(i)).normalize();
+    let phi = Math.acos(v.y); const th = Math.atan2(v.x, v.z), fr = (1 + Math.cos(th)) / 2;
+    const lim = 1.05 * fr + (deep ? 1.8 : 1.7) * (1 - fr);
+    if (phi > lim) phi = lim;
+    const d = sdir(phi, th).multiplyScalar(.358);
+    p.setXYZ(i, d.x + HC.x, d.y + HC.y, d.z + HC.z);
+  }
+  geo.computeVertexNormals();
+  return HB_GEO[k] = geo;
+}
 let HAIR_MODE = 1;
 const SOLID_HAIR = {};
 function solidHair(hex) { return SOLID_HAIR[hex] || (SOLID_HAIR[hex] = new T.MeshStandardMaterial({ color: hex, roughness: .5, metalness: 0 })); }
@@ -380,18 +439,24 @@ function addHairV(g, o, hm) {
   const mat = solidHair(o.hair), mat2 = solidHair('#' + new T.Color(o.hair).multiplyScalar(.86).getHexString());
   const longish = st === 'long', bobish = st === 'bob';
   if (hm === 1) {
-    const cap = new T.Mesh(new T.SphereGeometry(.4, 28, 18, 0, Math.PI * 2, 0, Math.PI * .52), mat); cap.position.set(0, 1.1, -.04); cap.rotation.x = -.45; cap.scale.set(1.08, 1.08, 1.06); g.add(cap);
-    // 大片瀏海：5 片厚厚的尖髮束，左右交疊
-    for (let i = 0; i < 5; i++) { const u = (i - 2) / 2; lock(g, i % 2 ? mat2 : mat, (st === 'spiky' ? .26 : .34) - Math.abs(u) * .05, .19, u * .9 + .08, .28 + Math.abs(u) * .2, .7 + Math.abs(u) * .1, .38, -u * .35 + .15, .35); }
-    const sideLen = longish ? .66 : bobish ? .46 : .3, backLen = longish ? .76 : bobish ? .48 : .34;
-    for (const sd of [-1, 1]) for (let j = 0; j < 3; j++) lock(g, j % 2 ? mat2 : mat, sideLen - j * .03, .22, sd * (1.2 + j * .32), .95 + j * .05, .1, .1, sd * .05, .37);
-    for (let j = 0; j < 8; j++) { const th = Math.PI * (.62 + .76 * j / 7); lock(g, j % 2 ? mat2 : mat, backLen - (j % 2) * .05, .25, th, 1.0, .16, .08, (j - 3.5) * .04, .37); }
-    // 外層：頭頂往外翻的大髮束，讓輪廓有起伏
-    if (!covered) for (let j = 0; j < 7; j++) { const th = j / 7 * Math.PI * 2 + .3; lock(g, j % 2 ? mat : mat2, .3, .2, th, .55, 1.15, .3, 0, .3); }
-    if (st === 'spiky' && !covered) for (let k = 0; k < 6; k++) lock(g, mat, .24, .13, k / 6 * Math.PI * 2, .3, 2.5, -.15, 0, .34);
-    if (longish) clump(g, mat, .34, 0, .95, -.18, 1.1, 1.45, .75);
-    if (bobish) clump(g, mat, .34, 0, 1.0, -.13, 1.14, 1.1, .86);
-    return cap;
+    // 底層：順著頭形的深色髮底，邊緣藏在髮束下面，只用來補髮束之間的縫
+    const under = solidHair('#' + new T.Color(o.hair).multiplyScalar(.7).getHexString());
+    const base = new T.Mesh(hairBaseGeo(longish || bobish), under); g.add(base);
+    const W = { phi: .42, th: Math.PI }; // 髮旋（頭頂偏後）
+    const spk = st === 'spiky', cur = st === 'curly';
+    const flick = covered ? .015 : spk ? .06 : cur ? .04 : .02;
+    let n = 0; const S = (phiE, thE, wmax, ext, curl, fl) => strand(g, n++ % 2 ? mat2 : mat, W, phiE, thE, wmax, ext || 0, curl || 0, fl == null ? flick : fl);
+    // 瀏海：從髮旋越過頭頂一路長到額頭，稍微往一邊斜
+    const bang = spk ? 1.12 : 1.22;
+    [-.78, -.47, -.17, .12, .42, .72].forEach((t, i) => S(bang + Math.abs(t) * .22 + (i % 2) * .05, t + .1, .15));
+    // 兩側：蓋過耳朵上緣；長髮、鮑伯頭再往下垂
+    const sideExt = longish ? .34 : bobish ? .14 : 0, backExt = longish ? .4 : bobish ? .14 : 0;
+    for (const sd of [-1, 1]) [1.05, 1.38, 1.7, 2.0].forEach((t, j) => S((longish || bobish ? 1.78 : 1.6) + j * .06, sd * t, .17, j ? sideExt : sideExt * .8, bobish ? .06 : longish ? .03 : 0));
+    // 後面
+    for (let j = 0; j < 5; j++) { const t = Math.PI + (j - 2) * .36; S(longish || bobish ? 1.75 : 1.85, t, .19, backExt + (longish || bobish ? .07 : 0), bobish ? .07 : longish ? .03 : 0); }
+    // 頭頂多疊兩束短的，讓輪廓有層次
+    if (spk && !covered) for (let k = 0; k < 5; k++) lock(g, mat, .22, .12, k / 5 * Math.PI * 2 + .5, .32, 2.4, -.15, 0, .36);
+    return base;
   }
   if (hm === 2) {
     const cap = new T.Mesh(new T.SphereGeometry(.4, 24, 16, 0, Math.PI * 2, 0, Math.PI * .5), mat); cap.position.set(0, 1.1, -.05); cap.rotation.x = -.45; cap.scale.set(1.06, 1.05, 1.05); g.add(cap);
@@ -538,13 +603,21 @@ function makePerson(o) {
   let hair;
   if (hm) hair = addHairV(g, o, hm);
   else { hair = new T.Mesh(new T.SphereGeometry(.385, 28, 18, 0, Math.PI * 2, 0, Math.PI * .55), hairMat(o.hair)); hair.position.set(0, 1.1, -.04); hair.rotation.x = -.5; hair.scale.set(1.08, 1.06, 1.06); g.add(hair); addHair(g, o); }
-  if (o.pony) {
+  if (o.pony && hm) {} else if (o.pony && false) { // 馬尾：從髮圈垂下來的兩束
+    for (const [dx, w, ln] of [[-.03, .11, 1], [.04, .09, .85]]) {
+      const pts = [[0, 1.16, -.38], [0, 1.1, -.46], [0, 1.0, -.5], [0, .9, -.49], [0, .8, -.45]].slice(0, ln < 1 ? 4 : 5).map(([x, y, z], i) => new T.Vector3(x + dx * i * .5, y, z));
+      const k = 'pony' + dx; if (!STRAND_GEO[k]) STRAND_GEO[k] = [strandGeo(pts, w, 0, 2.2), strandGeo(pts, w, .014, 2.2)];
+      const m = new T.Mesh(STRAND_GEO[k][0], dx < 0 ? hairMatFor(o) : solidHair('#' + new T.Color(o.hair).multiplyScalar(.86).getHexString())); g.add(m);
+      const ol = new T.Mesh(STRAND_GEO[k][1], OUTLINE_MAT); ol.userData.ol = true; m.add(ol);
+    }
+    const tie = new T.Mesh(new T.TorusGeometry(.06, .025, 6, 12), M('#ff5a8a')); tie.position.set(0, 1.15, -.4); tie.rotation.x = .6; g.add(tie);
+  } else if (o.pony && !hm) {
     lock(g, hairMatFor(o), .5, .15, Math.PI, 1.0, .55, .25, 0, .42); lock(g, hairMatFor(o), .4, .11, Math.PI + .25, 1.05, .45, .2, .2, .42);
     const tie = new T.Mesh(new T.TorusGeometry(.06, .025, 6, 12), M('#ff5a8a')); tie.position.set(0, 1.2, -.33); tie.rotation.x = .3; g.add(tie);
   }
   if (o.buns) for (const s of [-1, 1]) { const bn = new T.Mesh(new T.SphereGeometry(.13, 16, 12), hairMatFor(o)); if (hm) { bn.scale.setScalar(1.15); bn.position.set(s * .3, 1.47, -.06); } else bn.position.set(s * .26, 1.36, -.05); g.add(bn); }
   if (o.hat) { cyl(.25, .3, .24, o.hat, 0, 1.47, -.03, g); const top = new T.Mesh(new T.SphereGeometry(.24, 14, 10), M(o.hat)); top.position.set(0, 1.64, -.03); top.scale.set(1.25, .75, 1.25); g.add(top); }
-  if (o.cap) { const cp = new T.Mesh(new T.SphereGeometry(.44, 22, 12, 0, Math.PI * 2, 0, Math.PI * .42), M(o.cap)); cp.position.set(0, 1.1, -.03); cp.rotation.x = -.2; g.add(cp); outline(cp, 1.03); const brim = new T.Mesh(new T.CylinderGeometry(.24, .24, .035, 16, 1, false, -Math.PI / 2, Math.PI), M(o.cap)); brim.position.set(0, 1.33, .33); brim.rotation.x = .12; g.add(brim); }
+  if (o.cap) { const cp = new T.Mesh(new T.SphereGeometry(.44, 22, 12, 0, Math.PI * 2, 0, Math.PI * .42), M(o.cap)); cp.position.set(0, 1.1, -.03); cp.rotation.x = -.2; if (hm) cp.scale.setScalar(1.05); g.add(cp); outline(cp, 1.03); const brim = new T.Mesh(new T.CylinderGeometry(.24, .24, .035, 16, 1, false, -Math.PI / 2, Math.PI), M(o.cap)); brim.position.set(0, 1.33, .33); brim.rotation.x = .12; g.add(brim); }
   for (const s of [-1, 1]) {
     const e = new T.Mesh(EYE_GEO, M('#2a1a10')); e.position.set(s * .12, 1.05, .312); e.scale.set(.85, 1.2, .5); g.add(e);
     const hi = new T.Mesh(HI_GEO, HI_MAT); hi.position.set(s * .12 + .02, 1.085, .34); g.add(hi);
