@@ -28,12 +28,12 @@ const catImg=new Image();catImg.src='data:image/svg+xml,'+encodeURIComponent('<s
 catImg.onload=()=>{draw();howDraw()};
 
 // colors: distinct hues + dark borders between regions, so color is never the only cue
-const COL=['#F49AB0','#F6D25A','#78AEEA','#B39BEA','#8FD27F','#F5A05A','#C4BCB3','#5DCBC4','#C9A27A','#E07FD0'];
+const COL=['#F49AB0','#F6D25A','#78AEEA','#B39BEA','#8FD27F','#F5A05A','#C4BCB3','#5DCBC4','#C9A27A','#E07FD0','#E86B6B','#5B7FD6','#C5D86D','#4FA37A','#7D8A99'];
 // pick which color goes to which region so touching regions look as different as possible
 function hex2lab(h){let [r,g,b]=[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255).map(v=>v>.04045?((v+.055)/1.055)**2.4:v/12.92);
   let x=(r*.4124+g*.3576+b*.1805)/.9505,y=r*.2126+g*.7152+b*.0722,z=(r*.0193+g*.1192+b*.9505)/1.089;
   const f=t=>t>.008856?Math.cbrt(t):7.787*t+16/116;x=f(x);y=f(y);z=f(z);return[116*y-16,500*(x-y),200*(y-z)]}
-const LAB=COL.map(hex2lab);const DE=COL.map((_,i)=>COL.map((_,j)=>Math.hypot(LAB[i][0]-LAB[j][0],LAB[i][1]-LAB[j][1],LAB[i][2]-LAB[j][2])));
+const LAB=COL.map(hex2lab);const DARK=LAB.map(l=>l[0]<62);const DE=COL.map((_,i)=>COL.map((_,j)=>Math.hypot(LAB[i][0]-LAB[j][0],LAB[i][1]-LAB[j][1],LAB[i][2]-LAB[j][2])));
 function colorMap(n,reg,seed){const adj=new Set();
   for(let r=0;r<n;r++)for(let c=0;c<n;c++){const k=r*n+c;for(const j of[c<n-1?k+1:-1,r<n-1?k+n:-1,(c<n-1&&r<n-1)?k+n+1:-1,(c>0&&r<n-1)?k+n-1:-1]){if(j<0)continue;const a=reg[k],b=reg[j];if(a!==b)adj.add(Math.min(a,b)*16+Math.max(a,b))}}
   const pairs=[...adj].map(v=>[v>>4,v&15]);let s=seed|0;const rnd=()=>(s=Math.imul(s^s>>>15,2246822507)+1013904223|0,(s>>>0)/4294967296);
@@ -46,10 +46,10 @@ function colorMap(n,reg,seed){const adj=new Set();
 const LV=window.LEVELS.split(',');
 const TOTAL=LV.length;
 function parse(i){const s=LV[i];let n=5;while(n*n+n<s.length)n++;
-  return{n,reg:[...s.slice(0,n*n)].map(Number),sol:[...s.slice(n*n)].map(Number)}}
+  return{n,reg:[...s.slice(0,n*n)].map(ch=>parseInt(ch,36)),sol:[...s.slice(n*n)].map(ch=>parseInt(ch,36))}}
 
 // ---------- save ----------
-const KEY='cats_v2'; // v2 = harder level set (PR after #85)
+const KEY='cats_v3'; // bump whenever the level set changes
 let S={done:'',cur:0,how:false};
 try{Object.assign(S,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
 if(S.done.length<TOTAL)S.done=S.done.padEnd(TOTAL,'0');
@@ -133,7 +133,7 @@ function draw(){if(!G||!cs)return;const n=G.n;cx.setTransform(dpr,0,0,dpr,0,0);c
     cx.fillStyle=COL[G.cm[G.reg[k]]];rr(x+g/2,y+g/2,cs-g,cs-g,cs*.12);cx.fill();
     if(G.flash===k&&now-G.ft<600){cx.fillStyle=`rgba(232,74,95,${.75*(1-(now-G.ft)/600)})`;rr(x+g/2,y+g/2,cs-g,cs-g,cs*.12);cx.fill()}
     const s=G.st[k];
-    if(s===1){cx.strokeStyle='rgba(70,45,38,.72)';cx.lineWidth=Math.max(2.5,cs*.09);cx.lineCap='round';const m=cs*.3;
+    if(s===1){cx.strokeStyle=DARK[G.cm[G.reg[k]]]?'rgba(255,255,255,.9)':'rgba(70,45,38,.72)';cx.lineWidth=Math.max(2.5,cs*.09);cx.lineCap='round';const m=cs*.3;
       cx.beginPath();cx.moveTo(x+m,y+m);cx.lineTo(x+cs-m,y+cs-m);cx.moveTo(x+cs-m,y+m);cx.lineTo(x+m,y+cs-m);cx.stroke()}
     else if(s===2){cx.fillStyle='rgba(70,45,38,.35)';cx.beginPath();cx.arc(x+cs/2,y+cs/2,Math.max(2.5,cs*.07),0,7);cx.fill()}
     else if(s===3){let sc=1;if(pop&&pop.k===k){const t=Math.min(1,(now-pop.t)/400);sc=t<.6?t/.6*1.15:1.15-.15*(t-.6)/.4}
