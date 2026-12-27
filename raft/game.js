@@ -7,6 +7,11 @@ const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const pick = a => a[Math.floor(Math.random() * a.length)];
 const T = 16, GW = 9, GH = 11, REACH = 64;
 const key = (i, j) => i + ',' + j;
+const FH = 13; // 二樓有多高（像素）
+const is2 = k => k.endsWith(',u'); // 二樓的格子 key 是 "i,j,u"
+const sfx = k => is2(k) ? ',u' : '';
+const k2 = (i, j) => i + ',' + j + ',u';
+const gnd = k => is2(k) ? k.slice(0, -2) : k;
 const unkey = k => k.split(',').map(Number);
 
 // ================= 調色盤與點陣圖工具 =================
@@ -77,12 +82,12 @@ const ICONS = {
   excl: ['rr', 'rr', 'rr', 'rr', '..', 'rr'],
   ring: ['.rxr.', 'r...r', 'x...x', 'r...r', '.rxr.'],
   eye: ['.eee.', 'exxxe', 'exeex', 'exxxe', '.eee.'],
-  zz: ['eeee.', '..e..', '.e...', 'eeee.'],
+  zz: ['bbbb...', '..b....', '.b.....', 'bbbb...', '....bbb', '.....b.', '....bbb'],
   star: ['...y...', '..yyy..', 'yyyyyyy', '.yyyyy.', '.yy.yy.', 'y.....y'],
   bed: ['.......', 'x......', 'xccccc.', 'WrrrrrW', 'W.....W'],
   person: ['.hhh.', 'hffff', '.fff.', '.ttt.', 'ttttt', '.t.t.'],
   lock: ['.mmm.', 'm...m', 'm...m', 'yyyyy', 'yyhyy', 'yyhyy', 'yyyyy'],
-  bag: ['.ddd.', 'd...d', 'WWWWW', 'WwwwW', 'WwwwW', 'WWWWW'],
+  bag: ['d.....d', 'dcdcdcd', 'd.c.c.d', 'dcdcdcd', 'd.c.c.d', '.ddddd.'],
   xmark: ['r...r', '.r.r.', '..r..', '.r.r.', 'r...r'],
 };
 const ICSPR = {};
@@ -241,8 +246,15 @@ const BLD = {
   lookout: { name: '瞭望台', cost: { wood: 10, metal: 3, cloth: 2 }, lv: 6, desc: '看得更遠：漂來的東西更多，也更常遇到落海的人', one: true, icon: 'lookout' },
   sail: { name: '船帆', cost: { wood: 8, cloth: 6 }, lv: 7, desc: '木筏漂得更快，漂流物更多', one: true, icon: 'sail' },
   windmill: { name: '風車', cost: { wood: 8, metal: 4, cloth: 2 }, lv: 8, desc: '旁邊 8 格的集水器、菜園、烤架變快一半', icon: 'windmill' },
+  stairs: { name: '樓梯', cost: { wood: 12, metal: 2 }, lv: 6, desc: '往上蓋二樓！樓梯前面（上面那格）會變成二樓的第一塊地板', walk: true, fl: 'g', one: true, icon: 'stairs' },
+  room: { name: '小屋', cost: { wood: 10, metal: 3, cloth: 3 }, lv: 6, desc: '可以住兩位夥伴，夥伴累了會進去睡一下', fl: '2', icon: 'room' },
+  awning: { name: '涼棚', cost: { wood: 6, cloth: 4, leaf: 4 }, lv: 7, desc: '夥伴休息喝水、聊天的地方', fl: '2', walk: true, icon: 'awning' },
+  tank: { name: '大水塔', cost: { wood: 6, plastic: 8, metal: 3 }, lv: 8, desc: '在高處接雨水，裝得比集水器多一倍、也接得快', fl: '2', icon: 'tank' },
 };
-const BORDER = ['catcher', 'grill', 'bed', 'net', 'fishspot', 'flower', 'planter', 'chest', 'lantern', 'lookout', 'sail', 'windmill'];
+BLD.net.fl = 'g'; BLD.fishspot.fl = 'g';
+const isCatch = t => t === 'catcher' || t === 'tank';
+const capW = t => t === 'tank' ? 10 : 5;
+const BORDER = ['catcher', 'grill', 'bed', 'net', 'fishspot', 'flower', 'planter', 'chest', 'lantern', 'stairs', 'room', 'lookout', 'awning', 'sail', 'tank', 'windmill'];
 const BSPR = {};
 BSPR.catcher = outline(paint(16, 26, r => {
   r(1, 3, 1, 14, '#8a5530'); r(14, 3, 1, 14, '#8a5530');
@@ -302,6 +314,34 @@ BSPR.fishspot = outline(paint(16, 18, r => {
   r(10, 11, 5, 6, '#3b7dd8'); r(10, 11, 5, 1, '#86c8ff'); r(11, 9, 3, 2, '#86c8ff'); r(11, 9, 1, 1, '#e9f0f5'); r(13, 8, 2, 2, '#86c8ff');
   r(1, 2, 1, 15, '#8a5530'); r(3, 2, 1, 15, '#8a5530'); r(1, 6, 3, 1, '#c0844e'); r(1, 12, 3, 1, '#c0844e'); r(2, 0, 1, 3, '#5e3820'); r(0, 1, 1, 4, '#c0844e');
 }));
+BSPR.stairs = outline(paint(16, 16 + FH, r => {
+  const h = 16 + FH;
+  r(1, 0, 2, h, '#8a5530'); r(13, 0, 2, h, '#8a5530'); r(1, 0, 1, h, '#c0844e'); r(13, 0, 1, h, '#c0844e');
+  for (let y = 1; y < h - 1; y += 4) { r(3, y, 10, 3, '#e6b27a'); r(3, y, 10, 1, '#f6d09a'); r(3, y + 2, 10, 1, '#a86a3a'); }
+  r(0, h - 2, 16, 2, '#5e3820');
+}));
+const ROOMS = [['#3b7dd8', '#2a5fae'], ['#3aa860', '#27804a'], ['#e2493a', '#a83226'], ['#f2a33a', '#c07a20']].map(([a, b2]) => outline(paint(16, 25, r => {
+  r(0, 4, 16, 21, a); for (let x = 1; x < 16; x += 3) r(x, 6, 1, 18, b2);
+  r(0, 1, 16, 4, '#6d6d6d'); r(0, 1, 16, 1, '#9d9d9d'); r(0, 4, 16, 1, '#4d4d4d');
+  r(2, 13, 5, 12, '#6b4126'); r(3, 14, 3, 11, '#8a5530'); r(5, 19, 1, 1, '#ffd23f');
+  r(9, 9, 5, 5, '#2b1d14'); r(10, 10, 3, 3, '#ffd87a'); r(10, 10, 1, 1, '#fff6c8');
+  r(8, 15, 7, 2, '#5cbf4a'); r(9, 14, 1, 1, '#ff7fa6'); r(12, 14, 1, 1, '#ffd23f');
+  r(0, 24, 16, 1, b2);
+})));
+BSPR.room = ROOMS[0];
+BSPR.awning = outline(paint(16, 22, r => {
+  r(1, 4, 1, 18, '#8a5530'); r(14, 4, 1, 18, '#8a5530');
+  for (let x = 0; x < 16; x += 2) { r(x, 0, 2, 5, (x / 2) % 2 ? '#ffffff' : '#3cc4b4'); }
+  r(0, 0, 16, 1, '#2a9a8c'); for (let x = 0; x < 16; x += 4) { r(x, 5, 2, 1, '#3cc4b4'); r(x + 2, 5, 2, 1, '#ffffff'); }
+  r(10, 15, 5, 2, '#c0844e'); r(11, 17, 1, 5, '#8a5530'); r(14, 17, 1, 5, '#8a5530'); r(11, 13, 2, 2, '#86c8ff'); r(13, 14, 1, 1, '#ffd23f');
+}));
+BSPR.tank = outline(paint(16, 32, r => {
+  r(2, 16, 2, 16, '#6c7885'); r(12, 16, 2, 16, '#6c7885'); r(2, 16, 1, 16, '#a9b5c1');
+  for (let i = 0; i < 8; i++) { r(4 + i, 18 + i, 1, 1, '#6c7885'); r(11 - i, 18 + i, 1, 1, '#6c7885'); }
+  r(0, 14, 16, 3, '#c0844e'); r(0, 14, 16, 1, '#e6b27a');
+  r(2, 2, 12, 12, '#3b7dd8'); r(3, 0, 10, 2, '#22549e'); r(2, 5, 12, 1, '#22549e'); r(2, 10, 12, 1, '#22549e'); r(3, 2, 1, 12, '#86c8ff'); r(12, 2, 2, 12, '#2c63b8');
+  r(14, 8, 2, 1, '#a9b5c1'); r(15, 8, 1, 24, '#a9b5c1');
+}));
 // 撈網的圖示
 BSPR.net = outline(paint(16, 14, r => {
   r(0, 0, 2, 14, '#8a5530'); r(14, 0, 2, 14, '#8a5530'); r(0, 0, 16, 2, '#c0844e');
@@ -311,7 +351,8 @@ BSPR.net = outline(paint(16, 14, r => {
 
 // ================= 畫面 =================
 const cv = $('c'), ctx = cv.getContext('2d');
-const low = mkc(160, 300), L = low.getContext('2d');
+const low = mkc(160, 300), LOWC = low.getContext('2d'); let L = LOWC;
+const lay = mkc(160, 300), LAY = lay.getContext('2d');
 let lastZoomTiles = 0, DPR = 1, SC = 4, W = 160, H = 300, CW = 0, CH = 0;
 function resize() {
   DPR = Math.min(window.devicePixelRatio || 1, 3);
@@ -322,9 +363,9 @@ function resize() {
   if (typeof S !== 'undefined' && S.tiles) { const bx = raftBox(); vw = Math.max(vw, bx.x1 - bx.x0 + 40); vh = Math.max(vh, bx.y1 - bx.y0 + 150); }
   SC = Math.max(1, Math.floor(Math.min(CW / vw, CH / vh)));
   W = Math.ceil(CW / SC); H = Math.ceil(CH / SC);
-  low.width = W; low.height = H;
+  low.width = W; low.height = H; lay.width = W; lay.height = H;
   lastZoomTiles = typeof S !== 'undefined' && S.tiles ? S.tiles.length + Object.keys(S.ghost).length : 0;
-  ctx.imageSmoothingEnabled = false; L.imageSmoothingEnabled = false;
+  ctx.imageSmoothingEnabled = false; LOWC.imageSmoothingEnabled = false; LAY.imageSmoothingEnabled = false;
 }
 addEventListener('resize', () => { resize(); closeMenu(); });
 
@@ -334,7 +375,7 @@ function fresh() {
   const res = {}; ALLRES.forEach(k => res[k] = 0);
   Object.assign(res, { wood: 4, plastic: 2, coco: 3, cfish: 2, water: 3 });
   const stat = {}; ALLRES.forEach(k => stat[k] = 0); Object.assign(stat, { rescued: 0, storms: 0, cooked: 0, harvest: 0, built: 0 });
-  return { v: 1, res, stat, tiles: [key(3, 5), key(4, 5), key(3, 6), key(4, 6)], ghost: {}, bld: {}, cracks: {}, ps: [], lv: 1, xp: 0, q: 0, need: { food: 90, water: 90 }, stormIn: 360, t: 0, last: Date.now(), sound: true, seen: false };
+  return { v: 1, res, stat, tiles: [key(3, 5), key(4, 5), key(3, 6), key(4, 6)], tiles2: [], ghost: {}, bld: {}, cracks: {}, ps: [], lv: 1, xp: 0, q: 0, need: { food: 90, water: 90 }, stormIn: 360, t: 0, last: Date.now(), sound: true, seen: false };
 }
 let S = fresh();
 try { const d = JSON.parse(localStorage.getItem(SAVE)); if (d && d.v === 1) S = Object.assign(fresh(), d); } catch (e) { }
@@ -378,44 +419,73 @@ const SND = {
 };
 
 // ================= 狀態工具 =================
-const tileSet = () => new Set(S.tiles);
+const tileSet = () => new Set(S.tiles.concat(S.tiles2));
 let TS = tileSet();
 const isRaft = (i, j) => TS.has(key(i, j));
 const isGhost = (i, j) => S.ghost[key(i, j)] !== undefined;
 const inGrid = (i, j) => i >= 0 && j >= 0 && i < GW && j < GH;
 const D4 = [[0, -1], [1, 0], [-1, 0], [0, 1]];
 const capOf = () => 30 + 30 * countB('chest');
+const ghostN = fl => Object.keys(S.ghost).filter(k => is2(k) === !!fl).length;
 function countB(t) { let n = 0; for (const k in S.bld) if (S.bld[k].t === t) n++; return n; }
-function bedCount() { let n = 0; for (const k in S.bld) if (S.bld[k].t === 'bed' && S.bld[k].bp >= 1) n++; return n; }
-function waterDir(k) { const [i, j] = unkey(k); for (const [dx, dy] of D4) { if (!isRaft(i + dx, j + dy) && !isGhost(i + dx, j + dy)) return [dx, dy]; } return null; }
+function bedCount() { let n = 0; for (const k in S.bld) { const b = S.bld[k]; if (b.bp >= 1) n += b.t === 'bed' ? 1 : b.t === 'room' ? 2 : 0; } return n; }
+function waterDir(k) { if (is2(k)) return null; const [i, j] = unkey(k); for (const [dx, dy] of D4) { if (!isRaft(i + dx, j + dy) && !isGhost(i + dx, j + dy)) return [dx, dy]; } return null; }
 function walkable(k) { if (!TS.has(k)) return false; const b = S.bld[k]; return !b || (BLD[b.t].walk && b.bp >= 1); }
+function nbrs(k) {
+  const [i, j] = unkey(k), s = sfx(k); const out = D4.map(([dx, dy]) => key(i + dx, j + dy) + s);
+  if (!s) { const b = S.bld[k]; if (b && b.t === 'stairs' && b.bp >= 1) out.push(k2(i, j - 1)); }
+  else { const g = key(i, j + 1), b = S.bld[g]; if (b && b.t === 'stairs' && b.bp >= 1) out.push(g); }
+  return out;
+}
+const same4 = k => { const [i, j] = unkey(k), s = sfx(k); return D4.map(([dx, dy]) => key(i + dx, j + dy) + s); };
+function stairsKey() { for (const k in S.bld) if (S.bld[k].t === 'stairs') return k; return null; }
+function landingKey() { const st = stairsKey(); if (!st) return null; const [i, j] = unkey(st); return k2(i, j - 1); }
+const isTall = t => (BSPR[t] ? BSPR[t].height : 0) > 16 + FH + 2 || t === 'room' || t === 'awning' || t === 'tank' || t === 'stairs';
+function can2F(g) {
+  // 地面格 g 上面能不能加二樓地板
+  if (!TS.has(g) || TS.has(g + ',u') || S.ghost[g + ',u'] !== undefined) return false;
+  const b = S.bld[g]; if (b && isTall(b.t)) return false;
+  const [i, j] = unkey(g); const below = S.bld[key(i, j + 1)]; if (below && below.t === 'stairs') return false;
+  return D4.some(([dx, dy]) => walkable(k2(i + dx, j + dy)));
+}
+function addable2() { return S.tiles.filter(can2F); }
+function maxTiles2() { return Math.max(0, Math.min(40, 4 + (S.lv - 6) * 6)); }
+function floorCost2() { const n = S.tiles2.length + ghostN(true); return { wood: 4 + Math.floor(n / 3), plastic: 2 + Math.floor(n / 6), metal: 1 + Math.floor(n / 8) }; }
 function isEdge(k) { return walkable(k) && !!waterDir(k); }
 function canPlace(k, t) {
   // 蓋了之後：能走的格子要連在一起，而且至少留 2 格邊邊可以撈東西
-  const old = S.bld[k]; S.bld[k] = { t, bp: 1 };
-  const wk = S.tiles.filter(walkable); let ok = wk.length >= 2;
+  const up = is2(k), old = S.bld[k]; S.bld[k] = { t, bp: 1 };
+  const wk = (up ? S.tiles2 : S.tiles).filter(walkable); let ok = wk.length >= (up ? 1 : 2);
   if (ok) {
     const seen = new Set([wk[0]]), q = [wk[0]];
-    while (q.length) { const [i, j] = unkey(q.shift()); for (const [dx, dy] of D4) { const nk = key(i + dx, j + dy); if (!seen.has(nk) && walkable(nk)) { seen.add(nk); q.push(nk); } } }
-    ok = seen.size === wk.length && wk.filter(isEdge).length >= 2;
-    if (ok && !BLD[t].walk) { const [i, j] = unkey(k); ok = D4.some(([dx, dy]) => walkable(key(i + dx, j + dy))); }
+    while (q.length) { for (const nk of same4(q.shift())) { if (!seen.has(nk) && walkable(nk)) { seen.add(nk); q.push(nk); } } }
+    ok = seen.size === wk.length && (up || wk.filter(isEdge).length >= 2);
+    if (ok && up) { const lk = landingKey(); ok = !lk || walkable(lk); }
+    if (ok && !BLD[t].walk) ok = same4(k).some(walkable);
+    // 旁邊蓋到一半的地板也要留一格能站
+    if (ok && !BLD[t].walk) for (const nk of same4(k)) { if (S.ghost[nk] !== undefined && !same4(nk).some(walkable)) { ok = false; break; } }
+    // 旁邊原本的建築也要留一格能站
+    if (ok && !BLD[t].walk) for (const nk of same4(k)) { const nb = S.bld[nk]; if (nb && !BLD[nb.t].walk && !same4(nk).some(walkable)) { ok = false; break; } }
+    if (ok && !up && TS.has(k + ',u') && isTall(t)) ok = false;
   }
   if (old) S.bld[k] = old; else delete S.bld[k];
   return ok;
 }
-function maxTiles() { return Math.min(GW * GH, 8 + S.lv * 7); }
+function maxTiles() { return Math.min(GW * GH, 15 + S.lv * 7); }
 function have(cost, n = 1) { for (const k in cost) if (S.res[k] < cost[k] * n) return false; return true; }
 function pay(cost) { for (const k in cost) S.res[k] -= cost[k]; }
-function floorCost() { const n = S.tiles.length + Object.keys(S.ghost).length; const c = { wood: 2 + Math.floor(n / 6), plastic: 1 + Math.floor(n / 12) }; if (n >= 30) c.metal = Math.floor(n / 30); return c; }
+function floorCost() { const n = S.tiles.length + ghostN(false); const c = { wood: 2 + Math.floor(n / 6), plastic: 1 + Math.floor(n / 12) }; if (n >= 30) c.metal = Math.floor(n / 30); return c; }
+const fullToast = {};
 function addRes(k, n, noStat) {
   const cap = capOf(); const before = S.res[k];
   S.res[k] = Math.min(cap, S.res[k] + n);
   const got = S.res[k] - before; if (!noStat) S.stat[k] = (S.stat[k] || 0) + got;
-  if (got < n && !SIM) toast(ITEMS[k].name + '放滿了，蓋儲物箱可以放更多');
+  if (got < n && !SIM && !(fullToast[k] > gameT - 90)) { fullToast[k] = gameT; toast(ITEMS[k].name + '放滿了，蓋儲物箱可以放更多'); }
   return got;
 }
-function nearWind(k) { const [i, j] = unkey(k); for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) { const b = S.bld[key(i + dx, j + dy)]; if (b && b.t === 'windmill' && b.bp >= 1) return 1.5; } return 1; }
-const tileCenter = k => { const [i, j] = unkey(k); return { x: i * T + 8, y: j * T + 11 }; };
+function nearWind(k) { const [i, j] = unkey(k), s = sfx(k); for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) { const b = S.bld[key(i + dx, j + dy) + s]; if (b && b.t === 'windmill' && b.bp >= 1) return 1.5; } return 1; }
+const tileCenter = k => { const [i, j] = unkey(k); return { x: i * T + 8, y: j * T + 11, h: is2(k) ? FH : 0 }; };
+const ctile = c => tileOf(c.x, c.y) + (c.h > FH / 2 ? ',u' : '');
 const tileOf = (x, y) => key(Math.floor(x / T), Math.floor((y - 1) / T));
 let storm = 0; // 0..1 暴風雨強度
 let stormT = 0; // 暴風雨剩下秒數
@@ -435,7 +505,7 @@ function debGive(k) {
 }
 function raftBox() {
   let x0 = 99, x1 = -99, y0 = 99, y1 = -99;
-  for (const k of S.tiles.concat(Object.keys(S.ghost))) { const [i, j] = unkey(k); x0 = Math.min(x0, i); x1 = Math.max(x1, i); y0 = Math.min(y0, j); y1 = Math.max(y1, j); }
+  for (const k of S.tiles.concat(Object.keys(S.ghost).filter(k => !is2(k)))) { const [i, j] = unkey(k); x0 = Math.min(x0, i); x1 = Math.max(x1, i); y0 = Math.min(y0, j); y1 = Math.max(y1, j); }
   return { x0: x0 * T, x1: (x1 + 1) * T, y0: y0 * T, y1: (y1 + 1) * T };
 }
 function spawnRate() { let r = 2.3; if (countB('lookout')) r *= .72; if (countB('sail')) r *= .82; if (storm > .3) r *= .6; return r; }
@@ -459,7 +529,7 @@ function spawnSurvivor() {
 // 角色
 function makeChar(isP, mi, k) {
   const c = tileCenter(k || S.tiles[0]);
-  const ch = { id: isP ? 'p' : 'm' + mi, isP, mi, look: isP ? PLAYER_LOOK : MATES[mi].look, x: c.x, y: c.y, path: [], dir: 0, anim: 0, pose: 'idle', task: null, act: 0, bob: 0, say: null };
+  const ch = { id: isP ? 'p' : 'm' + mi, isP, mi, look: isP ? PLAYER_LOOK : MATES[mi].look, x: c.x, y: c.y, h: 0, path: [], dir: 0, anim: 0, pose: 'idle', task: null, act: 0, bob: 0, say: null };
   return ch;
 }
 function partnerData(ch) { return S.ps.find(p => p.mi === ch.mi); }
@@ -474,9 +544,9 @@ function findPath(from, to) {
   if (from === to) return [];
   const prev = { [from]: null }, q = [from];
   while (q.length) {
-    const cur = q.shift(); const [i, j] = unkey(cur);
-    for (const [dx, dy] of D4) {
-      const nk = key(i + dx, j + dy); if (nk in prev) continue;
+    const cur = q.shift();
+    for (const nk of nbrs(cur)) {
+      if (nk in prev) continue;
       if (nk !== to && !walkable(nk)) continue; if (!TS.has(nk)) continue;
       prev[nk] = cur; if (nk === to) { const p = []; let c = to; while (c !== from) { p.unshift(c); c = prev[c]; } return p; }
       q.push(nk);
@@ -486,17 +556,17 @@ function findPath(from, to) {
 }
 function standNear(c, k) {
   // 建築旁邊可以站的格子
-  const [i, j] = unkey(k); let best = null, bd = 1e9;
+  let best = null, bd = 1e9;
   const taken = new Set(chars.filter(o => o !== c && o.task && o.task.at).map(o => o.task.at));
-  for (const [dx, dy] of D4) {
-    const nk = key(i + dx, j + dy); if (!walkable(nk)) continue;
+  for (const nk of same4(k)) {
+    if (!walkable(nk)) continue;
     const p = tileCenter(nk); const d = Math.hypot(p.x - c.x, p.y - c.y) + (taken.has(nk) ? 40 : 0);
-    if (d < bd && findPath(tileOf(c.x, c.y), nk) !== null) { bd = d; best = nk; }
+    if (d < bd && findPath(ctile(c), nk) !== null) { bd = d; best = nk; }
   }
   return best;
 }
 function edgeNear(c, x, y) {
-  let best = null, bd = 1e9; const cur = tileOf(c.x, c.y);
+  let best = null, bd = 1e9; const cur = ctile(c);
   const taken = new Set(chars.filter(o => o !== c && o.task && o.task.at).map(o => o.task.at));
   for (const k of S.tiles) {
     if (!isEdge(k)) continue; const p = tileCenter(k);
@@ -513,9 +583,9 @@ function workMul(c) {
   if (!c.isP) { const p = partnerData(c); if (p && c.task && JOBS[p.job] && c.task.job === MATES[c.mi].fav) m *= 1.3; }
   return m;
 }
-function release(t) { if (!t) return; if (t.deb) { if (t.deb.claim === t.cid) t.deb.claim = null; } if (t.sv && t.sv.claim === t.cid) t.sv.claim = null; if (t.b && t.b.claim === t.cid) t.b.claim = null; if (t.crack && S.cracks[t.crack] === t.cid) S.cracks[t.crack] = 1; }
+function release(t) { if (t && t.rest) t.rest = null; if (!t) return; if (t.deb) { if (t.deb.claim === t.cid) t.deb.claim = null; } if (t.sv && t.sv.claim === t.cid) t.sv.claim = null; if (t.b && t.b.claim === t.cid) t.b.claim = null; if (t.crack && S.cracks[t.crack] === t.cid) S.cracks[t.crack] = 1; }
 function setTask(c, t) {
-  release(c.task); c.task = t; c.path = []; c.act = 0;
+  release(c.task); c.task = t; c.path = []; c.act = 0; c.hidden = false;
   if (t) { t.cid = c.id; if (t.deb && !t.tgt) t.tgt = () => t.deb; if (t.sv && !t.tgt) t.tgt = () => t.sv; if (t.deb) t.deb.claim = c.id; if (t.sv) t.sv.claim = c.id; if (t.b && t.k !== 'build') t.b.claim = c.id; if (t.crack) S.cracks[t.crack] = c.id; }
 }
 function pendingBuild() {
@@ -528,17 +598,15 @@ function freeDebris(c) {
   let best = null, bd = 1e9;
   for (const d of debris) {
     if (d.claim || d.hooked || d.net) continue; if (d.y < camY + 2) continue;
+    if (Object.keys(d.give).every(k => S.res[k] >= capOf())) continue;
     const dist = Math.hypot(d.x - c.x, d.y - c.y); const bonus = (d.k === 'crate' || d.k === 'barrel') ? -30 : 0;
     if (dist + bonus < bd && dist < 150) { bd = dist + bonus; best = d; }
   }
   return best;
 }
-function chooseTask(c) {
-  const p = partnerData(c); const job = p ? p.job : 'hook';
-  // 修補裂掉的木板
-  for (const k in S.cracks) if (S.cracks[k] === 1) { const at = standNear(c, k) || (walkable(k) ? k : null); if (at) return { k: 'repair', crack: k, at, job: 'hook' }; }
+function tryJob(c, job) {
   if (job === 'fish') {
-    for (const k in S.bld) { const b = S.bld[k]; if (b.t === 'fishspot' && b.bp >= 1 && !S.cracks[k] && (!b.claim || b.claim === c.id) && waterDir(k) && S.res.fish < capOf()) { if (findPath(tileOf(c.x, c.y), k) !== null) return { k: 'fish', b, bk: k, at: k, job }; } }
+    for (const k in S.bld) { const b = S.bld[k]; if (b.t === 'fishspot' && b.bp >= 1 && !S.cracks[k] && (!b.claim || b.claim === c.id) && waterDir(k) && S.res.fish < capOf()) { if (findPath(ctile(c), k) !== null) return { k: 'fish', b, bk: k, at: k, job }; } }
   }
   if (job === 'farm') {
     let best = null;
@@ -549,20 +617,45 @@ function chooseTask(c) {
     let g = null;
     for (const k in S.bld) { const b = S.bld[k]; if (b.t === 'grill' && b.bp >= 1 && !S.cracks[k] && (!b.claim || b.claim === c.id)) { g = { b, k }; break; } }
     if (g && S.res.fish > 0 && S.res.cfish < capOf()) { const at = standNear(c, g.k); if (at) return { k: 'cook', b: g.b, bk: g.k, at, job }; }
-    for (const k in S.bld) { const b = S.bld[k]; if (b.t === 'catcher' && b.bp >= 1 && b.w >= 2 && !b.claim) { const at = standNear(c, k); if (at) return { k: 'collect', b, bk: k, at, job }; } }
+    for (const k in S.bld) { const b = S.bld[k]; if (isCatch(b.t) && b.bp >= 1 && b.w >= 2 && !b.claim && S.res.water < capOf()) { const at = standNear(c, k); if (at) return { k: 'collect', b, bk: k, at, job }; } }
   }
-  // 沒事做的時候：幫忙蓋東西
+  if (job === 'hook') {
+    for (const k in S.bld) { const b = S.bld[k]; if (b.t === 'net' && b.bp >= 1 && (b.items || []).length >= 3 && !b.claim) { const at = standNear(c, k); if (at) return { k: 'empty', b, bk: k, at, job: 'hook' }; } }
+    const d = freeDebris(c);
+    if (d) { const at = edgeNear(c, d.x, d.y + 20); if (at) return { k: 'hook', deb: d, at, job: 'hook' }; }
+  }
+  return null;
+}
+function leisure(c) {
+  // 休息：進小屋睡一下、在涼棚坐著喝水，沒有的話坐在木筏邊邊晃腳
+  const spots = [];
+  for (const k in S.bld) {
+    const b = S.bld[k]; if (b.bp < 1 || S.cracks[k] || (b.t !== 'room' && b.t !== 'awning')) continue;
+    const n = chars.filter(o => o.task && o.task.k === 'rest' && o.task.bk === k).length; if (n >= 2) continue;
+    const at = b.t === 'room' ? standNear(c, k) : k; if (!at || findPath(ctile(c), at) === null) continue;
+    spots.push({ k: 'rest', bk: k, kind: b.t, at, t: b.t === 'room' ? rnd(6, 10) : rnd(5, 8), job: 'rest' });
+  }
+  if (spots.length) return pick(spots);
+  if (Math.random() < .5) { const bx = raftBox(); const at = edgeNear(c, rnd(bx.x0, bx.x1), rnd(bx.y0, bx.y1)); if (at) return { k: 'chill', at, t: rnd(4, 7), job: 'rest' }; }
+  return null;
+}
+function chooseTask(c) {
+  const p = partnerData(c); const job = p ? p.job : 'hook';
+  // 修補裂掉的木板
+  for (const k in S.cracks) if (S.cracks[k] === 1) { const at = standNear(c, k) || (walkable(k) ? k : null); if (at) return { k: 'repair', crack: k, at, job: 'hook' }; }
+  let t = tryJob(c, job); if (t) return t;
+  // 幫忙蓋東西
   for (const pbi of pendingBuild()) {
     const pk = pbi.k; let at;
-    if (pbi.ghost) { const [i, j] = unkey(pk); for (const [dx, dy] of D4) { const nk = key(i + dx, j + dy); if (walkable(nk) && findPath(tileOf(c.x, c.y), nk) !== null) { at = nk; break; } } }
+    if (pbi.ghost) { for (const nk of same4(pk)) { if (walkable(nk) && findPath(ctile(c), nk) !== null) { at = nk; break; } } }
     else at = standNear(c, pk);
     if (at) return { k: 'build', bk: pk, ghost: pbi.ghost, at, job: 'build' };
   }
-  // 撈網滿了就去清
-  for (const k in S.bld) { const b = S.bld[k]; if (b.t === 'net' && b.bp >= 1 && (b.items || []).length >= 3 && !b.claim) { const at = standNear(c, k); if (at) return { k: 'empty', b, bk: k, at, job: 'hook' }; } }
-  const d = freeDebris(c);
-  if (d) { const at = edgeNear(c, d.x, d.y + 20); if (at) return { k: 'hook', deb: d, at, job: 'hook' }; }
-  // 站在邊邊看海
+  // 自己的工作沒事做：去幫別人的工作
+  for (const j of ['farm', 'cook', 'fish', 'hook']) { if (j === job) continue; t = tryJob(c, j); if (t) { t.help = true; return t; } }
+  // 都沒事：休息一下
+  c.idleN = (c.idleN || 0) + 1;
+  if (c.idleN > 1) { t = leisure(c); if (t) { c.idleN = 0; return t; } }
   const bx = raftBox(); const at = edgeNear(c, rnd(bx.x0, bx.x1), bx.y0 - 30);
   return at ? { k: 'watch', at, t: rnd(1.5, 3), job: 'hook' } : { k: 'wait', t: 1, job: 'hook' };
 }
@@ -571,30 +664,30 @@ function nextPlayerTask(c) {
   pb.sort((a, b) => { const ta = tileCenter(a.k), tb = tileCenter(b.k); return Math.hypot(ta.x - c.x, ta.y - c.y) - Math.hypot(tb.x - c.x, tb.y - c.y); });
   for (const best of pb) {
     let at;
-    if (best.ghost) { const [i, j] = unkey(best.k); let bdd = 1e9; for (const [dx, dy] of D4) { const nk = key(i + dx, j + dy); if (walkable(nk) && findPath(tileOf(c.x, c.y), nk) !== null) { const tc = tileCenter(nk); const dd = Math.hypot(tc.x - c.x, tc.y - c.y); if (dd < bdd) { bdd = dd; at = nk; } } } }
+    if (best.ghost) { let bdd = 1e9; for (const nk of same4(best.k)) { if (walkable(nk) && findPath(ctile(c), nk) !== null) { const tc = tileCenter(nk); const dd = Math.hypot(tc.x - c.x, tc.y - c.y); if (dd < bdd) { bdd = dd; at = nk; } } } }
     else at = standNear(c, best.k);
     if (at) return { k: 'build', bk: best.k, ghost: best.ghost, at, job: 'build' };
   }
   return null;
 }
 function goPath(c, at) {
-  const p = findPath(tileOf(c.x, c.y), at);
+  const p = findPath(ctile(c), at);
   if (p === null) return false;
   c.path = p.map(tileCenter); if (!p.length) c.path = [tileCenter(at)];
   return true;
 }
 function moveChar(c, dt) {
   if (!c.path.length) return true;
-  const t = c.path[0]; const dx = t.x - c.x, dy = t.y - c.y, d = Math.hypot(dx, dy);
+  const t = c.path[0]; const dx = t.x - c.x, dy = t.y - c.y, dh = (t.h || 0) - c.h, d = Math.hypot(dx, dy) || Math.abs(dh);
   const sp = (c.isP ? 34 : 28) * workMul(c) * dt;
-  if (d <= sp) { c.x = t.x; c.y = t.y; c.path.shift(); }
-  else { c.x += dx / d * sp; c.y += dy / d * sp; faceTo(c, t.x, t.y); }
+  if (d <= sp) { c.x = t.x; c.y = t.y; c.h = t.h || 0; c.path.shift(); }
+  else { c.x += dx / d * sp; c.y += dy / d * sp; c.h += dh / d * sp; faceTo(c, t.x, t.y); }
   c.pose = 'walk'; c.anim += dt * 8;
   return !c.path.length;
 }
 function throwHook(c, tx, ty, kind, target) {
   faceTo(c, tx, ty); c.pose = 'throw'; c.act = .35;
-  hooks.push({ c, x: c.x, y: c.y - 10, tx, ty, st: 'fly', kind, target, t: 0 });
+  hooks.push({ c, x: c.x, y: c.y - 10 - c.h, tx, ty, st: 'fly', kind, target, t: 0 });
   if (!SIM) SND.throw();
 }
 function giveItems(give, x, y) {
@@ -625,6 +718,16 @@ function updateChar(c, dt) {
   const m = workMul(c);
   switch (t.k) {
     case 'walk': setTask(c, null); break;
+    case 'rest': {
+      const b = S.bld[t.bk]; if (!b) { setTask(c, null); break; }
+      if (t.kind === 'room') { c.hidden = true; c.pose = 'idle'; } else { c.pose = 'sit'; c.dir = 0; }
+      t.t -= dt; if (t.t <= 0) { c.hidden = false; c.cheer = .6; setTask(c, null); }
+      break;
+    }
+    case 'chill': {
+      const wd = waterDir(t.at) || [0, 1]; faceTo(c, c.x + wd[0], c.y + wd[1]); c.pose = 'sit';
+      t.t -= dt; if (t.t <= 0 || (freeDebris(c) && Math.random() < dt * .3)) setTask(c, null); break;
+    }
     case 'wait': c.pose = 'idle'; t.t -= dt; if (t.t <= 0) setTask(c, null); break;
     case 'watch': {
       const wd = waterDir(t.at) || [0, -1]; faceTo(c, c.x + wd[0], c.y + wd[1]); c.pose = 'idle';
@@ -710,19 +813,20 @@ function updateChar(c, dt) {
     default: setTask(c, null);
   }
 }
-function isEdgeish(c) { return isEdge(tileOf(c.x, c.y)) || !walkable(tileOf(c.x, c.y)); }
+function isEdgeish(c) { return isEdge(ctile(c)) || !walkable(ctile(c)); }
 
 function finishFloor(k) {
-  delete S.ghost[k]; S.tiles.push(k); TS = tileSet(); S.xp += 3; S.stat.built++; checkLevel();
+  delete S.ghost[k]; (is2(k) ? S.tiles2 : S.tiles).push(k); TS = tileSet(); S.xp += 3; S.stat.built++; checkLevel();
   if (!SIM) { SND.build(); const tc = tileCenter(k); fx.push({ k: 'splash', x: tc.x, y: tc.y, t: 0 }); }
 }
 function finishBuild(k) {
   const b = S.bld[k]; b.bp = 1; S.xp += 6; S.stat.built++; checkLevel();
+  if (b.t === 'stairs') { const [i, j] = unkey(k); const up = k2(i, j - 1); if (!TS.has(up)) { delete S.ghost[up]; S.tiles2.push(up); TS = tileSet(); } if (!SIM) { view = 2; setTimeout(() => toast('樓梯蓋好了！點「看二樓」可以在上面加地板'), 900); } }
   if (!SIM) { SND.build(); const tc = tileCenter(k); for (let i = 0; i < 6; i++) fx.push({ k: 'spark', x: tc.x + rnd(-7, 7), y: tc.y - rnd(2, 16), t: -i * .05 }); toast(BLD[b.t].name + '蓋好了！'); }
 }
 function collectB(k, byMate) {
   const b = S.bld[k]; if (!b) return 0; const tc = tileCenter(k);
-  if (b.t === 'catcher') { const n = Math.floor(b.w); if (n < 1) return 0; b.w -= n; const got = addRes('water', n); if (!SIM) { SND.catch(); floats.push({ x: tc.x, y: tc.y - 22, k: 'water', n: got, t: 0 }); } S.xp += 1; checkLevel(); return n; }
+  if (isCatch(b.t)) { const n = Math.floor(b.w); if (n < 1) return 0; b.w -= n; const got = addRes('water', n); if (!SIM) { SND.catch(); floats.push({ x: tc.x, y: tc.y - 22, k: 'water', n: got, t: 0 }); } S.xp += 1; checkLevel(); return n; }
   if (b.t === 'net') { const it = b.items || []; if (!it.length) return 0; const g = {}; it.forEach(d => { for (const kk in d.give) g[kk] = (g[kk] || 0) + d.give[kk]; }); b.items = []; giveItems(g, tc.x, tc.y); if (!SIM) SND.catch(); return 1; }
   if (b.t === 'planter' && b.g >= 1) { const n = 2 + (Math.random() < .4 ? 1 : 0); b.g = 0; const got = addRes('veg', n); S.stat.harvest += got; S.xp += 3; checkLevel(); if (!SIM) { SND.pop(); floats.push({ x: tc.x, y: tc.y - 14, k: 'veg', n: got, t: 0 }); } return n; }
   return 0;
@@ -761,11 +865,17 @@ const Q = [
   { t: '撐過一場暴風雨', ic: 'drop', f: () => [S.stat.storms, 1], r: { metal: 2, cloth: 2 } },
   { t: '蓋一個儲物箱（5 級）', ic: 'chest', f: () => [builtN('chest'), 1], r: { plastic: 4 } },
   { t: '蓋瞭望台（6 級）', ic: 'lookout', f: () => [builtN('lookout'), 1], r: { metal: 2 } },
+  { t: '在上面那格有木板的地方蓋樓梯', ic: 'stairs', f: () => [builtN('stairs'), 1], r: { wood: 6 } },
+  { t: '點「看二樓」，把二樓加到 4 塊', ic: 'wood', f: () => [S.tiles2.length, 4], r: { metal: 2 } },
+  { t: '在二樓蓋一間小屋', ic: 'room', f: () => [builtN('room'), 1], r: { cloth: 3 } },
   { t: '把木筏加到 30 塊', ic: 'wood', f: () => [S.tiles.length, 30], r: { cloth: 3, metal: 2 } },
+  { t: '在二樓蓋涼棚給大家休息（7 級）', ic: 'awning', f: () => [builtN('awning'), 1], r: { leaf: 4, cloth: 2 } },
   { t: '救起 5 位夥伴', ic: 'ring', f: () => [S.stat.rescued, 5], r: { wood: 8 } },
   { t: '升起船帆（7 級）', ic: 'sail', f: () => [builtN('sail'), 1], r: { metal: 3 } },
   { t: '蓋風車，讓旁邊的東西變快（8 級）', ic: 'windmill', f: () => [builtN('windmill'), 1], r: { cloth: 4 } },
+  { t: '在二樓蓋大水塔（8 級）', ic: 'tank', f: () => [builtN('tank'), 1], r: { plastic: 6 } },
   { t: '把木筏加到 50 塊', ic: 'wood', f: () => [S.tiles.length, 50], r: { metal: 4 } },
+  { t: '把二樓加到 16 塊', ic: 'wood', f: () => [S.tiles2.length, 16], r: { metal: 5 } },
   { t: '救起全部 8 位夥伴', ic: 'ring', f: () => [S.stat.rescued, 8], r: { metal: 5 } },
   { t: '撐過 5 場暴風雨', ic: 'drop', f: () => [S.stat.storms, 5], r: { metal: 5 } },
   { t: '把木筏蓋滿 99 塊！', ic: 'star', f: () => [S.tiles.length, GW * GH], r: { metal: 9 } },
@@ -850,7 +960,7 @@ function update(dt) {
         if (tg && !tg.gone && Math.hypot(tg.x - h.x, tg.y - h.y) < 10) { h.got = tg; tg.hooked = true; if (!SIM) SND.splash(); }
       } else { h.x += dx / d * sp; h.y += dy / d * sp; }
     } else {
-      const c = h.c, ex = c.x, ey = c.y - 10; const dx = ex - h.x, dy = ey - h.y, d = Math.hypot(dx, dy), sp = (h.got ? (h.kind === 'ring' ? 40 : 70) : 140) * dt;
+      const c = h.c, ex = c.x, ey = c.y - 10 - c.h; const dx = ex - h.x, dy = ey - h.y, d = Math.hypot(dx, dy), sp = (h.got ? (h.kind === 'ring' ? 40 : 70) : 140) * dt;
       if (d <= sp || d < 6) {
         h.done = true;
         if (h.got) {
@@ -867,7 +977,7 @@ function update(dt) {
   // 建築
   for (const k in S.bld) {
     const b = S.bld[k]; if (b.bp < 1 || S.cracks[k]) continue;
-    if (b.t === 'catcher') b.w = Math.min(5, (b.w || 0) + dt / 32 * (1 + storm * 4) * nearWind(k));
+    if (isCatch(b.t)) b.w = Math.min(capW(b.t), (b.w || 0) + dt / 32 * (b.t === 'tank' ? 1.6 : 1) * (1 + storm * 4) * nearWind(k));
     if (b.t === 'planter') { if (b.wet > 0) { b.wet -= dt; b.g = Math.min(1, (b.g || 0) + dt / 45 * nearWind(k)); } }
   }
   // 角色
@@ -883,7 +993,7 @@ function update(dt) {
 }
 function separate() {
   for (let i = 0; i < chars.length; i++) for (let j = i + 1; j < chars.length; j++) {
-    const a = chars[i], b = chars[j]; const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy);
+    const a = chars[i], b = chars[j]; if (Math.abs(a.h - b.h) > 4 || a.hidden || b.hidden) continue; const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy);
     if (d < 6 && d > 0.01) { const push = (6 - d) / 2 * .3; const ax = a.path.length ? 0 : 1, bx = b.path.length ? 0 : 1; a.x -= dx / d * push * ax; a.y -= dy / d * push * ax; b.x += dx / d * push * bx; b.y += dy / d * push * bx; }
   }
 }
@@ -896,7 +1006,7 @@ function rescue(sv, c) {
   const m = MATES[sv.mi];
   const job = m.fav === 'fish' && !builtN('fishspot') ? 'hook' : m.fav === 'farm' && !builtN('planter') ? 'hook' : m.fav === 'cook' && !builtN('grill') ? 'hook' : m.fav;
   S.ps.push({ mi: sv.mi, job }); S.stat.rescued++; S.xp += 15; checkLevel();
-  const nc = makeChar(false, sv.mi, tileOf(c.x, c.y)); nc.x = c.x + 3; nc.y = c.y; nc.cheer = 2; chars.push(nc);
+  const nc = makeChar(false, sv.mi, ctile(c)); nc.x = c.x + 3; nc.y = c.y; nc.h = c.h; nc.cheer = 2; chars.push(nc);
   if (!SIM) { SND.level(); showMateCard(sv.mi, true); }
 }
 
@@ -985,7 +1095,11 @@ function drawRaft(bob) {
     if (Math.floor(gameT * 3) % 2) { L.drawImage(ICSPR.excl, x + 6, y - 4); }
   }
   // 蓋到一半的木板
+  // 二樓底下的影子
+  L.fillStyle = 'rgba(40,20,5,.22)';
+  for (const k of S.tiles2) { const [i, j] = unkey(k); L.fillRect(wx(i * T), wy(j * T) + bob, T, T); }
   for (const k in S.ghost) {
+    if (is2(k)) continue;
     const [i, j] = unkey(k); const x = wx(i * T), y = wy(j * T) + bob;
     L.globalAlpha = .35 + S.ghost[k] * .5; L.drawImage(PLANK[0], x, y); L.globalAlpha = 1;
     L.fillStyle = '#2b1d14'; L.fillRect(x + 2, y + 13, 12, 2); L.fillStyle = '#7bd34a'; L.fillRect(x + 2, y + 13, Math.round(12 * S.ghost[k]), 2);
@@ -1004,8 +1118,8 @@ function drawItem(k, x, y, ph, submerge) {
 const BARREL = outline(paint(10, 12, r => { r(0, 0, 10, 12, '#e2493a'); r(0, 0, 10, 2, '#a32c2a'); r(1, 0, 8, 1, '#ff8a6a'); r(0, 4, 10, 1, '#a32c2a'); r(0, 9, 10, 1, '#a32c2a'); r(1, 2, 1, 9, '#ff8a6a'); r(8, 2, 2, 10, '#b83a2a'); }));
 const CRATE = outline(paint(12, 11, r => { r(0, 0, 12, 11, '#c0844e'); r(0, 0, 12, 1, '#e6b27a'); r(0, 5, 12, 1, '#8a5530'); r(0, 10, 12, 1, '#8a5530'); r(1, 1, 1, 9, '#8a5530'); r(10, 1, 1, 9, '#8a5530'); for (let i = 0; i < 8; i++) r(2 + i, 1 + Math.floor(i * 9 / 8), 1, 1, '#8a5530'); r(5, 3, 2, 2, '#ffd23f'); }));
 function drawBuilding(k, b, bob) {
-  const [i, j] = unkey(k); const x = wx(i * T), y = wy(j * T) + bob, bot = y + T;
-  const im = BSPR[b.t];
+  const [i, j] = unkey(k); const x = wx(i * T), y = wy(j * T) + bob - (is2(k) ? FH : 0), bot = y + T;
+  const im = b.t === 'room' ? ROOMS[(i * 3 + j * 5) % ROOMS.length] : BSPR[b.t];
   const bp = b.bp;
   if (bp < 1) {
     // 鷹架
@@ -1049,6 +1163,15 @@ function drawBuilding(k, b, bob) {
       if (im) L.drawImage(im, x + 8 - (im.width >> 1), bot - im.height + 1);
   }
   if (cracked) { L.globalAlpha = .35; L.fillStyle = '#000'; L.fillRect(x, y, T, T); L.globalAlpha = 1; }
+  if (b.t === 'tank') {
+    const lvl = Math.floor(b.w || 0);
+    for (let n = 0; n < 5; n++) { L.fillStyle = n < lvl / 2 ? '#bff0ff' : '#1d4a8a'; L.fillRect(x + 5 + n * 2, bot - 26, 1, 2); }
+    if (lvl >= 1) bubble(x + 8, bot - 33, 'drop', lvl >= 10);
+  }
+  if (b.t === 'room') {
+    const n = chars.filter(o => o.task && o.task.k === 'rest' && o.task.bk === k && o.hidden).length;
+    if (n) { bubble(x + 8, bot - 26, 'zz', false); L.fillStyle = '#fff6c8'; L.fillRect(x + 10, bot - 14, 3, 3); }
+  }
   if (b.t === 'catcher') {
     const w = b.w || 0, lvl = Math.floor(w);
     L.fillStyle = '#9ad8ff'; L.fillRect(x + 6, bot - 24 + 8 - 0, 4, 0);
@@ -1101,13 +1224,14 @@ function bubble(x, y, ic, big, pale) {
   L.globalAlpha = 1;
 }
 function drawChar(c, bob) {
+  if (c.hidden) return;
   const fr = c.pose === 'walk' ? Math.floor(c.anim) % 4 : 0;
   let pose = c.pose; if (pose === 'idle' && (S.need.food < 15 || S.need.water < 15)) pose = 'sad';
   if (pose === 'work' && Math.floor(c.anim) % 2 && c.task && (c.task.k === 'build' || c.task.k === 'repair')) pose = 'throw';
   if (c.cheer > 0 && !c.path.length && (!c.task || c.task.k === 'watch' || c.task.k === 'wait')) pose = 'cheer';
   const im = charSpr(c.look, c.dir, fr, pose === 'sad' ? 'sad' : pose);
-  const X = wx(c.x) - 8, Y = wy(c.y) - 23 + bob;
-  L.fillStyle = 'rgba(40,20,10,.28)'; L.fillRect(wx(c.x) - 4, wy(c.y) - 1 + bob, 8, 2); L.fillRect(wx(c.x) - 3, wy(c.y) + 1 + bob, 6, 1);
+  const X = wx(c.x) - 8, Y = wy(c.y) - 23 + bob - Math.round(c.h) + (pose === 'sit' ? 2 : 0);
+  const sy0 = wy(c.y) + bob - Math.round(c.h); L.fillStyle = 'rgba(40,20,10,.28)'; L.fillRect(wx(c.x) - 4, sy0 - 1, 8, 2); L.fillRect(wx(c.x) - 3, sy0 + 1, 6, 1);
   if (c.dir === 2 && c.flip) { L.save(); L.translate(X + 16, Y); L.scale(-1, 1); L.drawImage(im, 0, 0); L.restore(); }
   else L.drawImage(im, X, Y);
   // 拿的工具
@@ -1135,6 +1259,8 @@ function drawChar(c, bob) {
   if (!c.isP) {
     let ic = null;
     if (S.need.food < 15 || S.need.water < 15) ic = 'sad';
+    else if (t && t.k === 'rest') ic = t.kind === 'room' ? null : 'heart';
+    else if (t && t.k === 'chill') ic = 'heart';
     else if (t) ic = t.k === 'fish' ? 'rod' : t.k === 'cook' ? 'fire' : t.k === 'farm' ? (t.b && t.b.g >= 1 ? 'veg' : 'sprout') : (t.k === 'build' || t.k === 'repair') ? 'hammer' : t.k === 'collect' ? 'drop' : t.k === 'empty' ? 'bag' : t.k === 'watch' ? 'eye' : 'hook';
     if (c.cheer > 0) ic = 'heart';
     if (ic) smallBubble(wx(c.x), Y - 2, ic);
@@ -1192,6 +1318,47 @@ function drawBird(b) {
   else { L.fillRect(x - 4, y + 1, 3, 1); L.fillRect(x + 2, y + 1, 3, 1); L.fillRect(x - 1, y, 3, 1); }
   L.fillStyle = '#fff'; L.fillRect(x, y, 1, 1); L.fillStyle = '#f39030'; L.fillRect(x + dir, y, 1, 1);
 }
+let view = 2;
+const PLANK2 = [0, 1, 2, 3].map(v => paint(16, 16, r => {
+  const rand = mulberry(v * 17 + 3);
+  for (let row = 0; row < 4; row++) {
+    const y = row * 4, cols = ['#f2c68c', '#ecbc80', '#f6cc94', '#eec286'], c = cols[(row + v) % 4];
+    r(0, y, 16, 4, c); r(0, y, 16, 1, shade(c, 1.1)); r(0, y + 3, 16, 1, '#8a5530');
+    const cut = 2 + Math.floor(rand() * 12); r(cut, y, 1, 3, '#a06a3a');
+  }
+}));
+function deckGhostOrTile(k) { return TS.has(k) || S.ghost[k] !== undefined; }
+function drawDeck(k, bob) {
+  const [i, j] = unkey(k); const x = wx(i * T), y = wy(j * T) + bob - FH;
+  const has = (a, b) => TS.has(k2(a, b));
+  const ghost = S.ghost[k] !== undefined;
+  if (ghost) L.globalAlpha = .4 + S.ghost[k] * .5;
+  L.drawImage(PLANK2[(i * 5 + j * 3) % 4], x, y);
+  const OL = '#3a2010';
+  if (!has(i - 1, j)) { L.fillStyle = OL; L.fillRect(x, y, 1, T); }
+  if (!has(i + 1, j)) { L.fillStyle = OL; L.fillRect(x + T - 1, y, 1, T); }
+  if (!has(i, j - 1)) { L.fillStyle = '#fff4d8'; L.fillRect(x, y, T, 1); }
+  // 正面：下面暗暗的空間、橫樑和柱子
+  if (!has(i, j + 1)) {
+    L.fillStyle = 'rgba(25,12,4,.5)'; L.fillRect(x, y + T + 3, T, FH - 3);
+    L.fillStyle = '#6b3f1e'; L.fillRect(x, y + T, T, 3); L.fillStyle = '#b87a44'; L.fillRect(x, y + T, T, 1); L.fillStyle = OL; L.fillRect(x, y + T + 3, T, 1);
+    for (const px of [1, 12]) { L.fillStyle = OL; L.fillRect(x + px - 1, y + T + 3, 5, FH - 3); L.fillStyle = '#8a5530'; L.fillRect(x + px, y + T + 3, 3, FH - 3); L.fillStyle = '#c0844e'; L.fillRect(x + px, y + T + 3, 1, FH - 3); }
+  }
+  // 後面和旁邊的欄杆
+  const rail = (rx, ry, rw, rh) => { L.fillStyle = OL; L.fillRect(rx - 1, ry - 1, rw + 2, rh + 2); L.fillStyle = '#d89a5a'; L.fillRect(rx, ry, rw, rh); };
+  if (!has(i, j - 1)) { for (const px of [1, 7, 13]) rail(x + px, y - 6, 2, 6); rail(x, y - 7, T, 2); }
+  if (!has(i - 1, j)) { rail(x, y - 7, 2, T); }
+  if (!has(i + 1, j)) { rail(x + T - 2, y - 7, 2, T); }
+  L.globalAlpha = 1;
+  if (ghost) { L.fillStyle = '#2b1d14'; L.fillRect(x + 2, y + 13, 12, 2); L.fillStyle = '#7bd34a'; L.fillRect(x + 2, y + 13, Math.round(12 * S.ghost[k]), 2); }
+}
+function drawRail(k, bob) {
+  const [i, j] = unkey(k); if (TS.has(k2(i, j + 1))) return;
+  const st = S.bld[key(i, j + 1)]; if (st && st.t === 'stairs') return;
+  const x = wx(i * T), y = wy(j * T) + bob - FH + T;
+  const OL = '#3a2010'; const rail = (rx, ry, rw, rh) => { L.fillStyle = OL; L.fillRect(rx - 1, ry - 1, rw + 2, rh + 2); L.fillStyle = '#e8aa66'; L.fillRect(rx, ry, rw, rh); };
+  for (const px of [1, 7, 13]) rail(x + px, y - 6, 2, 6); rail(x, y - 7, T, 2);
+}
 let rainDrops = [], shadows = [];
 function drawShadows(dt) {
   while (shadows.length < 4) shadows.push({ x: camX + rnd(0, W), y: camY + rnd(0, H), vx: rnd(-6, 6), vy: rnd(-3, 3), n: rint(1, 3), t: 0 });
@@ -1218,10 +1385,17 @@ function render() {
   // 水裡游的影子
   drawRaft(bob);
   // 依 y 排序
-  const list = [];
-  for (const k in S.bld) { const [, j] = unkey(k); const b = S.bld[k]; list.push({ y: j * T + T - (BLD[b.t].walk ? 8 : 1), f: () => drawBuilding(k, b, bob) }); }
-  for (const c of chars) list.push({ y: c.y, f: () => drawChar(c, bob) });
-  list.sort((a, b) => a.y - b.y); list.forEach(o => o.f());
+  const list = [], up = [];
+  for (const k in S.bld) { const [, j] = unkey(k); const b = S.bld[k]; if (is2(k)) up.push({ y: j * T + 15.7, f: () => drawBuilding(k, b, bob) }); else list.push({ y: j * T + T - (BLD[b.t].walk ? 8 : 1), f: () => drawBuilding(k, b, bob) }); }
+  for (const c of chars) { if (c.h > FH / 2) up.push({ y: c.y + 4.6, f: () => drawChar(c, bob) }); else list.push({ y: c.y + c.h * .3, f: () => drawChar(c, bob) }); }
+  for (const k of S.tiles2.concat(Object.keys(S.ghost).filter(is2))) { const [, j] = unkey(k); up.push({ y: j * T + 15.5, f: () => drawDeck(k, bob) }); up.push({ y: j * T + 15.95, f: () => drawRail(k, bob) }); }
+  const byY = (a, b) => a.y - b.y;
+  if (view === 2 || !up.length) { list.concat(up).sort(byY).forEach(o => o.f()); }
+  else {
+    list.sort(byY).forEach(o => o.f());
+    LAY.clearRect(0, 0, W, H); L = LAY; up.sort(byY).forEach(o => o.f()); L = LOWC;
+    L.globalAlpha = .38; L.drawImage(lay, 0, 0); L.globalAlpha = 1;
+  }
   for (const d of debris) if (d.hooked) drawItem(d.k, d.x, d.y, d.ph, false);
   for (const h of hooks) drawHook(h);
   for (const f of fx) drawFx(f);
@@ -1233,9 +1407,13 @@ function render() {
       L.fillStyle = `rgba(255,255,255,${.25 + .15 * Math.sin(gameT * 4)})`;
       for (const k of addable()) { const [i, j] = unkey(k); const x = wx(i * T) + 6, y = wy(j * T) + 6 + bob; L.fillRect(x + 1, y, 2, 4); L.fillRect(x, y + 1, 4, 2); }
     }
+    if (view === 2 && S.tiles2.length && S.tiles2.length + ghostN(true) < maxTiles2()) {
+      L.fillStyle = `rgba(255,240,180,${.45 + .2 * Math.sin(gameT * 4)})`;
+      for (const k of addable2()) { const [i, j] = unkey(k); const x = wx(i * T) + 6, y = wy(j * T) + 6 + bob - FH; L.fillRect(x + 1, y, 2, 4); L.fillRect(x, y + 1, 4, 2); }
+    }
   }
   // 選到的格子
-  if (openMenuKey) { const [i, j] = unkey(openMenuKey); const x = wx(i * T), y = wy(j * T) + bob; L.fillStyle = Math.floor(gameT * 4) % 2 ? '#fff' : '#ffd23f'; L.fillRect(x, y, T, 1); L.fillRect(x, y + T - 1, T, 1); L.fillRect(x, y, 1, T); L.fillRect(x + T - 1, y, 1, T); }
+  if (openMenuKey) { const [i, j] = unkey(openMenuKey); const x = wx(i * T), y = wy(j * T) + bob - (is2(openMenuKey) ? FH : 0); L.fillStyle = Math.floor(gameT * 4) % 2 ? '#fff' : '#ffd23f'; L.fillRect(x, y, T, 1); L.fillRect(x, y + T - 1, T, 1); L.fillRect(x, y, 1, T); L.fillRect(x + T - 1, y, 1, T); }
   // 暴風雨
   if (storm > 0) {
     L.fillStyle = `rgba(20,30,60,${.32 * storm})`; L.fillRect(0, 0, W, H);
@@ -1294,6 +1472,7 @@ function updateHud() {
     $('qText').innerHTML = ''; $('qText').append(q.t); if (b > 1) { const sp = document.createElement('span'); sp.textContent = Math.min(a, b) + '/' + b; $('qText').append(sp); }
   } else { $('qText').textContent = '海上家園完成了！繼續收集吧'; }
   qe.classList.toggle('done', qFlash > 0);
+  const fb = $('floorBtn'); const has2 = S.tiles2.length > 0; fb.style.display = has2 ? '' : 'none'; fb.textContent = view === 2 ? '看一樓' : '看二樓'; fb.classList.toggle('on', view === 2);
   const r = $('hud').getBoundingClientRect(); viewTop = Math.ceil(r.bottom * DPR / SC) + 22;
 }
 let toastT = null;
@@ -1337,25 +1516,44 @@ function placeMenu() {
   tip.className = 'tip ' + (up ? 'up' : 'dn'); tip.style.left = clamp(sx - left, 18, mw - 18) + 'px';
 }
 
+function stairsOk(k) {
+  if (is2(k)) return false; const [i, j] = unkey(k); const n = key(i, j - 1);
+  if (!TS.has(n) || TS.has(k + ',u')) return false;
+  const nb = S.bld[n]; if (nb && isTall(nb.t)) return false;
+  return true;
+}
 function buildMenu(k) {
-  const tc = tileCenter(k); const opts = [];
-  const avail = BORDER.filter(t => BLD[t].lv <= S.lv);
-  const next = BORDER.find(t => BLD[t].lv > S.lv);
+  const tc = tileCenter(k); const opts = []; const up = is2(k);
+  const fits = t => { const B = BLD[t]; if (B.fl === 'g' && up) return false; if (B.fl === '2' && !up) return false; if (!up && TS.has(k + ',u') && isTall(t)) return false; return true; };
+  const avail = BORDER.filter(t => BLD[t].lv <= S.lv && fits(t));
+  const next = BORDER.find(t => BLD[t].lv > S.lv && fits(t));
   const edge = !!waterDir(k);
   const blockOk = canPlace(k, 'chest'), walkOk = canPlace(k, 'fishspot');
-  if (!walkOk) { showMenu('這裡不能蓋', null, '蓋了會把路擋住，大家就走不到邊邊撈東西了。先加木板吧！', [], tc.x, tc.y - 10, k); return; }
+  if (!walkOk) { showMenu('這裡不能蓋', null, up ? '蓋了會擋住樓梯口或把路堵住。' : '蓋了會把路擋住，大家就走不到邊邊撈東西了。先加木板吧！', [], tc.x, tc.y - 10 - tc.h, k); return; }
   for (const t of avail) {
     const B = BLD[t]; if (B.edge && !edge) continue; if (B.one && countB(t)) continue; if (!B.walk && !blockOk) continue;
+    if (t === 'stairs' && !stairsOk(k)) continue;
+    if (!B.walk && !canPlace(k, t)) continue;
     opts.push(opt(t, B.name, B.cost, () => {
       if (!have(B.cost)) { SND.no(); toast('材料不夠：' + Object.entries(B.cost).filter(([kk, n]) => S.res[kk] < n).map(([kk, n]) => ITEMS[kk].name + '還差 ' + (n - S.res[kk])).join('、')); return; }
-      if (chars.some(c => tileOf(c.x, c.y) === k && !c.isP)) { /* 會自己走開 */ }
       pay(B.cost); S.bld[k] = { t, bp: 0, w: 0, g: 0, wet: 0 };
       const p = player(); setTask(p, null); closeMenu(); SND.pop();
-      chars.forEach(c => { if (tileOf(c.x, c.y) === k) { const n = standNear(c, k); if (n) { c.path = [tileCenter(n)]; } } });
+      chars.forEach(c => { if (ctile(c) === k) { const n = standNear(c, k); if (n) { c.path = [tileCenter(n)]; } } });
     }, have(B.cost) ? '' : 'lock'));
   }
   if (next) { const B = BLD[next]; opts.push(opt('lock', B.name, S.lv < B.lv ? B.lv + ' 級解鎖' : '', () => toast(B.name + '：' + B.desc + '（' + B.lv + ' 級解鎖）'), 'lock')); }
-  showMenu('要蓋什麼？', null, !blockOk ? '這格是通道，只能蓋釣魚台' : edge ? '' : '撈網和釣魚台要蓋在木筏邊邊', opts, tc.x, tc.y - 10, k);
+  let info = !blockOk ? '這格是通道，只能蓋能走上去的東西' : up ? '二樓：小屋、涼棚、大水塔只能蓋在這裡' : edge ? '' : '撈網和釣魚台要蓋在木筏邊邊';
+  if (!up && S.lv >= 6 && !countB('stairs') && !stairsOk(k)) info = (info ? info + '。' : '') + '樓梯要蓋在上面那格還有木板的地方';
+  if (!up && TS.has(k + ',u')) info = '這格上面有二樓，只能蓋矮的東西';
+  showMenu(up ? '二樓要蓋什麼？' : '要蓋什麼？', null, info, opts, tc.x, tc.y - 10 - tc.h, k);
+}
+function floor2Menu(k) {
+  const tc = tileCenter(k); const cost = floorCost2();
+  if (S.tiles2.length + ghostN(true) >= maxTiles2()) { toast('升級之後二樓才能再加大（' + maxTiles2() + ' 塊）'); return; }
+  showMenu('加一塊二樓地板', 'wood', '', [opt(null, '加二樓地板', cost, () => {
+    if (!have(cost)) { SND.no(); toast('材料不夠：二樓地板要木頭、塑膠和鐵片'); return; }
+    pay(cost); S.ghost[k] = 0; closeMenu(); SND.pop(); setTask(player(), null);
+  }, 'go')], tc.x, tc.y - 8 - FH, k, 1);
 }
 function floorMenu(k) {
   const tc = tileCenter(k); const cost = floorCost();
@@ -1371,7 +1569,7 @@ function bldMenu(k) {
   let info = B.desc;
   if (b.bp < 1) info = '正在蓋……（' + Math.round(b.bp * 100) + '%）';
   if (S.cracks[k]) info = '木板裂了，修好才能用';
-  if (b.t === 'catcher') info = '清水 ' + Math.floor(b.w) + '/5' + (storm > .3 ? '（下雨收得快！）' : '，滿一瓶點一下就能收');
+  if (isCatch(b.t)) info = '清水 ' + Math.floor(b.w) + '/' + capW(b.t) + (storm > .3 ? '（下雨收得快！）' : '，滿一瓶點一下就能收');
   if (b.t === 'planter') { info = b.g >= 1 ? '可以收成了！' : '長大 ' + Math.round((b.g || 0) * 100) + '%' + (b.wet > 0 ? '，土是濕的' : '，土乾了要澆水'); if (b.g < 1) opts.push(opt('water', '澆水', { water: 1 }, () => { if (S.res.water < 1) { SND.no(); toast('沒有清水了'); return; } setTask(player(), { k: 'farm', b, bk: k, at: standNear(player(), k), job: 'farm' }); closeMenu(); })); }
   if (b.t === 'grill') { info = '生魚 ' + S.res.fish + ' 條，烤魚 ' + S.res.cfish + ' 條'; opts.push(opt('cfish', '烤一條魚', { fish: 1 }, () => { if (S.res.fish < 1) { SND.no(); toast('沒有生魚，要先蓋釣魚台釣魚'); return; } if (b.claim && b.claim !== 'p') { toast('有人正在烤了'); return; } setTask(player(), { k: 'cook', b, bk: k, at: standNear(player(), k), job: 'cook' }); closeMenu(); })); }
   if (b.t === 'fishspot') { info = '站上去就會一直釣魚，生魚 ' + S.res.fish + ' 條'; opts.push(opt('fish', '我來釣', '', () => { if (b.claim && b.claim !== 'p') { toast('有夥伴在這裡釣魚了'); return; } setTask(player(), { k: 'fish', b, bk: k, at: k, job: 'fish' }); closeMenu(); })); }
@@ -1381,10 +1579,14 @@ function bldMenu(k) {
   if (b.t === 'windmill') info = B.desc;
   if (S.cracks[k]) opts.unshift(opt('wood', '修好它', { wood: 1 }, () => { setTask(player(), { k: 'repair', crack: k, at: standNear(player(), k) || k, job: 'hook' }); closeMenu(); }, 'go'));
   opts.push(opt('xmark', '拆掉', '退一半材料', () => {
-    if (b.t === 'bed' && bedCount() - 1 < S.ps.length && b.bp >= 1) { SND.no(); toast('夥伴需要這張床，不能拆'); return; }
+    if ((b.t === 'bed' || b.t === 'room') && bedCount() - (b.t === 'room' ? 2 : 1) < S.ps.length && b.bp >= 1) { SND.no(); toast('夥伴需要這裡睡覺，不能拆'); return; }
     for (const kk in B.cost) addRes(kk, Math.floor(B.cost[kk] / 2), true); delete S.bld[k]; closeMenu(); chars.forEach(c => { if (c.task && c.task.bk === k) setTask(c, null); });
   }, 'red'));
-  showMenu(B.name, b.t, info, opts, tc.x, tc.y - 14, k, opts.length <= 2 ? 2 : 3);
+  if (b.t === 'room') info = '夥伴 ' + S.ps.length + ' 位，床位 ' + bedCount() + ' 個。' + B.desc;
+  if (b.t === 'stairs') info = '從這裡可以走上二樓。點左下角「看二樓」就能在上面加地板';
+  if (b.t === 'stairs') opts.length = 0;
+  if (b.t === 'stairs') opts.push(opt('stairs', view === 2 ? '看一樓' : '看二樓', '', () => { toggleView(); closeMenu(); }));
+  showMenu(B.name, b.t === 'room' ? 'room' : b.t, info, opts, tc.x, tc.y - 14 - tc.h, k, opts.length <= 2 ? 2 : 3);
 }
 function mateMenu(c) {
   const p = partnerData(c), m = MATES[c.mi]; S.seenMate = 1;
@@ -1398,8 +1600,8 @@ function mateMenu(c) {
       p.job = j; setTask(c, null); closeMenu(); SND.pop(); c.cheer = .8;
     }, p.job === j ? 'sel' : ok ? '' : 'lock'));
   }
-  const doing = c.task ? ({ hook: '正在撈漂流物', rescue: '正在救人', watch: '在邊邊看有沒有東西漂過來', fish: '正在釣魚', cook: '正在烤魚', farm: '正在照顧菜園', collect: '正在收清水', empty: '正在清撈網', build: '正在幫忙蓋東西', repair: '正在修木板', wait: '在想要做什麼' })[c.task.k] : '';
-  showMenu(m.name, charIcon(m.look, 22), doing + '。點一個工作交給' + m.name + '：', opts, c.x, c.y - 22, null, 2);
+  const doing = c.task ? ({ hook: '正在撈漂流物', rescue: '正在救人', watch: '在邊邊看有沒有東西漂過來', rest: '正在休息', chill: '坐在邊邊吹海風', fish: '正在釣魚', cook: '正在烤魚', farm: '正在照顧菜園', collect: '正在收清水', empty: '正在清撈網', build: '正在幫忙蓋東西', repair: '正在修木板', wait: '在想要做什麼' })[c.task.k] : '';
+  showMenu(m.name, charIcon(m.look, 22), doing + '。點一個工作交給' + m.name + '：', opts, c.x, c.y - 22 - c.h, null, 2);
 }
 function showMateCard(mi, isNew) {
   const m = MATES[mi]; const d = $('cardIn'); d.innerHTML = '';
@@ -1427,6 +1629,8 @@ function showIntro() {
   $('card').style.display = 'flex';
 }
 $('help').onclick = showIntro;
+function toggleView() { view = view === 2 ? 1 : 2; SND.pop(); updateHud(); }
+$('floorBtn').onclick = toggleView;
 $('snd').onclick = () => { S.sound = !S.sound; $('snd').textContent = '聲音：' + (S.sound ? '開' : '關'); };
 $('snd').textContent = '聲音：' + (S.sound ? '開' : '關');
 
@@ -1453,13 +1657,23 @@ function tap(x, y) {
   for (const d of debris) { if (d.hooked) continue; const dd = Math.hypot(d.x - x, d.y - 3 - y); if (dd < bd) { bd = dd; best = d; } }
   if (best) {
     if (best.claim && best.claim !== 'p') { const o = chars.find(c => c.id === best.claim); if (o && !(o.task && o.task.thrown)) setTask(o, null); else { toast('夥伴已經在撈了'); return; } }
-    const at = Math.hypot(best.x - p.x, best.y - p.y) < REACH && isEdgeish(p) ? tileOf(p.x, p.y) : edgeNear(p, best.x, best.y + 12);
+    const at = Math.hypot(best.x - p.x, best.y - p.y) < REACH && isEdgeish(p) ? ctile(p) : edgeNear(p, best.x, best.y + 12);
     if (!at) return;
     setTask(p, { k: 'hook', deb: best, tgt: () => best, at, job: 'hook' });
     return;
   }
   // 人
-  for (const c of chars) { if (Math.abs(c.x - x) < 7 && y > c.y - 22 && y < c.y + 3) { if (c.isP) { c.cheer = 1; SND.pop(); return; } mateMenu(c); return; } }
+  for (const c of chars) { if (c.hidden) continue; const cy = c.y - c.h; if (Math.abs(c.x - x) < 7 && y > cy - 22 && y < cy + 3) { if (c.isP) { c.cheer = 1; SND.pop(); return; } mateMenu(c); return; } }
+  // 二樓
+  if (view === 2 && (S.tiles2.length || ghostN(true))) {
+    const kk = tileOf(x, y + FH) + ',u';
+    if (S.bld[kk]) { const b = S.bld[kk]; if (b.bp >= 1 && isCatch(b.t) && b.w >= 1) { collectB(kk); return; } if (b.bp >= 1 && b.t === 'planter' && b.g >= 1) { collectB(kk); return; } if (wasOpen === kk) return; bldMenu(kk); return; }
+    const [bi, bj] = unkey(kk); const bk2 = k2(bi, bj + 1);
+    if (S.bld[bk2] && isTall(S.bld[bk2].t) && !TS.has(kk)) { if (wasOpen === bk2) return; bldMenu(bk2); return; }
+    if (TS.has(kk)) { if (wasOpen === kk) return; setTask(p, { k: 'walk', at: kk }); buildMenu(kk); return; }
+    if (S.ghost[kk] !== undefined) { toast('正在蓋這塊二樓地板'); return; }
+    if (can2F(gnd(kk))) { if (wasOpen === kk) return; floor2Menu(kk); return; }
+  }
   // 建築（高的建築也可以點上半部）
   let k = tileOf(x, y);
   const [ti, tj] = unkey(k);
@@ -1469,7 +1683,7 @@ function tap(x, y) {
   if (S.bld[k]) {
     const b = S.bld[k];
     if (b.bp >= 1 && !S.cracks[k]) {
-      if (b.t === 'catcher' && b.w >= 1) { collectB(k); return; }
+      if (isCatch(b.t) && b.w >= 1) { collectB(k); return; }
       if (b.t === 'net' && (b.items || []).length) { collectB(k); return; }
       if (b.t === 'planter' && b.g >= 1) { collectB(k); return; }
     }
@@ -1524,4 +1738,4 @@ function loop(now) {
 }
 requestAnimationFrame(loop);
 document.addEventListener('visibilitychange', () => { if (document.hidden) save(); else { offline(); last = performance.now(); } });
-window.__game = { api: { walkable, canPlace, addable, collectB, BLD, have, pay, floorCost, maxTiles, builtN, bedCount, waterDir, isEdge, edgeNear, standNear, Q, BORDER, capOf, get hooks() { return hooks; } }, S, step: dt => update(dt), get debris() { return debris; }, get chars() { return chars; }, get survivors() { return survivors; }, tap, tileCenter, render, spawnSurvivor, setTask, player, closeMenu, get cam() { return { camX, camY, SC, DPR, W, H }; } };
+window.__game = { api: { same4, findPath, nbrs, ctile, addable2, floorCost2, maxTiles2, stairsOk, ghostN, isTall, walkable, canPlace, addable, collectB, BLD, have, pay, floorCost, maxTiles, builtN, bedCount, waterDir, isEdge, edgeNear, standNear, Q, BORDER, capOf, get hooks() { return hooks; } }, S, step: dt => update(dt), get debris() { return debris; }, get chars() { return chars; }, get survivors() { return survivors; }, tap, tileCenter, render, spawnSurvivor, setTask, player, closeMenu, get cam() { return { camX, camY, SC, DPR, W, H }; } };
