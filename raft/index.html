@@ -16,12 +16,18 @@ canvas.px{image-rendering:pixelated;image-rendering:crisp-edges}
 .lv{flex:none;width:46px;height:46px;border-radius:50%;background:#ffd23f;border:3px solid #fff;box-shadow:0 3px 0 rgba(0,0,0,.25);display:flex;flex-direction:column;align-items:center;justify-content:center;color:#7a4a10;font-weight:900;line-height:1}
 .lv small{font-size:10px}.lv b{font-size:20px}
 .mats{flex:1;display:flex;gap:4px;background:rgba(20,50,90,.55);border-radius:16px;padding:4px 6px;flex-wrap:wrap;justify-content:space-around}
-.chip{display:flex;align-items:center;gap:2px;color:#fff;font-weight:900;font-size:15px;min-width:44px}
+.chip{display:flex;align-items:center;gap:3px;color:#fff;font-weight:900;font-size:15px;min-width:50px;pointer-events:auto}
+.chip .cv{display:flex;flex-direction:column;line-height:1}
+.chip em,.need em{font-style:normal;font-size:10px;color:#cfe6ff;font-weight:700}
 .chip canvas{width:22px;height:22px}
 .chip.full span{color:#ffd23f}
 .row2{display:flex;gap:6px;width:100%;max-width:560px}
-.need{flex:1;display:flex;align-items:center;gap:6px;background:rgba(20,50,90,.55);border-radius:14px;padding:3px 8px;color:#fff;font-weight:900;font-size:14px}
+.need{flex:1;display:flex;align-items:center;gap:6px;pointer-events:auto;background:rgba(20,50,90,.55);border-radius:14px;padding:3px 8px;color:#fff;font-weight:900;font-size:14px}
 .need canvas{width:22px;height:22px;flex:none}
+.need .nl{display:flex;flex-direction:column;line-height:1.05;font-size:13px}
+.need b{display:flex;flex-direction:column;align-items:flex-end;line-height:1}
+.tipbox{position:fixed;z-index:7;background:#fff6e4;border:3px solid #6b3f22;border-radius:14px;padding:7px 10px;color:#5a3418;font-size:14px;line-height:1.45;max-width:min(300px,90vw);box-shadow:0 4px 0 rgba(0,0,0,.2);display:none;pointer-events:none}
+.tipbox b{color:#2a6fb0;font-size:15px}
 .bar{flex:1;height:10px;border-radius:6px;background:rgba(0,0,0,.35);overflow:hidden}
 .bar i{display:block;height:100%;width:50%;border-radius:6px;background:#7bd34a;transition:width .3s}
 .need.low .bar i{background:#ff6a4a}
@@ -81,15 +87,17 @@ canvas.px{image-rendering:pixelated;image-rendering:crisp-edges}
   </div>
   <div class="xp"><i id="xp"></i></div>
   <div class="row2">
-    <div class="need" id="nFood"><canvas class="px" id="icFood" width="10" height="10"></canvas><div class="bar"><i id="bFood"></i></div><b id="cFood">0</b></div>
-    <div class="need" id="nWater"><canvas class="px" id="icWater" width="10" height="10"></canvas><div class="bar"><i id="bWater"></i></div><b id="cWater">0</b></div>
+    <div class="need" id="nFood"><canvas class="px" id="icFood" width="10" height="10"></canvas><span class="nl">肚子<em>飽不飽</em></span><div class="bar"><i id="bFood"></i></div><b><em>存糧</em><span id="cFood">0</span></b></div>
+    <div class="need" id="nWater"><canvas class="px" id="icWater" width="10" height="10"></canvas><span class="nl">口渴<em>渴不渴</em></span><div class="bar"><i id="bWater"></i></div><b><em>清水</em><span id="cWater">0</span></b></div>
   </div>
   <div class="quest" id="quest"><canvas class="px" id="qIcon" width="10" height="10"></canvas><div id="qText"></div></div>
 </div>
-<div class="btns"><button id="snd">聲音：開</button><button id="help">怎麼玩</button><button id="floorBtn" style="display:none">看一樓</button></div>
+<div class="btns"><button id="snd">聲音：開</button><button id="help">怎麼玩</button><button id="namesBtn">名字：開</button><button id="floorBtn" style="display:none">看一樓</button></div>
+<div class="tipbox" id="tipbox"></div>
 <div class="menu" id="menu"></div>
 <div class="toast" id="toast"></div>
 <div class="card" id="card"><div id="cardIn"></div></div>
+<script src="art.js"></script>
 <script src="game.js"></script>
 </body>
 </html>
