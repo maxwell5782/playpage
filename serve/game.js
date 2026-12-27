@@ -319,52 +319,94 @@ const BLUSH_MAT = new T.MeshBasicMaterial({ color: '#ff9aa8', transparent: true,
 const HI_MAT = new T.MeshBasicMaterial({ color: '#ffffff' });
 const OUTLINE_MAT = new T.MeshBasicMaterial({ color: '#3a2216', side: T.BackSide });
 function outline(m, k) { const o = new T.Mesh(m.geometry, OUTLINE_MAT); o.scale.setScalar(k || 1.06); o.userData.ol = true; m.add(o); return m; }
-// 髮型：一球一球的髮束疊出蓬鬆感
+// 髮型：髮流紋理＋光澤＋一絡一絡尖尖的髮絲
 const CLUMP = new T.SphereGeometry(1, 14, 10), SPIKE = new T.ConeGeometry(1, 1, 10);
-function clump(g, mat, r, x, y, z, sx, sy, sz, rx, ry, rz) {
-  const m = new T.Mesh(CLUMP, mat); m.scale.set(r * (sx || 1), r * (sy || 1), r * (sz || 1)); m.position.set(x, y, z); m.rotation.set(rx || 0, ry || 0, rz || 0); g.add(m); return m;
+const HAIR_MATS = {};
+function hairMat(hex) {
+  if (HAIR_MATS[hex]) return HAIR_MATS[hex];
+  const c = document.createElement('canvas'); c.width = 128; c.height = 256; const g = c.getContext('2d');
+  const base = new T.Color(hex), dark = base.clone().multiplyScalar(.62), light = base.clone().lerp(new T.Color('#ffffff'), .28), shine = base.clone().lerp(new T.Color('#ffffff'), .62);
+  const css = col => '#' + col.getHexString();
+  // 上亮下暗的底色
+  const gr = g.createLinearGradient(0, 0, 0, 256); gr.addColorStop(0, css(base.clone().lerp(new T.Color('#ffffff'), .08))); gr.addColorStop(1, css(base.clone().multiplyScalar(.82)));
+  g.fillStyle = gr; g.fillRect(0, 0, 128, 256);
+  // 細細的髮絲
+  let seed = 7; const r = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
+  for (let i = 0; i < 70; i++) {
+    const x = r() * 128, w = .8 + r() * 1.6, dk = r() < .55;
+    g.strokeStyle = dk ? css(dark) : css(light); g.globalAlpha = .35 + r() * .35; g.lineWidth = w;
+    g.beginPath(); g.moveTo(x, 0); g.bezierCurveTo(x + (r() - .5) * 10, 90, x + (r() - .5) * 10, 170, x + (r() - .5) * 6, 256); g.stroke();
+  }
+  g.globalAlpha = 1;
+  // 天使光圈
+  const sg = g.createLinearGradient(0, 120, 0, 175); sg.addColorStop(0, 'rgba(255,255,255,0)'); sg.addColorStop(.5, css(shine)); sg.addColorStop(1, 'rgba(255,255,255,0)');
+  g.globalAlpha = .75; g.fillStyle = sg;
+  for (let x = 0; x < 128; x += 8) { const h = 18 + r() * 14; g.fillRect(x, 147 - h / 2 + (r() - .5) * 6, 6, h); }
+  g.globalAlpha = 1;
+  const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.wrapS = T.RepeatWrapping; t.repeat.set(3, 1);
+  return HAIR_MATS[hex] = new T.MeshStandardMaterial({ map: t, roughness: .5, metalness: 0 });
 }
+const LOCK_GEO = {};
+function lockGeo(len, w, bend) { // 一絡頭髮：上圓下尖、扁扁的、往外彎
+  const k = len.toFixed(2) + w.toFixed(2) + bend.toFixed(2);
+  if (LOCK_GEO[k]) return LOCK_GEO[k];
+  const pts = [];
+  for (let i = 0; i <= 12; i++) { const t = i / 12; const rr_ = w * Math.pow(1 - t, .75) * Math.min(1, .4 + t * 5); pts.push(new T.Vector2(Math.max(.002, rr_), -t * len)); }
+  pts[0].x = .002;
+  const geo = new T.LatheGeometry(pts, 10);
+  const pos = geo.attributes.position;
+  for (let i = 0; i < pos.count; i++) { const y = pos.getY(i), t = -y / len; pos.setZ(i, pos.getZ(i) * .45 + bend * t * t * len); }
+  geo.computeVertexNormals();
+  return LOCK_GEO[k] = geo;
+}
+function lock(g, mat, len, w, theta, elev, tilt, bend, twist, R) {
+  const m = new T.Mesh(lockGeo(len, w, bend || 0), mat);
+  const rad = R || .35;
+  m.position.set(Math.sin(elev) * Math.sin(theta) * rad, 1.08 + Math.cos(elev) * rad * .95, Math.sin(elev) * Math.cos(theta) * rad - .01);
+  m.rotation.order = 'YXZ'; m.rotation.set(-tilt, theta, twist || 0);
+  g.add(m); return m;
+}
+function clump(g, mat, r, x, y, z, sx, sy, sz) { const m = new T.Mesh(CLUMP, mat); m.scale.set(r * (sx || 1), r * (sy || 1), r * (sz || 1)); m.position.set(x, y, z); g.add(m); return m; }
 function addHair(g, o) {
-  const mat = M(o.hair), st = o.style || 'fluffy';
-  const hairDark = new T.Color(o.hair).multiplyScalar(.8); const mat2 = M('#' + hairDark.getHexString());
-  const cy = 1.08;
-  // 瀏海：一排斜斜的髮束
-  const n = st === 'spiky' ? 4 : 5;
-  for (let i = 0; i < n; i++) {
-    const a = (i - (n - 1) / 2) * .34 + .08;
-    const big = 1 - Math.abs(i - (n - 1) / 2) * .08;
-    const b = clump(g, i % 2 ? mat2 : mat, .105 * big, Math.sin(a) * .3, cy + .17 - Math.abs(a) * .05, Math.cos(a) * .27, .95, .8, .55, -.5, a, -.35);
-  }
-  // 兩側和後面的髮量
-  const ring = st === 'curly' ? 12 : 9;
-  for (let k = 0; k < ring; k++) {
-    const t = Math.PI * (.5 + 1.0 * k / (ring - 1));
-    const r = st === 'curly' ? .13 : .12;
-    clump(g, k % 2 ? mat : mat2, r, Math.sin(t) * .31, cy + .12 - (st === 'bob' ? .1 : 0), Math.cos(t) * .3 - .02, .9, st === 'bob' ? 1.6 : 1.25, 1);
-  }
+  const mat = hairMat(o.hair), st = o.style || 'fluffy';
   const covered = o.cap || o.hat;
-  // 頭頂翹起的髮量
-  if (!covered) clump(g, mat, .2, -.06, cy + .3, -.06, 1.2, .7, 1.1);
-  if (st === 'spiky' && !covered) {
-    for (let k = 0; k < 7; k++) {
-      const t = k / 7 * Math.PI * 2, el = .55;
-      const m = new T.Mesh(SPIKE, k % 2 ? mat : mat2); m.scale.set(.08, .22, .08);
-      const dx = Math.sin(t) * Math.sin(el), dz = Math.cos(t) * Math.sin(el) - .25, dy = Math.cos(el);
-      m.position.set(dx * .33, cy + dy * .33 + .04, dz * .33);
-      m.lookAt(m.position.x + dx, m.position.y + dy, m.position.z + dz); m.rotateX(Math.PI / 2); g.add(m);
+  // 瀏海：七絡，中間長、旁邊短，稍微斜向一邊
+  if (st !== 'curly') {
+    const n = 7;
+    for (let i = 0; i < n; i++) {
+      const u = (i - (n - 1) / 2) / ((n - 1) / 2); // -1..1
+      const th = u * .95 + .06;
+      const len = (st === 'spiky' ? .2 : .25) - Math.abs(u) * .05 + (i % 2) * .025;
+      lock(g, mat, len, .09, th, .36 + Math.abs(u) * .2, .78 + Math.abs(u) * .12, .32, -u * .3 + .12, .355);
     }
   }
-  if (st === 'curly' && !covered) {
-    for (let k = 0; k < 8; k++) { const t = k / 8 * Math.PI * 2; clump(g, k % 2 ? mat : mat2, .13, Math.sin(t) * .22, cy + .28, Math.cos(t) * .2 - .04); }
+  // 兩側和後面
+  const sideLen = st === 'long' ? .62 : st === 'bob' ? .42 : .28;
+  const backLen = st === 'long' ? .72 : st === 'bob' ? .44 : .3;
+  if (st !== 'curly') {
+    for (const sd of [-1, 1]) for (let j = 0; j < 3; j++) {
+      lock(g, mat, sideLen - j * .03, st === 'long' ? .14 : .11, sd * (1.3 + j * .28), 1.05 + j * .04, -.02, .04, 0, .37);
+    }
+    for (let j = 0; j < 9; j++) {
+      const th = Math.PI * (.62 + .76 * j / 8);
+      lock(g, mat, backLen - (j % 2) * .04, .14, th, 1.1, .1, .06, (j - 4) * .03, .37);
+    }
   }
-  if (st === 'long') {
-    clump(g, mat, .3, 0, cy - .14, -.2, 1.12, 1.35, .65);
-    for (const s of [-1, 1]) { clump(g, mat2, .09, s * .3, cy - .2, .06, 1, 2.2, 1); clump(g, mat, .08, s * .29, cy - .38, .08, 1.1, 1, 1); }
+  // 頭頂往上翹
+  if (st === 'spiky' && !covered) {
+    for (let k = 0; k < 9; k++) { const th = k / 9 * Math.PI * 2; lock(g, mat, .22, .07, th, .35, 2.4, -.1, 0, .3); }
   }
-  if (st === 'bob') {
-    clump(g, mat, .3, 0, cy - .02, -.17, 1.15, 1.05, .75);
-    for (const s of [-1, 1]) clump(g, mat2, .14, s * .31, cy - .1, .04, .8, 1.3, 1);
+  if (st === 'curly') {
+    const cm = mat;
+    for (let k = 0; k < 40; k++) {
+      const el = Math.acos(1 - (k + .5) / 40 * 1.25), th = k * 2.399;
+      if (Math.cos(th) > .55 && el > .75) continue; // 留出臉
+      if (covered && el < .9) continue;
+      clump(g, cm, .085, Math.sin(el) * Math.sin(th) * .36, 1.1 + Math.cos(el) * .34, Math.sin(el) * Math.cos(th) * .35 - .02);
+    }
+    for (let i = 0; i < 6; i++) { const th = (i - 2.5) * .28; clump(g, cm, .07, Math.sin(th) * .3, 1.33 - Math.abs(th) * .05, Math.cos(th) * .25); }
   }
+  if (o.tuft && !covered) lock(g, mat, .2, .05, .3, .05, 2.6, .25, .4, .32);
 }
 // 衣服：洋裝、吊帶裙、連帽衣、條紋、吊帶褲、廚師服、背心
 function addOutfit(g, o, arms) {
@@ -425,13 +467,13 @@ function makePerson(o) {
   addOutfit(g, o, arms);
   if (o.apron) { const ap = new T.Mesh(new T.SphereGeometry(.19, 12, 10, 0, Math.PI * 2, Math.PI * .3, Math.PI * .5), M(o.apron)); ap.position.set(0, .52, .03); ap.scale.set(1, 1.1, 1); g.add(ap); }
   const head = new T.Mesh(new T.SphereGeometry(.34, 22, 16), M(o.skin)); head.position.y = 1.08; head.scale.set(1.05, .95, 1); g.add(head);
-  const hair = new T.Mesh(new T.SphereGeometry(.36, 22, 14, 0, Math.PI * 2, 0, Math.PI * .5), M(o.hair)); hair.position.set(0, 1.1, -.03); hair.rotation.x = -.35; hair.scale.set(1.06, 1, 1.02); g.add(hair);
+  const hair = new T.Mesh(new T.SphereGeometry(.36, 26, 16, 0, Math.PI * 2, 0, Math.PI * .5), hairMat(o.hair)); hair.position.set(0, 1.1, -.05); hair.rotation.x = -.55; hair.scale.set(1.06, 1, 1.02); g.add(hair);
   addHair(g, o);
   if (o.pony) {
-    const pt = new T.Mesh(new T.SphereGeometry(.14, 12, 10), M(o.hair)); pt.position.set(0, 1.12, -.4); pt.scale.set(1, 1.3, 1); g.add(pt);
+    lock(g, hairMat(o.hair), .5, .13, Math.PI, 1.0, .55, .25, 0, .4); lock(g, hairMat(o.hair), .4, .09, Math.PI + .25, 1.05, .45, .2, .2, .4);
     const tie = new T.Mesh(new T.TorusGeometry(.06, .025, 6, 12), M('#ff5a8a')); tie.position.set(0, 1.2, -.33); tie.rotation.x = .3; g.add(tie);
   }
-  if (o.buns) for (const s of [-1, 1]) { const bn = new T.Mesh(new T.SphereGeometry(.12, 12, 10), M(o.hair)); bn.position.set(s * .26, 1.36, -.05); g.add(bn); }
+  if (o.buns) for (const s of [-1, 1]) { const bn = new T.Mesh(new T.SphereGeometry(.12, 16, 12), hairMat(o.hair)); bn.position.set(s * .26, 1.36, -.05); g.add(bn); }
   if (o.hat) { cyl(.2, .22, .2, o.hat, 0, 1.42, -.02, g); const top = new T.Mesh(new T.SphereGeometry(.2, 12, 8), M(o.hat)); top.position.set(0, 1.58, -.02); top.scale.set(1.2, .7, 1.2); g.add(top); }
   if (o.cap) { const cp = new T.Mesh(new T.SphereGeometry(.37, 18, 10, 0, Math.PI * 2, 0, Math.PI * .42), M(o.cap)); cp.position.set(0, 1.12, -.02); cp.rotation.x = -.2; g.add(cp); const brim = new T.Mesh(new T.CylinderGeometry(.2, .2, .03, 14, 1, false, -Math.PI / 2, Math.PI), M(o.cap)); brim.position.set(0, 1.3, .3); g.add(brim); }
   for (const s of [-1, 1]) {
@@ -443,7 +485,6 @@ function makePerson(o) {
   for (const s of [-1, 1]) { const ear = new T.Mesh(new T.SphereGeometry(.07, 10, 8), M(o.skin)); ear.position.set(s * .345, 1.04, 0); ear.scale.set(.6, 1, .8); outline(ear, 1.12); g.add(ear); }
   const nose = new T.Mesh(new T.SphereGeometry(.025, 8, 6), M(o.skin)); nose.position.set(0, 1.0, .335); g.add(nose);
   const collar = new T.Mesh(new T.TorusGeometry(.13, .035, 8, 18), M(o.collar || '#ffffff')); collar.position.set(0, .76, 0); collar.rotation.x = Math.PI / 2; g.add(collar);
-  if (o.tuft) { const tf = new T.Mesh(new T.ConeGeometry(.05, .18, 8), M(o.hair)); tf.position.set(.03, 1.47, .02); tf.rotation.z = -.5; g.add(tf); }
   outline(head, 1.045); outline(hair, 1.035); outline(body, 1.07);
   legs.forEach(l => l.children.slice().forEach(m => outline(m, 1.12))); arms.forEach(a => a.children.slice().forEach(m => outline(m, 1.13)));
   const mouth = new T.Mesh(MOUTH_GEO, M('#8a3a2a')); mouth.position.set(0, .97, .325); mouth.rotation.z = Math.PI; g.add(mouth);
