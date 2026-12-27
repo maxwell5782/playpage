@@ -1431,7 +1431,10 @@ function updateStaff(dt) {
     if (s.role === 'cashier') {
       if (s.state === 'idle') { const ctr = ctrOf(s.floor); if (ctr) { go(new T.Vector3(ctr.ox + 1.35, 0, -4.3)); s.state = 'walk'; } }
       if (s.state === 'walk') { moving = moveAlong(s, staffSpeed(), dt); if (!s.path.length) s.state = 'work'; }
-      if (s.state === 'work') faceTo(s.p, 0, 1, dt);
+      if (s.state === 'work') {
+        faceTo(s.p, 0, 1, dt);
+        const ctr = ctrOf(s.floor); if (ctr && !nearXZ(pos, ctr.ox + 1.35, -4.3, .35)) s.state = 'idle'; // 不在收銀機後面就走回去
+      }
     } else if (s.role === 'runner') {
       if (s.state === 'idle') {
         s.wait -= dt;
@@ -1529,14 +1532,14 @@ const PERSON_R = .38;
 function separate() {
   const ents = player.ride ? [] : [{ pos: player.g.position, w: .15 }];
   for (const c of customers) if (c.state !== 'eat' && !(c.state === 'toSeat' && !c.path.length)) ents.push({ pos: c.p.g.position, w: c.state === 'queue' ? .6 : 1, c });
-  for (const s of staff) ents.push({ pos: s.p.g.position, w: s.state === 'work' ? .3 : .8, s });
+  for (const s of staff) ents.push({ pos: s.p.g.position, w: s.state === 'work' ? 0 : .8, s }); // 收銀員站定工作時推不動
   const min = PERSON_R * 2;
   for (let i = 0; i < ents.length; i++) for (let j = i + 1; j < ents.length; j++) {
     const a = ents[i], b = ents[j];
     let dx = b.pos.x - a.pos.x, dz = b.pos.z - a.pos.z; const d2 = dx * dx + dz * dz;
     if (d2 >= min * min) continue;
     let d = Math.sqrt(d2); if (d < 1e-4) { dx = Math.random() - .5; dz = Math.random() - .5; d = Math.hypot(dx, dz); }
-    const push = (min - d) * .5, tw = a.w + b.w;
+    const push = (min - d) * .5, tw = a.w + b.w; if (tw <= 0) continue;
     const ax = dx / d * push * 2 * a.w / tw, az = dz / d * push * 2 * a.w / tw, bx = dx / d * push * 2 * b.w / tw, bz = dz / d * push * 2 * b.w / tw;
     a.pos.x -= ax; a.pos.z -= az; b.pos.x += bx; b.pos.z += bz;
   }
