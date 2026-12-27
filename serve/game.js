@@ -188,22 +188,24 @@ renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = T.PCFSoftShadowMap;
 renderer.outputColorSpace = T.SRGBColorSpace;
+
 const scene = new T.Scene();
 scene.background = new T.Color('#9fd46b');
 const camera = new T.PerspectiveCamera(38, 1, 0.5, 120);
 const CAM_YAW = 0.62, CAM_PITCH = 0.98;
 const camDir = new T.Vector3(Math.sin(CAM_YAW) * Math.cos(CAM_PITCH), Math.sin(CAM_PITCH), Math.cos(CAM_YAW) * Math.cos(CAM_PITCH));
 let camDist = 22;
-scene.add(new T.HemisphereLight('#ffffff', '#b9a080', 1.6));
-const sun = new T.DirectionalLight('#fff4e0', 1.9);
+scene.add(new T.HemisphereLight('#fffaf0', '#c89a70', 1.35));
+scene.add(new T.AmbientLight('#ffffff', .25));
+const sun = new T.DirectionalLight('#fff0d8', 2.1);
 sun.position.set(-6, 14, 8); sun.castShadow = true;
-sun.shadow.mapSize.set(1024, 1024);
+sun.shadow.mapSize.set(2048, 2048); sun.shadow.radius = 4;
 Object.assign(sun.shadow.camera, { left: -14, right: 14, top: 14, bottom: -14, near: 1, far: 50 });
 sun.shadow.bias = -0.0015;
 scene.add(sun); scene.add(sun.target);
 
 const matCache = {};
-const M = c => matCache[c] || (matCache[c] = new T.MeshLambertMaterial({ color: c }));
+const M = c => matCache[c] || (matCache[c] = new T.MeshStandardMaterial({ color: c, roughness: .72, metalness: 0 }));
 function box(w, h, d, c, x, y, z, parent, cast) {
   const m = new T.Mesh(new T.BoxGeometry(w, h, d), typeof c === 'string' ? M(c) : c);
   m.position.set(x || 0, y || 0, z || 0); m.castShadow = cast !== false; m.receiveShadow = true;
@@ -233,7 +235,7 @@ const ground = new T.Mesh(new T.PlaneGeometry(200, 200), M('#9fd46b')); ground.r
 // 小路
 const path = new T.Mesh(new T.PlaneGeometry(3, 30), M('#e9d39a')); path.rotation.x = -Math.PI / 2; path.position.set(0, -0.01, 25); path.receiveShadow = true; scene.add(path);
 function floor(x0, x1, z0, z1, tex) {
-  const m = new T.Mesh(new T.PlaneGeometry(x1 - x0, z1 - z0), new T.MeshLambertMaterial({ map: tex }));
+  const m = new T.Mesh(new T.PlaneGeometry(x1 - x0, z1 - z0), new T.MeshStandardMaterial({ roughness: .85, map: tex }));
   m.rotation.x = -Math.PI / 2; m.position.set((x0 + x1) / 2, 0, (z0 + z1) / 2); m.receiveShadow = true; scene.add(m); return m;
 }
 floor(-7.5, 7.5, -10.5, -3.5, canvasTex(checkerCanvas(), [7.5, 3.5]));
@@ -254,7 +256,7 @@ function poster(type, x) {
   rr(g, 16, 16, 224, 168, 12); g.fillStyle = '#ffc928'; g.fill();
   g.save(); g.clip(); g.translate(128, 100); g.fillStyle = '#ff9f1a'; for (let i = 0; i < 16; i++) { g.rotate(Math.PI / 8); g.beginPath(); g.moveTo(0, 0); g.lineTo(200, -18); g.lineTo(200, 18); g.fill(); } g.restore();
   icon(g, type, 128, 100, 130);
-  const m = new T.Mesh(new T.PlaneGeometry(2.2, 1.7), new T.MeshLambertMaterial({ map: canvasTex(c) }));
+  const m = new T.Mesh(new T.PlaneGeometry(2.2, 1.7), new T.MeshStandardMaterial({ roughness: .85, map: canvasTex(c) }));
   m.position.set(x, 1.5, -10.48); scene.add(m);
 }
 poster('burger', -5); poster('drink', -1.7); poster('fries', 1.7); poster('ice', 5);
@@ -275,7 +277,7 @@ const rightWallObst = addObst(7.5, 7.8, -2.5, 10.5);
 // 露台（先藏起來）
 const terrace = new T.Group(); terrace.visible = false; scene.add(terrace);
 {
-  const m = new T.Mesh(new T.PlaneGeometry(8, 13), new T.MeshLambertMaterial({ map: canvasTex(woodCanvas(), [2, 3.3]) }));
+  const m = new T.Mesh(new T.PlaneGeometry(8, 13), new T.MeshStandardMaterial({ roughness: .85, map: canvasTex(woodCanvas(), [2, 3.3]) }));
   m.rotation.x = -Math.PI / 2; m.position.set(11.5, 0.005, 4); m.receiveShadow = true; terrace.add(m);
   box(8.3, 0.9, 0.3, '#ffe8c9', 11.65, 0.45, -2.65, terrace);
   box(0.3, 0.9, 13.3, '#ffe8c9', 15.65, 0.45, 4, terrace);
@@ -296,7 +298,7 @@ const GEO = {
   cone: new T.ConeGeometry(.1, .22, 12), scoop: new T.SphereGeometry(.12, 12, 10), swirl: new T.ConeGeometry(.08, .12, 10),
   bill: new T.BoxGeometry(.42, .06, .26), tray: new T.BoxGeometry(.5, .04, .36), plate: new T.CylinderGeometry(.12, .12, .02, 12),
 };
-function billMat() { const c = document.createElement('canvas'); c.width = 128; c.height = 80; const g = c.getContext('2d'); g.fillStyle = '#4fc25a'; g.fillRect(0, 0, 128, 80); g.strokeStyle = '#2f8f3a'; g.lineWidth = 6; g.strokeRect(8, 8, 112, 64); g.fillStyle = '#9ff0a3'; g.beginPath(); g.arc(64, 40, 18, 0, 7); g.fill(); g.fillStyle = '#ffcf3a'; g.fillRect(92, 0, 12, 80); return new T.MeshLambertMaterial({ map: canvasTex(c) }); }
+function billMat() { const c = document.createElement('canvas'); c.width = 128; c.height = 80; const g = c.getContext('2d'); g.fillStyle = '#4fc25a'; g.fillRect(0, 0, 128, 80); g.strokeStyle = '#2f8f3a'; g.lineWidth = 6; g.strokeRect(8, 8, 112, 64); g.fillStyle = '#9ff0a3'; g.beginPath(); g.arc(64, 40, 18, 0, 7); g.fill(); g.fillStyle = '#ffcf3a'; g.fillRect(92, 0, 12, 80); return new T.MeshStandardMaterial({ roughness: .85, map: canvasTex(c) }); }
 const BILL_MAT = billMat();
 function makeItem(type) {
   const g = new T.Group(); g.userData.type = type;
@@ -313,7 +315,10 @@ const ITEM_H = { burger: .26, drink: .36, fries: .32, ice: .36, tray: .07, bill:
 
 // ---------------- 小人 ----------------
 const EYE_GEO = new T.SphereGeometry(.065, 12, 10), HI_GEO = new T.SphereGeometry(.024, 6, 5), BLUSH_GEO = new T.SphereGeometry(.05, 10, 8), MOUTH_GEO = new T.TorusGeometry(.045, .014, 6, 12, Math.PI);
-const BLUSH_MAT = new T.MeshBasicMaterial({ color: '#ff9aa8', transparent: true, opacity: .75 });
+const BLUSH_MAT = new T.MeshBasicMaterial({ color: '#ff9aa8', transparent: true, opacity: .7 });
+const HI_MAT = new T.MeshBasicMaterial({ color: '#ffffff' });
+const OUTLINE_MAT = new T.MeshBasicMaterial({ color: '#3a2216', side: T.BackSide });
+function outline(m, k) { const o = new T.Mesh(m.geometry, OUTLINE_MAT); o.scale.setScalar(k || 1.06); o.userData.ol = true; m.add(o); return m; }
 function makePerson(o) {
   // Q 版比例：大頭、短手短腳
   const g = new T.Group();
@@ -341,13 +346,20 @@ function makePerson(o) {
   if (o.cap) { const cp = new T.Mesh(new T.SphereGeometry(.37, 18, 10, 0, Math.PI * 2, 0, Math.PI * .42), M(o.cap)); cp.position.set(0, 1.12, -.02); cp.rotation.x = -.2; g.add(cp); const brim = new T.Mesh(new T.CylinderGeometry(.2, .2, .03, 14, 1, false, -Math.PI / 2, Math.PI), M(o.cap)); brim.position.set(0, 1.3, .3); g.add(brim); }
   for (const s of [-1, 1]) {
     const e = new T.Mesh(EYE_GEO, M('#2a1a10')); e.position.set(s * .12, 1.05, .312); e.scale.set(.85, 1.2, .5); g.add(e);
-    const hi = new T.Mesh(HI_GEO, M('#ffffff')); hi.position.set(s * .12 + .02, 1.085, .34); g.add(hi);
+    const hi = new T.Mesh(HI_GEO, HI_MAT); hi.position.set(s * .12 + .02, 1.085, .34); g.add(hi);
+    const hi2 = new T.Mesh(HI_GEO, HI_MAT); hi2.scale.setScalar(.5); hi2.position.set(s * .12 - .015, 1.03, .34); g.add(hi2);
     const bl = new T.Mesh(BLUSH_GEO, BLUSH_MAT); bl.position.set(s * .2, .97, .26); bl.scale.set(1.1, .6, .4); g.add(bl);
   }
+  for (const s of [-1, 1]) { const ear = new T.Mesh(new T.SphereGeometry(.07, 10, 8), M(o.skin)); ear.position.set(s * .345, 1.04, 0); ear.scale.set(.6, 1, .8); outline(ear, 1.12); g.add(ear); }
+  const nose = new T.Mesh(new T.SphereGeometry(.025, 8, 6), M(o.skin)); nose.position.set(0, 1.0, .335); g.add(nose);
+  const collar = new T.Mesh(new T.TorusGeometry(.13, .035, 8, 18), M(o.collar || '#ffffff')); collar.position.set(0, .76, 0); collar.rotation.x = Math.PI / 2; g.add(collar);
+  if (o.tuft) { const tf = new T.Mesh(new T.ConeGeometry(.05, .18, 8), M(o.hair)); tf.position.set(.03, 1.47, .02); tf.rotation.z = -.5; g.add(tf); }
+  outline(head, 1.045); outline(hair, 1.035); outline(body, 1.07);
+  legs.forEach(l => l.children.slice().forEach(m => outline(m, 1.12))); arms.forEach(a => a.children.slice().forEach(m => outline(m, 1.13)));
   const mouth = new T.Mesh(MOUTH_GEO, M('#8a3a2a')); mouth.position.set(0, .97, .325); mouth.rotation.z = Math.PI; g.add(mouth);
   const shadow = new T.Mesh(new T.CircleGeometry(.35, 16), new T.MeshBasicMaterial({ color: '#000', transparent: true, opacity: .15, depthWrite: false }));
   shadow.rotation.x = -Math.PI / 2; shadow.position.y = .02; g.add(shadow);
-  g.traverse(m => { if (m.isMesh && m !== shadow && m.material !== BLUSH_MAT) m.castShadow = true; });
+  g.traverse(m => { if (m.isMesh && m !== shadow && m.material !== BLUSH_MAT && !m.userData.ol) m.castShadow = true; });
   return { g, legs, arms, phase: Math.random() * 6, carry: [] };
 }
 function animPerson(p, moving, dt, carrying, sitting) {
@@ -371,7 +383,7 @@ function carryPos(i, type) { // 手上第 i 個的位置（本地座標）
 }
 
 // ---------------- 玩家 ----------------
-const player = makePerson({ shirt: '#6ec6ff', pants: '#3a4a7a', skin: '#ffe0c2', hair: '#e8742a', pony: true, apron: '#ffffff', shoe: '#ff6b8a' });
+const player = makePerson({ tuft: true, collar: '#ffcf3a', shirt: '#6ec6ff', pants: '#3a4a7a', skin: '#ffe0c2', hair: '#e8742a', pony: true, apron: '#ffffff', shoe: '#ff6b8a' });
 player.g.position.set(0, 0, 3); scene.add(player.g);
 player.trays = [];
 // 背上的鈔票堆
@@ -611,7 +623,7 @@ function spawnCustomer() {
   const bc = document.createElement('canvas'); bc.width = 512; bc.height = 128;
   bubbleTex(bc, need, 2);
   const bt = canvasTex(bc);
-  const bubble = new T.Sprite(new T.SpriteMaterial({ map: bt, transparent: true, depthTest: false })); bubble.scale.set(4, 1, 1); bubble.position.y = 2.1; bubble.renderOrder = 5; bubble.visible = false; p.g.add(bubble);
+  const bubble = new T.Sprite(new T.SpriteMaterial({ map: bt, transparent: true, depthTest: false })); bubble.scale.set(3, .75, 1); bubble.position.y = 2.1; bubble.renderOrder = 5; bubble.visible = false; p.g.add(bubble);
   const c = { p, need, items: n, bubble, bc, bt, state: 'enter', path: [], speed: rnd(2.6, 3.2), seat: null, t: 0, carry: [], fromTerrace, wait: 0, mood: 2, patience: 22 + n * 6 };
   c.path = fromTerrace ? [new T.Vector3(11.5, 0, 9.5), new T.Vector3(8.5, 0, -1.2), new T.Vector3(3, 0, -1.2)] : [new T.Vector3(0, 0, 9.5)];
   counter.queue.push(c); customers.push(c);
@@ -1032,7 +1044,7 @@ function updateStaff(dt) {
 // ---------------- 提示與導引箭頭 ----------------
 const guide = new T.Group(); scene.add(guide);
 {
-  const mat = new T.MeshLambertMaterial({ color: '#4fd6ff', emissive: '#1a6a90' });
+  const mat = new T.MeshStandardMaterial({ color: '#4fd6ff', emissive: '#1a6a90', roughness: .5 });
   const cone = new T.Mesh(new T.ConeGeometry(.42, .55, 16), mat); cone.rotation.x = Math.PI; cone.position.y = 0; guide.add(cone);
   const stem = new T.Mesh(new T.CylinderGeometry(.18, .18, .5, 12), mat); stem.position.y = .5; guide.add(stem);
 }
