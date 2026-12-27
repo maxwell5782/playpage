@@ -766,8 +766,8 @@ function spawnCustomer() {
 }
 function queueSpot(i) {
   // 從櫃台前往下排，第 6 個以後往右彎
-  if (i < 6) return new T.Vector3(0, 0, -1.9 + i * .95);
-  return new T.Vector3((i - 5) * .95, 0, -1.9 + 5 * .95);
+  if (i < 6) return new T.Vector3(0, 0, -1.9 + i * 1.1);
+  return new T.Vector3((i - 5) * 1.1, 0, -1.9 + 5 * 1.1);
 }
 function freeSeat() {
   const opts = [];
@@ -960,6 +960,7 @@ function updateCustomers(dt) {
       if (!c.path.length) { c.state = 'queue'; faceTo(c.p, 0, -1, 1); }
     } else if (c.state === 'queue') {
       faceTo(c.p, 0, -1, dt);
+      { const sp = queueSpot(counter.queue.indexOf(c)), dx = sp.x - pos.x, dz = sp.z - pos.z, d = Math.hypot(dx, dz); if (d > .04) { const k = Math.min(d, 2.5 * dt) / d; pos.x += dx * k; pos.z += dz * k; } }
       c.bubble.visible = counter.queue.indexOf(c) < 3;
     } else if (c.state === 'toSeat') {
       moving = moveAlong(c, c.speed, dt);
@@ -1114,7 +1115,7 @@ function updateStaff(dt) {
     const pos = s.p.g.position; let moving = false;
     const go = target => { s.path = route(pos, target); };
     if (s.role === 'cashier') {
-      if (s.state === 'idle') { go(new T.Vector3(.6, 0, -4.3)); s.state = 'walk'; }
+      if (s.state === 'idle') { go(new T.Vector3(1.35, 0, -4.3)); s.state = 'walk'; }
       if (s.state === 'walk') { moving = moveAlong(s, staffSpeed(), dt); if (!s.path.length) s.state = 'work'; }
       if (s.state === 'work') faceTo(s.p, 0, 1, dt);
     } else if (s.role === 'runner') {
@@ -1133,7 +1134,7 @@ function updateStaff(dt) {
         s.wait -= dt; s.pickT = (s.pickT || 0) - dt;
         if (s.pickT <= 0) { if (takeFromStation(s.target, s, staffCap())) s.pickT = .18; }
         if (s.carry.length >= staffCap() || (s.wait <= 0 && s.carry.length) || (s.wait <= -1)) {
-          if (s.carry.length) { go(new T.Vector3(-1.4 + (staff.indexOf(s) % 2) * 2.6, 0, -4.3)); s.state = 'toCounter'; } else s.state = 'idle';
+          if (s.carry.length) { go(new T.Vector3(staff.filter(r => r.role === 'runner').indexOf(s) % 2 ? -.9 : -1.8, 0, -4.3)); s.state = 'toCounter'; } else s.state = 'idle';
         }
       } else if (s.state === 'toCounter') {
         moving = moveAlong(s, staffSpeed(), dt);
@@ -1173,6 +1174,34 @@ function updateStaff(dt) {
     }
     if (s.role === 'cleaner' && s.state === 'home' && s.wait > 0) s.wait = 0;
     animPerson(s.p, moving, dt, s.carry.length > 0 || s.trays.length > 0, false);
+  }
+}
+
+// ---------------- 人跟人不要疊在一起 ----------------
+const PERSON_R = .38;
+function separate() {
+  const ents = [{ pos: player.g.position, w: .15 }];
+  for (const c of customers) if (c.state !== 'eat' && !(c.state === 'toSeat' && !c.path.length)) ents.push({ pos: c.p.g.position, w: c.state === 'queue' ? .6 : 1, c });
+  for (const s of staff) ents.push({ pos: s.p.g.position, w: s.state === 'work' ? .3 : .8, s });
+  const min = PERSON_R * 2;
+  for (let i = 0; i < ents.length; i++) for (let j = i + 1; j < ents.length; j++) {
+    const a = ents[i], b = ents[j];
+    let dx = b.pos.x - a.pos.x, dz = b.pos.z - a.pos.z; const d2 = dx * dx + dz * dz;
+    if (d2 >= min * min) continue;
+    let d = Math.sqrt(d2); if (d < 1e-4) { dx = Math.random() - .5; dz = Math.random() - .5; d = Math.hypot(dx, dz); }
+    const push = (min - d) * .5, tw = a.w + b.w;
+    const ax = dx / d * push * 2 * a.w / tw, az = dz / d * push * 2 * a.w / tw, bx = dx / d * push * 2 * b.w / tw, bz = dz / d * push * 2 * b.w / tw;
+    a.pos.x -= ax; a.pos.z -= az; b.pos.x += bx; b.pos.z += bz;
+  }
+  // 走路中的人照原本規劃的路線走（不會卡牆）；站著的人才推出桌子機器
+  for (const e of ents) { const who = e.c || e.s; if (who && !who.path.length) collideNpc(e.pos); }
+  collide(player.g.position, .35);
+}
+function collideNpc(pos) { // 只把被推進桌子、機器裡的人推出來，不夾住範圍
+  for (const o of OBST) {
+    const cx = clamp(pos.x, o.x0, o.x1), cz = clamp(pos.z, o.z0, o.z1);
+    const dx = pos.x - cx, dz = pos.z - cz, d2 = dx * dx + dz * dz, r = .3;
+    if (d2 < r * r && d2 > 1e-8) { const d = Math.sqrt(d2); pos.x = cx + dx / d * r; pos.z = cz + dz / d * r; }
   }
 }
 
@@ -1245,6 +1274,7 @@ function step(dt) {
   updateStations(dt);
   updateCustomers(dt);
   updateStaff(dt);
+  separate();
   // 收銀
   serveT -= dt;
   const manned = counter && (player.atRegister || staff.some(s => s.role === 'cashier' && s.state === 'work'));
