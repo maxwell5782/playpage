@@ -28,7 +28,19 @@ const catImg=new Image();catImg.src='data:image/svg+xml,'+encodeURIComponent('<s
 catImg.onload=()=>{draw();howDraw()};
 
 // colors: distinct hues + dark borders between regions, so color is never the only cue
-const COL=['#F3A0B5','#F6CF5E','#8FC0EE','#BDA9EC','#93D9A8','#F5A66B','#C9C2B8','#7ED3D6','#D8E27A','#E0A9D8'];
+const COL=['#F49AB0','#F6D25A','#78AEEA','#B39BEA','#8FD27F','#F5A05A','#C4BCB3','#5DCBC4','#C9A27A','#E07FD0'];
+// pick which color goes to which region so touching regions look as different as possible
+function hex2lab(h){let [r,g,b]=[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255).map(v=>v>.04045?((v+.055)/1.055)**2.4:v/12.92);
+  let x=(r*.4124+g*.3576+b*.1805)/.9505,y=r*.2126+g*.7152+b*.0722,z=(r*.0193+g*.1192+b*.9505)/1.089;
+  const f=t=>t>.008856?Math.cbrt(t):7.787*t+16/116;x=f(x);y=f(y);z=f(z);return[116*y-16,500*(x-y),200*(y-z)]}
+const LAB=COL.map(hex2lab);const DE=COL.map((_,i)=>COL.map((_,j)=>Math.hypot(LAB[i][0]-LAB[j][0],LAB[i][1]-LAB[j][1],LAB[i][2]-LAB[j][2])));
+function colorMap(n,reg,seed){const adj=new Set();
+  for(let r=0;r<n;r++)for(let c=0;c<n;c++){const k=r*n+c;for(const j of[c<n-1?k+1:-1,r<n-1?k+n:-1,(c<n-1&&r<n-1)?k+n+1:-1,(c>0&&r<n-1)?k+n-1:-1]){if(j<0)continue;const a=reg[k],b=reg[j];if(a!==b)adj.add(Math.min(a,b)*16+Math.max(a,b))}}
+  const pairs=[...adj].map(v=>[v>>4,v&15]);let s=seed|0;const rnd=()=>(s=Math.imul(s^s>>>15,2246822507)+1013904223|0,(s>>>0)/4294967296);
+  const score=m=>{let mn=1e9,sum=0;for(const[a,b]of pairs){const d=DE[m[a]][m[b]];if(d<mn)mn=d;sum+=d}return mn*1000+sum};
+  let best=[...Array(n).keys()],bs=score(best);
+  for(let t=0;t<400;t++){const m=[...Array(COL.length).keys()];for(let i=m.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[m[i],m[j]]=[m[j],m[i]]}const sc=score(m);if(sc>bs){bs=sc;best=m}}
+  return best}
 
 // ---------- levels ----------
 const LV=window.LEVELS.split(',');
@@ -72,7 +84,7 @@ $('pPrev').onclick=()=>{page--;cards()};$('pNext').onclick=()=>{page++;cards()};
 let G=null; // {i,n,reg,sol,st[] 0 empty 1 X 2 auto 3 cat, hp, flash, hints}
 let tool='cat';
 function startLevel(i){S.cur=i;save();const L=parse(i);
-  G={i,...L,st:new Array(L.n*L.n).fill(0),hp:3,flash:-1,ft:0,cats:0,hints:0,over:false};
+  G={i,...L,cm:colorMap(L.n,L.reg,i*7919+13),st:new Array(L.n*L.n).fill(0),hp:3,flash:-1,ft:0,cats:0,hints:0,over:false};
   $('gTitle').textContent=`第${i+1}關`;setTool('cat');hud();show('game');
   if(!S.how&&i===0){ov('ovHow',true);howDraw()}}
 function setTool(t){tool=t;$('tCat').classList.toggle('on',t==='cat');$('tX').classList.toggle('on',t==='x')}
@@ -90,8 +102,6 @@ $('ruleOk').onclick=()=>ov('ovRule',false);
 
 function placeCat(k,byHint){const n=G.n;G.st[k]=3;G.cats++;
   const r=k/n|0,c=k%n;
-  for(let j=0;j<n*n;j++){if(G.st[j]!==0)continue;const rr=j/n|0,cc=j%n;
-    if(rr===r||cc===c||G.reg[j]===G.reg[k]||(Math.abs(rr-r)<=1&&Math.abs(cc-c)<=1))G.st[j]=2}
   pop={k,t:performance.now()};
   hud();anim();
   if(G.cats===G.n){G.over=true;S.done=S.done.slice(0,G.i)+'1'+S.done.slice(G.i+1);save();setTimeout(win,650)}}
@@ -123,7 +133,7 @@ function anim(){if(raf)return;const step=()=>{raf=0;draw();const t=performance.n
 function draw(){if(!G||!cs)return;const n=G.n;cx.setTransform(dpr,0,0,dpr,0,0);cx.clearRect(0,0,bs,bs);
   const g=Math.max(1.5,cs*.04);const now=performance.now();
   for(let k=0;k<n*n;k++){const r=k/n|0,c=k%n,x=c*cs,y=r*cs;
-    cx.fillStyle=COL[G.reg[k]];rr(x+g/2,y+g/2,cs-g,cs-g,cs*.12);cx.fill();
+    cx.fillStyle=COL[G.cm[G.reg[k]]];rr(x+g/2,y+g/2,cs-g,cs-g,cs*.12);cx.fill();
     if(G.flash===k&&now-G.ft<600){cx.fillStyle=`rgba(232,74,95,${.75*(1-(now-G.ft)/600)})`;rr(x+g/2,y+g/2,cs-g,cs-g,cs*.12);cx.fill()}
     const s=G.st[k];
     if(s===1){cx.strokeStyle='rgba(70,45,38,.72)';cx.lineWidth=Math.max(2.5,cs*.09);cx.lineCap='round';const m=cs*.3;
@@ -132,13 +142,7 @@ function draw(){if(!G||!cs)return;const n=G.n;cx.setTransform(dpr,0,0,dpr,0,0);c
     else if(s===3){let sc=1;if(pop&&pop.k===k){const t=Math.min(1,(now-pop.t)/400);sc=t<.6?t/.6*1.15:1.15-.15*(t-.6)/.4}
       cx.fillStyle='rgba(255,255,255,.55)';rr(x+g/2,y+g/2,cs-g,cs-g,cs*.12);cx.fill();
       const p=cs*.1,d=(cs-2*p)*sc;if(catImg.complete)cx.drawImage(catImg,x+cs/2-d/2,y+cs/2-d/2,d,d)}}
-  // region borders
-  cx.strokeStyle='#5A3E36';cx.lineWidth=Math.max(2.5,cs*.075);cx.lineCap='round';cx.beginPath();
-  for(let r=0;r<n;r++)for(let c=0;c<n;c++){const k=r*n+c;
-    if(c<n-1&&G.reg[k]!==G.reg[k+1]){cx.moveTo((c+1)*cs,r*cs);cx.lineTo((c+1)*cs,(r+1)*cs)}
-    if(r<n-1&&G.reg[k]!==G.reg[k+n]){cx.moveTo(c*cs,(r+1)*cs);cx.lineTo((c+1)*cs,(r+1)*cs)}}
-  cx.stroke();
-  cx.lineWidth=Math.max(3,cs*.09);cx.strokeRect(0,0,bs,bs)}
+}
 function rr(x,y,w,h,r){cx.beginPath();cx.moveTo(x+r,y);cx.arcTo(x+w,y,x+w,y+h,r);cx.arcTo(x+w,y+h,x,y+h,r);cx.arcTo(x,y+h,x,y,r);cx.arcTo(x,y,x+w,y,r);cx.closePath()}
 
 // ---------- input ----------
@@ -161,7 +165,6 @@ function howDraw(){const ex=[
     for(let k=0;k<9;k++){const r=k/3|0,cc=k%3;x.fillStyle=e.id==='how1'?COL[e.reg[k]]:'#F6CF5E';x.fillRect(cc*s+1,r*s+1,s-2,s-2);
       if(e.cats.includes(k)){if(catImg.complete)x.drawImage(catImg,cc*s+3,r*s+3,s-6,s-6)}
       else if(e.hl(k)&&e.id!=='how1'){x.strokeStyle='rgba(70,45,38,.7)';x.lineWidth=3.5;x.lineCap='round';x.beginPath();x.moveTo(cc*s+10,r*s+10);x.lineTo(cc*s+s-10,r*s+s-10);x.moveTo(cc*s+s-10,r*s+10);x.lineTo(cc*s+10,r*s+s-10);x.stroke()}}
-    if(e.id==='how1'){x.strokeStyle='#5A3E36';x.lineWidth=3;x.beginPath();for(let r=0;r<3;r++)for(let c2=0;c2<3;c2++){const k=r*3+c2;if(c2<2&&e.reg[k]!==e.reg[k+1]){x.moveTo((c2+1)*s,r*s);x.lineTo((c2+1)*s,(r+1)*s)}if(r<2&&e.reg[k]!==e.reg[k+3]){x.moveTo(c2*s,(r+1)*s);x.lineTo((c2+1)*s,(r+1)*s)}}x.stroke()}
   }}
 homeUpd();
 window.__cats={get G(){return G},S,startLevel,tapCat,parse,TOTAL};
