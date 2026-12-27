@@ -11,7 +11,13 @@ const FOODS = {
   drink: { name: '飲料', price: 4, t: 2.0, h: .36 },
   fries: { name: '薯條', price: 6, t: 2.6, h: .32 },
   ice: { name: '霜淇淋', price: 9, t: 3.0, h: .36 },
+  // 二樓
+  pizza: { name: '披薩', price: 12, t: 3.0, h: .12, floor: 2 },
+  donut: { name: '甜甜圈', price: 10, t: 2.6, h: .14, floor: 2 },
+  coffee: { name: '咖啡', price: 14, t: 3.2, h: .3, floor: 2 },
 };
+const OX = 60; // 二樓放在 x = 60 的地方（畫面上看不到一樓）
+const floorOf = x => x > 40 ? 2 : 1;
 const TIP_MUL = [0.5, 1, 1.6], MOOD_COL = ['#3a8ad8', '#c08a10', '#2f9a3a'];
 const ICE_COLORS = ['#ffffff', '#ffb3cf', '#ffe08a'];
 // 解鎖格子，照順序出現
@@ -40,6 +46,21 @@ const UNLOCKS = [
   { id: 'cleaner2', kind: 'staff', role: 'cleaner', cost: 800, x: 11.5, z: 8.6, need: ['e4'], label: '清潔員' },
   { id: 'e5', kind: 'table', cost: 500, x: 9.6, z: 8.2, need: ['e4'], label: '露台餐桌' },
   { id: 'e6', kind: 'table', cost: 550, x: 13.4, z: 8.2, need: ['e5'], label: '露台餐桌' },
+  // 二樓：搭電扶梯上去
+  { id: 'esc', kind: 'esc', cost: 2500, x: -6.3, z: -1.6, need: ['e6'], label: '電扶梯' },
+  { id: 'pizza', kind: 'station', food: 'pizza', cost: 800, x: OX - 5, z: -8.2, need: ['esc'], label: '披薩烤箱' },
+  { id: 'counter2', kind: 'counter', cost: 1000, x: OX, z: -3, need: ['pizza'], label: '二樓櫃台' },
+  { id: 'f1', kind: 'table', cost: 1000, x: OX - 4.6, z: 0.8, need: ['counter2'], label: '餐桌' },
+  { id: 'f2', kind: 'table', cost: 1300, x: OX + 4.6, z: 0.8, need: ['f1'], label: '餐桌' },
+  { id: 'donut', kind: 'station', food: 'donut', cost: 1800, x: OX - 1.7, z: -8.2, need: ['f2'], label: '甜甜圈機' },
+  { id: 'f3', kind: 'table', cost: 1800, x: OX - 4.6, z: 4.4, need: ['donut'], label: '餐桌' },
+  { id: 'cashier2', kind: 'staff', role: 'cashier', cost: 2400, x: OX + 3.2, z: -4.9, need: ['f3'], label: '收銀員' },
+  { id: 'f4', kind: 'table', cost: 2400, x: OX + 4.6, z: 4.4, need: ['cashier2'], label: '餐桌' },
+  { id: 'coffee', kind: 'station', food: 'coffee', cost: 3000, x: OX + 1.7, z: -8.2, need: ['f4'], label: '咖啡機' },
+  { id: 'runner3', kind: 'staff', role: 'runner', cost: 3500, x: OX - 3.2, z: -4.9, need: ['coffee'], label: '送餐員' },
+  { id: 'f5', kind: 'table', cost: 3000, x: OX - 4.6, z: 8, need: ['runner3'], label: '餐桌' },
+  { id: 'f6', kind: 'table', cost: 3500, x: OX + 4.6, z: 8, need: ['f5'], label: '餐桌' },
+  { id: 'cleaner3', kind: 'staff', role: 'cleaner', cost: 4000, x: OX - 1.8, z: 7.2, need: ['f6'], label: '清潔員' },
 ];
 const UPGRADES = [
   { id: 'cap', name: '手更大', desc: '一次多拿 2 個', icon: 'hands', costs: [50, 120, 250, 500, 900, 1500] },
@@ -171,6 +192,38 @@ function icon(g, type, cx, cy, s) {
     g.stroke();
     if (m === 2) { g.fillStyle = 'rgba(255,120,120,.6)'; g.beginPath(); g.ellipse(-28, 10, 8, 5, 0, 0, 7); g.ellipse(28, 10, 8, 5, 0, 0, 7); g.fill(); }
     if (m === 0) { g.fillStyle = '#4fb6ff'; g.beginPath(); g.moveTo(32, -30); g.quadraticCurveTo(44, -10, 32, -6); g.quadraticCurveTo(20, -10, 32, -30); g.fill(); g.lineWidth = 3; g.stroke(); }
+  } else if (type === 'pizza') {
+    g.beginPath(); g.moveTo(0, 46); g.lineTo(-38, -26); g.quadraticCurveTo(0, -48, 38, -26); g.closePath(); g.fillStyle = '#ffd25a'; g.fill(); ol();
+    g.beginPath(); g.moveTo(-38, -26); g.quadraticCurveTo(0, -48, 38, -26); g.lineTo(34, -18); g.quadraticCurveTo(0, -38, -34, -18); g.closePath(); g.fillStyle = '#e0953a'; g.fill(); ol('#4a2a14', 4);
+    g.fillStyle = '#e8413a'; [[-12, -12], [12, -8], [0, 12], [-4, -26], [16, -24]].forEach(([x, y]) => { g.beginPath(); g.arc(x, y, 7, 0, 7); g.fill(); });
+    g.fillStyle = '#5cc23a'; [[-18, 0], [6, -2], [4, 26]].forEach(([x, y]) => { g.beginPath(); g.ellipse(x, y, 4, 2.5, .6, 0, 7); g.fill(); });
+  } else if (type === 'donut') {
+    g.beginPath(); g.arc(0, 4, 42, 0, 7); g.arc(0, 4, 14, 0, 7, true); g.fillStyle = '#e0a056'; g.fill('evenodd'); ol();
+    g.beginPath(); for (let i = 0; i <= 24; i++) { const a = i / 24 * Math.PI * 2, r = 36 + (i % 2) * 4; g.lineTo(Math.cos(a) * r, Math.sin(a) * r - 2); } g.closePath(); g.arc(0, -2, 17, 0, 7, true); g.fillStyle = '#ff8fc0'; g.fill('evenodd');
+    g.beginPath(); g.arc(0, -2, 17, 0, 7); ol('#4a2a14', 4);
+    const sp = ['#fff', '#5ad0ff', '#ffe04a', '#7fe07a']; for (let i = 0; i < 12; i++) { const a = i * 2.4, r = 24 + (i % 3) * 4; g.save(); g.translate(Math.cos(a) * r, Math.sin(a) * r - 2); g.rotate(a * 3); g.fillStyle = sp[i % 4]; g.fillRect(-5, -2, 10, 4); g.restore(); }
+  } else if (type === 'coffee') {
+    g.beginPath(); g.moveTo(-26, -18); g.lineTo(26, -18); g.lineTo(20, 44); g.lineTo(-20, 44); g.closePath(); g.fillStyle = '#ffffff'; g.fill(); ol();
+    g.beginPath(); g.moveTo(-24, 2); g.lineTo(24, 2); g.lineTo(22, 24); g.lineTo(-22, 24); g.closePath(); g.fillStyle = '#b5743a'; g.fill(); ol('#4a2a14', 4);
+    rr(g, -31, -30, 62, 14, 6); g.fillStyle = '#6b3f22'; g.fill(); ol();
+    g.strokeStyle = '#c9b8a8'; g.lineWidth = 6; for (const x of [-10, 8]) { g.beginPath(); g.moveTo(x, -38); g.bezierCurveTo(x - 10, -46, x + 10, -52, x, -60); g.stroke(); }
+  } else if (type === 'esc') {
+    g.beginPath(); g.moveTo(-44, 40); g.lineTo(-20, 40); g.lineTo(24, -20); g.lineTo(44, -20); g.lineTo(44, -6); g.lineTo(30, -6); g.lineTo(-14, 54); g.lineTo(-44, 54); g.closePath(); g.fillStyle = '#9aa6b8'; g.fill(); ol();
+    for (let i = 0; i < 5; i++) { const x = -26 + i * 11, y = 34 - i * 15; g.fillStyle = '#5b6a80'; g.fillRect(x, y, 10, 4); }
+    g.beginPath(); g.moveTo(-30, -14); g.lineTo(-6, -44); g.lineTo(18, -14); g.lineTo(4, -14); g.lineTo(4, 6); g.lineTo(-16, 6); g.lineTo(-16, -14); g.closePath(); g.fillStyle = '#3fc24f'; g.fill(); ol('#1d6b27', 5);
+  } else if (type === 'clock') {
+    g.beginPath(); g.arc(0, 4, 40, 0, 7); g.fillStyle = '#fff'; g.fill(); ol('#4a2a14', 7);
+    g.strokeStyle = '#4a2a14'; g.lineWidth = 7; g.beginPath(); g.moveTo(0, 4); g.lineTo(0, -22); g.moveTo(0, 4); g.lineTo(18, 14); g.stroke();
+    g.fillStyle = '#e8413a'; g.beginPath(); g.arc(0, 4, 6, 0, 7); g.fill();
+    g.fillStyle = '#ffcf3a'; for (const sx of [-1, 1]) { g.beginPath(); g.arc(sx * 30, -34, 11, 0, 7); g.fill(); ol('#4a2a14', 4); }
+  } else if (type === 'sparkle') {
+    const star = (x, y, r, c) => { g.beginPath(); for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2, rr_ = i % 2 ? r * .32 : r; g.lineTo(x + Math.sin(a) * rr_, y - Math.cos(a) * rr_); } g.closePath(); g.fillStyle = c; g.fill(); ol('#4a2a14', 4); };
+    star(-8, 6, 40, '#ffe04a'); star(28, -26, 18, '#7fd4ff'); star(30, 30, 14, '#ffb3cf');
+  } else if (type === 'full') {
+    rr(g, -40, -6, 80, 44, 8); g.fillStyle = '#c96f3a'; g.fill(); ol();
+    icon(g, 'burger', -16, -18, 38); icon(g, 'drink', 16, -20, 38);
+    g.beginPath(); g.arc(26, 26, 18, 0, 7); g.fillStyle = '#3fc24f'; g.fill(); ol('#1d6b27', 4);
+    g.strokeStyle = '#fff'; g.lineWidth = 6; g.beginPath(); g.moveTo(17, 26); g.lineTo(24, 33); g.lineTo(35, 19); g.stroke();
   } else if (type === 'tray') {
     rr(g, -44, -8, 88, 26, 10); g.fillStyle = '#d0563a'; g.fill(); ol();
     g.beginPath(); g.ellipse(-10, -6, 18, 7, 0, 0, 7); g.fillStyle = '#fff'; g.fill(); ol('#4a2a14', 3);
@@ -261,7 +314,8 @@ function poster(type, x) {
 }
 poster('burger', -5); poster('drink', -1.7); poster('fries', 1.7); poster('ice', 5);
 // 左牆、前牆
-wall(-7.8, -7.5, -10.5, 10.8, 0.9, '#ffe8c9');
+wall(-7.8, -7.5, -10.5, -2.9, 0.9, '#ffe8c9'); wall(-7.8, -7.5, -.3, 10.8, 0.9, '#ffe8c9');
+const leftDoorMesh = box(.3, .9, 2.6, '#ffe8c9', -7.65, .45, -1.6, scene), leftDoorObst = addObst(-7.8, -7.5, -2.9, -.3); // 電扶梯門（蓋好才打開）
 wall(-7.8, -1.6, 10.5, 10.8, 0.9, '#ffe8c9');
 let frontR = wall(1.6, 7.8, 10.5, 10.8, 0.9, '#ffe8c9');
 // 門邊的花盆
@@ -296,6 +350,7 @@ const GEO = {
   cup: new T.CylinderGeometry(.13, .1, .3, 14), lid: new T.CylinderGeometry(.14, .14, .03, 14), straw: new T.CylinderGeometry(.015, .015, .18, 6),
   fbox: new T.CylinderGeometry(.16, .11, .2, 4), fry: new T.BoxGeometry(.035, .16, .035),
   cone: new T.ConeGeometry(.1, .22, 12), scoop: new T.SphereGeometry(.12, 12, 10), swirl: new T.ConeGeometry(.08, .12, 10),
+  pbox: new T.BoxGeometry(.42, .09, .42), donut: new T.TorusGeometry(.12, .065, 10, 20), icing: new T.TorusGeometry(.12, .045, 8, 20), mug: new T.CylinderGeometry(.11, .085, .25, 14),
   bill: new T.BoxGeometry(.42, .06, .26), tray: new T.BoxGeometry(.5, .04, .36), plate: new T.CylinderGeometry(.12, .12, .02, 12),
 };
 function billMat() { const c = document.createElement('canvas'); c.width = 128; c.height = 80; const g = c.getContext('2d'); g.fillStyle = '#4fc25a'; g.fillRect(0, 0, 128, 80); g.strokeStyle = '#2f8f3a'; g.lineWidth = 6; g.strokeRect(8, 8, 112, 64); g.fillStyle = '#9ff0a3'; g.beginPath(); g.arc(64, 40, 18, 0, 7); g.fill(); g.fillStyle = '#ffcf3a'; g.fillRect(92, 0, 12, 80); return new T.MeshStandardMaterial({ roughness: .85, map: canvasTex(c) }); }
@@ -307,11 +362,14 @@ function makeItem(type) {
   else if (type === 'drink') { add(GEO.cup, '#e8413a', .15); add(GEO.lid, '#ffffff', .315); const s = add(GEO.straw, '#7fd4ff', .4, -.3); s.position.x = .04; }
   else if (type === 'fries') { for (let i = 0; i < 5; i++) { const f = add(GEO.fry, '#ffd84a', .26); f.position.x = -.08 + i * .04; f.position.z = (i % 2) * .03 - .015; f.rotation.z = (i - 2) * .1; } const b = add(GEO.fbox, '#e8413a', .1); b.rotation.y = Math.PI / 4; }
   else if (type === 'ice') { const c = add(GEO.cone, '#e8b46a', .11); c.rotation.x = Math.PI; add(GEO.scoop, ICE_COLORS[(Math.random() * 3) | 0], .25); add(GEO.swirl, '#ffffff', .37); }
+  else if (type === 'pizza') { add(GEO.pbox, '#f4e2c0', .045); const t = add(GEO.cheese, '#e8413a', .095); t.scale.set(.7, 1, .7); t.rotation.y = .78; }
+  else if (type === 'donut') { const d = add(GEO.donut, '#d99450', .065); d.rotation.x = Math.PI / 2; const ic = add(GEO.icing, ['#ff8fc0', '#7a4a2a', '#fff2f6'][(Math.random() * 3) | 0], .095); ic.rotation.x = Math.PI / 2; }
+  else if (type === 'coffee') { add(GEO.mug, '#ffffff', .125); const sl = add(GEO.mug, '#b5743a', .12); sl.scale.set(1.04, .4, 1.04); add(GEO.lid, '#6b3f22', .26); }
   else if (type === 'tray') { add(GEO.tray, '#d0563a', .02); const p = add(GEO.plate, '#ffffff', .05); p.position.x = -.08; const p2 = add(GEO.cup, '#e8e8e8', .06); p2.scale.set(.5, .3, .5); p2.position.x = .14; }
   else if (type === 'bill') { const m = new T.Mesh(GEO.bill, BILL_MAT); m.position.y = .03; m.castShadow = true; g.add(m); }
   return g;
 }
-const ITEM_H = { burger: .26, drink: .36, fries: .32, ice: .36, tray: .07, bill: .06 };
+const ITEM_H = { burger: .26, drink: .36, fries: .32, ice: .36, pizza: .1, donut: .14, coffee: .29, tray: .07, bill: .06 };
 
 // ---------------- 小人 ----------------
 const EYE_GEO = new T.SphereGeometry(.065, 12, 10), HI_GEO = new T.SphereGeometry(.024, 6, 5), BLUSH_GEO = new T.SphereGeometry(.05, 10, 8), MOUTH_GEO = new T.TorusGeometry(.045, .014, 6, 12, Math.PI);
@@ -688,9 +746,11 @@ const tables = [];
 const piles = [];
 const staff = [];
 const customers = [];
-let counter = null;
+let counter = null; // 一樓櫃台
+const counters = []; // 每一層的櫃台
 const shelf = { burger: [], drink: [], fries: [], ice: [] };
-const SHELF_X = { burger: -1.3, drink: -.5, fries: .3, ice: 1.1 };
+const SHELF_X = { burger: -1.3, drink: -.5, fries: .3, ice: 1.1, pizza: -1.3, donut: -.3, coffee: .7 };
+const ctrOf = fl => counters.find(c => c.floor === fl) || null;
 const SHELF_MAX = 24;
 
 function makePile(x, y, z) { const p = { x, y, z, amount: 0, meshes: [] }; piles.push(p); return p; }
@@ -714,7 +774,7 @@ function iconSprite(type, y, parent, x, z, s) {
 function buildStation(u) {
   const g = new T.Group(); g.position.set(u.x, 0, u.z); scene.add(g);
   const f = u.food;
-  const col = { burger: '#7a7a85', drink: '#3a7bd5', fries: '#e0b030', ice: '#f29ec8' }[f];
+  const col = { burger: '#7a7a85', drink: '#3a7bd5', fries: '#e0b030', ice: '#f29ec8', pizza: '#8a8a95', donut: '#f6c0da', coffee: '#7a5a48' }[f];
   box(1.6, .9, 1.4, col, 0, .45, -.1, g);
   box(1.7, .08, 1.5, '#d8dde5', 0, .94, -.1, g);
   if (f === 'burger') {
@@ -730,33 +790,43 @@ function buildStation(u) {
     box(1.3, .1, .7, '#999', 0, 1.0, -.45, g);
     box(.5, .08, .5, '#ffd84a', -.3, 1.06, -.45, g); box(.5, .08, .5, '#ffd84a', .3, 1.06, -.45, g);
     box(.06, .5, .06, '#555', -.3, 1.3, -.2, g); box(.06, .5, .06, '#555', .3, 1.3, -.2, g);
+  } else if (f === 'pizza') {
+    box(1.4, .8, .7, '#c9643a', 0, 1.35, -.45, g); box(.9, .35, .05, '#2a1a10', 0, 1.3, -.09, g, false); box(.8, .25, .02, '#ff8a2a', 0, 1.3, -.06, g, false);
+    cyl(.18, .22, .7, '#a04a2a', .4, 2.1, -.55, g);
+  } else if (f === 'donut') {
+    box(1.3, .5, .7, '#ff9ac8', 0, 1.2, -.45, g); const d = new T.Mesh(new T.TorusGeometry(.3, .13, 10, 20), M('#ff8fc0')); d.position.set(0, 1.85, -.45); d.castShadow = true; g.add(d);
+  } else if (f === 'coffee') {
+    box(1.3, 1.1, .6, '#5a3a2a', 0, 1.5, -.5, g); box(.5, .12, .3, '#c0c4cc', 0, 1.6, -.1, g); box(.3, .3, .05, '#ffd84a', -.35, 1.75, -.19, g, false);
   } else if (f === 'ice') {
     box(1.2, 1.0, .6, '#ffd1e6', 0, 1.45, -.5, g);
     const s = new T.Mesh(new T.ConeGeometry(.3, .5, 12), M('#ffffff')); s.position.set(0, 2.2, -.5); s.castShadow = true; g.add(s);
   }
   iconSprite(f, 3.0, g, 0, -.3, 1.0);
-  const st = { food: f, g, x: u.x, z: u.z, items: [], timer: 0, max: 8, pick: new T.Vector3(u.x, 0, u.z + 1.5) };
+  const st = { food: f, g, x: u.x, z: u.z, floor: floorOf(u.x), items: [], timer: 0, max: 8, pick: new T.Vector3(u.x, 0, u.z + 1.5) };
   stations[f] = st;
   addObst(u.x - .85, u.x + .85, u.z - .85, u.z + .65);
   return st;
 }
 function stationSlot(st, i) { const col = i % 2, row = Math.floor(i / 2); return new T.Vector3(st.x + (col ? .35 : -.35), .98 + row * ITEM_H[st.food], st.z + .3); }
 
-function buildCounter() {
-  const g = new T.Group(); g.position.set(0, 0, -3); scene.add(g);
+function buildCounter(u) {
+  const ox = u.x;
+  const g = new T.Group(); g.position.set(ox, 0, -3); scene.add(g);
   box(5.2, 1.0, 1.0, '#c96f3a', 0, .5, 0, g);
   box(5.4, .1, 1.2, '#fff1de', 0, 1.02, 0, g);
   for (let i = 0; i < 5; i++) box(.9, .5, .02, i % 2 ? '#ffcf3a' : '#e8562a', -2 + i, .5, .51, g, false);
   const reg = new T.Group(); reg.position.set(2.1, 1.07, -.1); g.add(reg);
   box(.6, .25, .45, '#5b6a80', 0, .12, 0, reg); box(.45, .32, .06, '#2d3a4d', 0, .45, -.1, reg); box(.36, .22, .02, '#7fe0a0', 0, .45, -.06, reg, false);
-  counter = { g, pile: makePile(-2.2, 1.08, -3), queue: [] };
-  addObst(-2.7, 2.7, -3.6, -2.4);
+  const fl = floorOf(ox);
+  const c = { g, ox, floor: fl, pile: makePile(ox - 2.2, 1.08, -3), queue: [], shelf: fl === 1 ? shelf : { pizza: [], donut: [], coffee: [] }, spawnT: 1 };
+  counters.push(c); if (fl === 1) counter = c;
+  addObst(ox - 2.7, ox + 2.7, -3.6, -2.4);
 }
 function buildTable(u) {
   const g = new T.Group(); g.position.set(u.x, 0, u.z); scene.add(g);
   box(1.7, .08, 1.0, '#fff3dc', 0, .78, 0, g); box(1.1, .02, .5, '#e8413a', 0, .83, 0, g, false);
   cyl(.06, .08, .76, '#8a5a32', 0, .38, 0, g); box(.8, .05, .5, '#8a5a32', 0, .03, 0, g);
-  if (u.x > 7.5) { cyl(.04, .04, 2.2, '#dddddd', 0, 1.1, 0, g); const um = new T.Mesh(new T.ConeGeometry(.75, .35, 8), M(u.x > 12 ? '#4fb0ff' : '#ff6b4a')); um.position.y = 2.4; um.castShadow = true; g.add(um); }
+  if (u.x > 7.5 && u.x < 40) { cyl(.04, .04, 2.2, '#dddddd', 0, 1.1, 0, g); const um = new T.Mesh(new T.ConeGeometry(.75, .35, 8), M(u.x > 12 ? '#4fb0ff' : '#ff6b4a')); um.position.y = 2.4; um.castShadow = true; g.add(um); }
   const seats = [];
   for (const s of [-1, 1]) {
     const ch = new T.Group(); ch.position.set(0, 0, s * .9); g.add(ch);
@@ -764,8 +834,9 @@ function buildTable(u) {
     for (const [a, b] of [[-.22, -.2], [.22, -.2], [-.22, .2], [.22, .2]]) box(.05, .44, .05, '#8a5a32', a, .22, b, ch);
     seats.push({ x: u.x, z: u.z + s * .9, face: -s, cust: null, dirty: false, tray: null, plate: new T.Vector3(u.x, .82, u.z + s * .28) });
   }
-  const aisle = u.x < 7.5 ? (u.x < 0 ? -2.4 : 2.4) : 11.5;
-  const t = { g, x: u.x, z: u.z, seats, aisle, pile: makePile(u.x + (u.x < 0 || u.x > 12 ? -.55 : .55), .84, u.z), id: u.id };
+  const tfl = floorOf(u.x), tox = tfl === 2 ? OX : 0;
+  const aisle = tfl === 2 ? (u.x < OX ? OX - 2.4 : OX + 2.4) : u.x < 7.5 ? (u.x < 0 ? -2.4 : 2.4) : 11.5;
+  const t = { g, x: u.x, z: u.z, floor: tfl, seats, aisle, pile: makePile(u.x + ((u.x - tox) < 0 || (tfl === 1 && u.x > 12) ? -.55 : .55), .84, u.z), id: u.id };
   t.pile.tx = u.x; t.pile.tz = u.z;
   tables.push(t);
   addObst(u.x - .85, u.x + .85, u.z - .5, u.z + .5);
@@ -785,19 +856,39 @@ function buildUpgrade(u) {
   const ic = new T.Mesh(new T.PlaneGeometry(.8, .8), new T.MeshBasicMaterial({ map: canvasTex(c), transparent: true }));
   ic.rotation.order = 'YXZ'; ic.rotation.set(-Math.PI / 2, CAM_YAW, 0); ic.position.set(upgStand.x, .035, upgStand.z); scene.add(ic);
 }
-const trash = new T.Group(); trash.position.set(-6.6, 0, -4.6); scene.add(trash);
-cyl(.42, .36, .95, '#3f9a4a', 0, .48, 0, trash); cyl(.46, .46, .08, '#2f7a38', 0, .98, 0, trash);
-iconSprite('tray', 1.8, trash, 0, 0, .75);
-addObst(-7.05, -6.15, -5.05, -4.15);
+const trashes = [];
+function makeTrash(x, z) {
+  const t = new T.Group(); t.position.set(x, 0, z); scene.add(t);
+  cyl(.42, .36, .95, '#3f9a4a', 0, .48, 0, t); cyl(.46, .46, .08, '#2f7a38', 0, .98, 0, t);
+  iconSprite('tray', 1.8, t, 0, 0, .75);
+  addObst(x - .45, x + .45, z - .45, z + .45); trashes.push(t); return t;
+}
+const trash = makeTrash(-6.6, -4.6);
+const trashOf = fl => trashes.find(t => floorOf(t.position.x) === fl) || trash;
 
 const STAFF_LOOK = {
   cashier: { outfit: 'dress', trim: '#ffffff', style: 'bob', shirt: '#ff8fb8', pants: '#5a4a6a', skin: '#ffe0c2', hair: '#3a2010', apron: '#ffffff', buns: true },
   runner: { outfit: 'chef', style: 'fluffy', shirt: '#ffffff', pants: '#5a4a3a', skin: '#f0c49a', hair: '#2a1a10', hat: '#ffffff' },
   cleaner: { outfit: 'overall', style: 'fluffy', shirt: '#6bd04a', pants: '#3a6ad8', skin: '#ffe0c2', hair: '#8a4a20', cap: '#3f9a4a' },
 };
+const STAFF_DESC = { cashier: '收銀員會站在收銀機，幫你把櫃台上的餐賣給客人', runner: '送餐員會把機器做好的餐端到櫃台', cleaner: '清潔員會收髒盤子，拿去丟垃圾桶' };
+function setBadge(s, key) { // 員工頭上的小圖示：在等什麼
+  if (s.badgeKey === key) return; s.badgeKey = key;
+  if (!s.badge) {
+    const c = document.createElement('canvas'); c.width = c.height = 128;
+    s.badge = new T.Sprite(new T.SpriteMaterial({ map: canvasTex(c), transparent: true, depthTest: false })); s.badge.renderOrder = 4; s.badge.scale.set(.8, .8, 1); s.badge.position.y = 2.25; s.p.g.add(s.badge); s.badgeC = c;
+  }
+  s.badge.visible = !!key; if (!key) return;
+  const g = s.badgeC.getContext('2d'); g.clearRect(0, 0, 128, 128);
+  g.beginPath(); g.arc(64, 64, 54, 0, 7); g.fillStyle = '#fff'; g.fill(); g.lineWidth = 6; g.strokeStyle = '#4a2a14'; g.stroke();
+  const [k, f] = key.split(':');
+  if (k === 'need') { icon(g, f, 62, 66, 72); g.beginPath(); g.arc(100, 26, 20, 0, 7); g.fillStyle = '#e8413a'; g.fill(); g.lineWidth = 4; g.strokeStyle = '#fff'; g.stroke(); g.fillStyle = '#fff'; g.font = '900 30px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('!', 100, 28); }
+  else icon(g, k, 64, 66, 76);
+  s.badge.material.map.needsUpdate = true;
+}
 function buildStaff(u) {
   const p = makePerson(STAFF_LOOK[u.role]); p.g.position.set(u.x, 0, u.z); scene.add(p.g);
-  const s = { role: u.role, p, carry: [], trays: [], path: [], state: 'idle', wait: 0, target: null, home: new T.Vector3(u.x, 0, u.z) };
+  const s = { role: u.role, p, carry: [], trays: [], path: [], state: 'idle', wait: 0, target: null, home: new T.Vector3(u.x, 0, u.z), floor: floorOf(u.x) };
   staff.push(s); return s;
 }
 function doExpand() {
@@ -806,15 +897,74 @@ function doExpand() {
   addObst(7.5, 15.8, -2.8, -2.5); addObst(15.5, 15.8, -2.8, 10.8); addObst(7.5, 9.9, 10.5, 10.8); addObst(13.1, 15.8, 10.5, 10.8);
 }
 
+// ---------------- 電扶梯和二樓 ----------------
+const escTex = [];
+function stepTex() { const c = document.createElement('canvas'); c.width = 64; c.height = 32; const g = c.getContext('2d'); g.fillStyle = '#8f99a8'; g.fillRect(0, 0, 64, 32); g.fillStyle = '#5b6575'; for (let i = 0; i < 4; i++) g.fillRect(i * 16, 0, 4, 32); g.fillStyle = '#ffcf3a'; g.fillRect(0, 0, 64, 3); g.fillRect(0, 29, 64, 3); return c; }
+function labelSprite(txt, x, y, z, parent) {
+  const c = document.createElement('canvas'); c.width = 256; c.height = 96; const g = c.getContext('2d');
+  rr(g, 6, 6, 244, 84, 30); g.fillStyle = '#3fb34f'; g.fill(); g.lineWidth = 8; g.strokeStyle = '#fff'; g.stroke();
+  g.fillStyle = '#fff'; g.font = '900 46px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(txt, 128, 50);
+  const sp = new T.Sprite(new T.SpriteMaterial({ map: canvasTex(c), transparent: true })); sp.scale.set(1.8, .675, 1); sp.position.set(x, y, z); (parent || scene).add(sp); return sp;
+}
+function escalator(x0, y0, x1, y1, z, up) { // 從 (x0,y0) 斜斜到 (x1,y1)
+  const L = Math.hypot(x1 - x0, y1 - y0), ang = Math.atan2(y1 - y0, x1 - x0);
+  const g = new T.Group(); g.position.set((x0 + x1) / 2, (y0 + y1) / 2, z); g.rotation.z = ang; scene.add(g);
+  box(L, .5, 1.2, '#b8c0cc', 0, -.3, 0, g);
+  const tx = canvasTex(stepTex(), [L / .5, 1]); tx.userData = { dir: up ? 1 : -1 }; escTex.push(tx);
+  box(L, .04, .95, new T.MeshStandardMaterial({ roughness: .6, map: tx }), 0, -.03, 0, g, false);
+  for (const sd of [-1, 1]) { box(L, .75, .08, '#dfe8f2', 0, .3, sd * .56, g); box(L + .3, .08, .12, '#2a2f38', 0, .7, sd * .56, g); }
+  return g;
+}
+function buildEsc() {
+  leftDoorMesh.visible = false; leftDoorObst.z0 = leftDoorObst.z1 = -99;
+  floor(-12, -7.5, -4.2, 1.2, canvasTex(checkerCanvas(), [2.25, 2.7]));
+  wall(-12.3, -12, -4.5, 1.5, .9, '#ffe8c9'); wall(-12.3, -7.5, -4.5, -4.2, .9, '#ffe8c9'); wall(-12.3, -7.5, 1.2, 1.5, .9, '#ffe8c9');
+  escalator(-8.6, 0, -11.7, 2.5, -2.3, true); escalator(-8.6, 0, -11.7, 2.5, -.9, false);
+  box(1.6, .3, 3.4, '#f2e2c8', -11.8, 2.7, -1.6, scene); box(.3, 2.6, .3, '#d8c8b0', -12.1, 1.3, -3.4, scene); box(.3, 2.6, .3, '#d8c8b0', -12.1, 1.3, .2, scene);
+  labelSprite('上二樓', -8.9, 2.6, -2.3); labelSprite('下樓', -8.9, 2.6, -.9).scale.multiplyScalar(.7);
+  addObst(-12, -8.7, -2.95, -.25);
+  build2F();
+}
+function build2F() {
+  const sky = new T.Mesh(new T.PlaneGeometry(90, 90), new T.MeshBasicMaterial({ color: '#bfe6ff' })); sky.rotation.x = -Math.PI / 2; sky.position.set(OX, -.012, 0); scene.add(sky);
+  const cm = new T.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: .9 });
+  for (let i = 0; i < 18; i++) {
+    const a = i * 2.4, r = 13 + (i * 7 % 11);
+    const cl = new T.Group(); cl.position.set(OX + Math.cos(a) * r, -.008, Math.sin(a) * r * .9); scene.add(cl);
+    for (let k = 0; k < 3; k++) { const m = new T.Mesh(new T.CircleGeometry(1 + (k % 2) * .6, 20), cm); m.rotation.x = -Math.PI / 2; m.position.set((k - 1) * 1.3, 0, (k % 2) * .3); cl.add(m); }
+  }
+  floor(OX - 7.5, OX + 7.5, -10.5, -3.5, canvasTex(checkerCanvas(), [7.5, 3.5]));
+  floor(OX - 7.5, OX + 7.5, -3.5, 10.5, canvasTex(woodCanvas(), [4, 4]));
+  box(15, 0.03, 0.12, '#3a8ad8', OX, 0.015, -3.55, scene, false);
+  wall(OX - 7.8, OX + 7.8, -11, -10.5, 2.4, '#e4efff'); box(15.6, 0.3, 0.6, '#3a8ad8', OX, 2.5, -10.75, scene);
+  poster('pizza', OX - 5); poster('donut', OX - 1.7); poster('coffee', OX + 1.7);
+  wall(OX - 7.8, OX - 7.5, -10.5, 10.8, .9, '#e4efff'); wall(OX + 7.5, OX + 7.8, -10.5, 10.8, .9, '#e4efff'); wall(OX - 7.8, OX + 7.8, 10.5, 10.8, .9, '#e4efff');
+  // 電扶梯口：上來的（後面）和下去的（前面）
+  box(1.3, .02, 2.6, '#3a4048', OX - 6.85, .006, -1.6, scene, false);
+  for (const [z, up] of [[-2.3, true], [-.9, false]]) { const tx = canvasTex(stepTex(), [2.6, 1]); tx.userData = { dir: up ? 1 : -1 }; escTex.push(tx); const m = new T.Mesh(new T.PlaneGeometry(1.3, .95), new T.MeshBasicMaterial({ map: tx })); m.rotation.x = -Math.PI / 2; m.position.set(OX - 6.85, .012, z); scene.add(m); }
+  for (const z of [-2.95, -1.6, -.25]) { box(1.3, .8, .08, '#d6e8f5', OX - 6.85, .4, z, scene); box(1.4, .07, .12, '#2a2f38', OX - 6.85, .84, z, scene); }
+  labelSprite('下樓', OX - 6.6, 2.2, -.9);
+  addObst(OX - 7.5, OX - 6.2, -3.0, -1.55); addObst(OX - 7.5, OX - 6.2, -.3, -.2);
+  makeTrash(OX - 6.6, -4.6);
+  plant(OX + 6.9, 2.6); plant(OX - 6.9, 9.8);
+}
+function snapCam() { const pp = player.g.position; camLook.set(pp.x, 0, pp.z - .5); }
+function startRide(dir) {
+  const V = (x, y, z) => new T.Vector3(x, y, z), pos = player.g.position;
+  if (dir === 'up') player.ride = { t: 0, dur: 1.3, a: V(-8.5, 0, -2.3), b: V(-11.6, 2.5, -2.3), then: () => { pos.set(OX - 7.4, -1.6, -2.3); snapCam(); player.ride = { t: 0, dur: .8, a: V(OX - 7.4, -1.6, -2.3), b: V(OX - 5.5, 0, -2.3) }; if (!S.saw2F) { S.saw2F = 1; toast('歡迎來到二樓！'); } } };
+  else player.ride = { t: 0, dur: .8, a: V(OX - 6.3, 0, -.9), b: V(OX - 7.4, -1.6, -.9), then: () => { pos.set(-11.6, 2.5, -.9); snapCam(); player.ride = { t: 0, dur: 1.3, a: V(-11.6, 2.5, -.9), b: V(-8.2, 0, -.9) }; } };
+}
+
 function buildUnlock(u, instant) {
   if (u.kind === 'station') buildStation(u);
-  else if (u.kind === 'counter') buildCounter();
+  else if (u.kind === 'counter') buildCounter(u);
+  else if (u.kind === 'esc') buildEsc();
   else if (u.kind === 'table') buildTable(u);
   else if (u.kind === 'staff') buildStaff(u);
   else if (u.kind === 'upgrade') buildUpgrade(u);
   else if (u.kind === 'expand') doExpand();
   if (!instant) {
-    sBuild(); toast(u.label + ' 蓋好了！');
+    sBuild(); if (u.kind === 'staff') toast(STAFF_DESC[u.role], 3200); else toast(u.label + ' 蓋好了！');
     floatText('完成!', new T.Vector3(u.x, 2.5, u.z), '#ff8a1a');
   }
 }
@@ -828,7 +978,7 @@ function padCanvas(u, paid) {
   const frac = paid / u.cost;
   if (frac > 0) { g.save(); rr(g, 10, 10, 236, 236, 34); g.clip(); g.fillStyle = 'rgba(80,200,90,.9)'; g.fillRect(10, 246 - 236 * frac, 236, 236 * frac); g.restore(); }
   rr(g, 10, 10, 236, 236, 34); g.lineWidth = 14; g.strokeStyle = '#fff'; g.stroke();
-  const ic = u.kind === 'station' ? u.food : u.kind === 'counter' ? 'register' : u.kind === 'table' ? 'table' : u.kind === 'staff' ? 'person' : u.kind === 'upgrade' ? 'up' : 'expand';
+  const ic = u.kind === 'station' ? u.food : u.kind === 'counter' ? 'register' : u.kind === 'table' ? 'table' : u.kind === 'staff' ? 'person' : u.kind === 'upgrade' ? 'up' : u.kind === 'esc' ? 'esc' : 'expand';
   icon(g, ic, 96, 92, 100);
   g.fillStyle = '#fff'; g.font = '900 30px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
   g.fillText(u.label, 128, 166);
@@ -882,14 +1032,16 @@ function bubbleTex(c, need, mood) {
     g.font = '900 40px sans-serif'; g.textAlign = 'left'; g.textBaseline = 'middle'; g.lineWidth = 6; g.strokeStyle = '#fff'; g.strokeText(need[t], x + 66, 58); g.fillStyle = '#4a2a14'; g.fillText(need[t], x + 66, 58);
   });
 }
-function spawnCustomer() {
-  const types = Object.keys(stations);
+function spawnCustomer(ctr) {
+  const types = Object.keys(stations).filter(f => stations[f].floor === ctr.floor);
   if (!types.length) return;
+  const f2 = ctr.floor === 2, flTables = tables.filter(t => t.floor === ctr.floor);
   const p = makePerson(CUST_LOOKS[(Math.random() * CUST_LOOKS.length) | 0]);
-  const fromTerrace = has('expand') && Math.random() < .4;
+  const fromTerrace = !f2 && has('expand') && Math.random() < .4;
   const sx = fromTerrace ? 11.5 : 0;
-  p.g.position.set(sx + rnd(-.5, .5), 0, 15); scene.add(p.g);
-  const maxN = Math.min(5, 1 + Math.floor(tables.length / 2));
+  if (f2) p.g.position.set(OX - 7.4, -1.6, -2.3); else p.g.position.set(sx + rnd(-.5, .5), 0, 15);
+  scene.add(p.g);
+  const maxN = Math.min(5, 1 + Math.floor(flTables.length / 2));
   const n = 1 + Math.floor(Math.random() * maxN);
   const need = {};
   for (let i = 0; i < n; i++) { const t = types[(Math.random() * types.length) | 0]; need[t] = (need[t] || 0) + 1; }
@@ -897,19 +1049,20 @@ function spawnCustomer() {
   bubbleTex(bc, need, 2);
   const bt = canvasTex(bc);
   const bubble = new T.Sprite(new T.SpriteMaterial({ map: bt, transparent: true, depthTest: false })); bubble.scale.set(3, .75, 1); bubble.position.y = 2.1; bubble.renderOrder = 5; bubble.visible = false; p.g.add(bubble);
-  const c = { p, need, items: n, bubble, bc, bt, state: 'enter', path: [], speed: rnd(2.6, 3.2), seat: null, t: 0, carry: [], fromTerrace, wait: 0, mood: 2, patience: 22 + n * 6 };
-  c.path = fromTerrace ? [new T.Vector3(11.5, 0, 9.5), new T.Vector3(8.5, 0, -1.2), new T.Vector3(3, 0, -1.2)] : [new T.Vector3(0, 0, 9.5)];
-  counter.queue.push(c); customers.push(c);
-  c.path.push(queueSpot(counter.queue.length - 1));
+  const c = { p, need, items: n, bubble, bc, bt, state: 'enter', path: [], speed: rnd(2.6, 3.2), seat: null, t: 0, carry: [], fromTerrace, wait: 0, mood: 2, patience: 22 + n * 6, ctr, f2 };
+  c.path = f2 ? [new T.Vector3(OX - 5.5, 0, -2.3), new T.Vector3(OX - 3.2, 0, -1.4)] : fromTerrace ? [new T.Vector3(11.5, 0, 9.5), new T.Vector3(8.5, 0, -1.2), new T.Vector3(3, 0, -1.2)] : [new T.Vector3(0, 0, 9.5)];
+  ctr.queue.push(c); customers.push(c);
+  c.path.push(queueSpot(ctr.queue.length - 1, ctr));
 }
-function queueSpot(i) {
+function queueSpot(i, ctr) {
   // 從櫃台前往下排，第 6 個以後往右彎
-  if (i < 6) return new T.Vector3(0, 0, -1.9 + i * 1.1);
-  return new T.Vector3((i - 5) * 1.1, 0, -1.9 + 5 * 1.1);
+  const ox = ctr ? ctr.ox : 0;
+  if (i < 6) return new T.Vector3(ox, 0, -1.9 + i * 1.1);
+  return new T.Vector3(ox + (i - 5) * 1.1, 0, -1.9 + 5 * 1.1);
 }
-function freeSeat() {
+function freeSeat(fl) {
   const opts = [];
-  for (const t of tables) for (const s of t.seats) if (!s.cust && !s.dirty) opts.push([t, s]);
+  for (const t of tables) if (t.floor === (fl || 1)) for (const s of t.seats) if (!s.cust && !s.dirty) opts.push([t, s]);
   return opts.length ? opts[(Math.random() * opts.length) | 0] : null;
 }
 function moveAlong(ent, speed, dt) { // ent.p.g, ent.path
@@ -926,13 +1079,13 @@ function moveAlong(ent, speed, dt) { // ent.p.g, ent.path
 // 路線：跨過櫃台時繞旁邊
 function route(from, to) {
   const pts = [];
-  const kA = from.z < -3.5, kB = to.z < -3.5;
+  const kA = from.z < -3.5, kB = to.z < -3.5, rox = floorOf(to.x) === 2 ? OX : 0;
   if (kA !== kB) {
-    const gx = (from.x + to.x) / 2 > 0 ? 3.4 : -3.4;
+    const gx = rox + ((from.x + to.x) / 2 - rox > 0 ? 3.4 : -3.4);
     if (kA) { pts.push(new T.Vector3(gx, 0, -4.4), new T.Vector3(gx, 0, -1.8)); }
     else { pts.push(new T.Vector3(gx, 0, -1.8), new T.Vector3(gx, 0, -4.4)); }
   }
-  const tA = from.x > 7.5, tB = to.x > 7.5;
+  const tA = from.x > 7.5 && from.x < 40, tB = to.x > 7.5 && to.x < 40;
   if (tA !== tB) pts.push(new T.Vector3(tA ? 8.5 : 6.4, 0, -1.2), new T.Vector3(tA ? 6.4 : 8.5, 0, -1.2));
   pts.push(new T.Vector3(to.x, 0, to.z));
   return pts;
@@ -965,7 +1118,7 @@ const scrRight = new T.Vector3(-scrUp.z, 0, scrUp.x);
 
 // ---------------- 介面 ----------------
 let toastTimer = 0;
-function toast(t) { const el = $('toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('on'), 1600); }
+function toast(t, ms) { const el = $('toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('on'), ms || 1600); }
 let shownMoney = -1;
 function updateMoney() { if (shownMoney !== S.money) { shownMoney = S.money; $('money').textContent = Math.floor(S.money); updateBackStack(); } }
 let popOpen = false;
@@ -1005,7 +1158,8 @@ function collide(pos, r) {
       }
     }
   }
-  pos.x = clamp(pos.x, -7.2, has('expand') ? 15.2 : 7.2); pos.z = clamp(pos.z, -10.2, 16);
+  if (pos.x > 40) { pos.x = clamp(pos.x, OX - 7.2, OX + 7.2); pos.z = clamp(pos.z, -10.2, 10.2); }
+  else { pos.x = clamp(pos.x, has('esc') ? -12 : -7.2, has('expand') ? 15.2 : 7.2); pos.z = clamp(pos.z, -10.2, 16); }
 }
 
 function takeFromStation(st, who, cap) { // who: {p, carry}
@@ -1020,27 +1174,29 @@ function takeFromStation(st, who, cap) { // who: {p, carry}
   sPop(); return true;
 }
 function restack(who) { who.carry.forEach((it, i) => { if (it.parent === who.p.g) it.position.copy(carryPos(i, it.userData.type)); }); }
-function dropToShelf(who) {
+function dropToShelf(who, ctr) {
+  ctr = ctr || counter; const shelf = ctr.shelf;
   // 先放最上面的
   for (let i = who.carry.length - 1; i >= 0; i--) {
     const it = who.carry[i]; const t = it.userData.type;
-    if (shelf[t].length >= SHELF_MAX) continue;
+    if (!shelf[t] || shelf[t].length >= SHELF_MAX) continue;
     who.carry.splice(i, 1);
     const from = new T.Vector3(); it.getWorldPosition(from); cancelFly(it); if (it.parent) it.parent.remove(it);
     const idx = shelf[t].length; shelf[t].push(it);
-    const to = new T.Vector3(SHELF_X[t] + (idx % 2 ? .18 : -.18), 1.08 + Math.floor(idx / 4) * ITEM_H[t], -3 + (idx % 4 < 2 ? -.2 : .2));
+    const to = new T.Vector3(ctr.ox + SHELF_X[t] + (idx % 2 ? .18 : -.18), 1.08 + Math.floor(idx / 4) * ITEM_H[t], -3 + (idx % 4 < 2 ? -.2 : .2));
     fly(it, from, () => to, .22, () => { it.position.copy(to); scene.add(it); });
     restack(who); sPop(); return true;
   }
   return false;
 }
-function serveOne() {
-  const c = counter.queue[0];
+function serveOne(ctr) {
+  ctr = ctr || counter; const shelf = ctr.shelf;
+  const c = ctr.queue[0];
   if (!c || c.state !== 'queue') return false;
   for (const t in c.need) {
     let it = null, from = new T.Vector3();
     if (c.need[t] > 0 && shelf[t].length) { it = shelf[t].pop(); it.getWorldPosition(from); cancelFly(it); scene.remove(it); }
-    else if (c.need[t] > 0 && player.atRegister) {
+    else if (c.need[t] > 0 && player.atRegister === ctr) {
       const k = player.carry.map(x => x.userData.type).lastIndexOf(t);
       if (k >= 0 && player.carry[k].parent === player.g) { it = player.carry.splice(k, 1)[0]; it.getWorldPosition(from); cancelFly(it); player.g.remove(it); restack(player); }
     }
@@ -1048,7 +1204,7 @@ function serveOne() {
       c.need[t]--; const idx = c.carry.length; c.carry.push(it);
       fly(it, from, () => worldOf(c.p.g, carryPos(idx, t)), .25, () => { c.p.g.add(it); it.position.copy(carryPos(idx, t)); });
       const pay = priceOf(t);
-      addToPile(counter.pile, pay);
+      addToPile(ctr.pile, pay);
       bubbleTex(c.bc, c.need, c.mood); c.bt.needsUpdate = true;
       sPop();
       if (Object.values(c.need).every(v => v <= 0)) orderDone(c);
@@ -1058,9 +1214,10 @@ function serveOne() {
   return false;
 }
 function orderDone(c) {
-  counter.queue.shift(); c.bubble.visible = false; S.served++;
-  counter.queue.forEach((q, i) => { q.path = [queueSpot(i)]; if (q.state === 'queue') q.state = 'enter'; });
-  const fs = freeSeat();
+  const ctr = c.ctr;
+  ctr.queue.shift(); c.bubble.visible = false; S.served++;
+  ctr.queue.forEach((q, i) => { q.path = [queueSpot(i, ctr)]; if (q.state === 'queue') q.state = 'enter'; });
+  const fs = freeSeat(ctr.floor);
   const pos = c.p.g.position;
   if (fs) {
     const [t, s] = fs; s.cust = c; c.seat = s; c.table = t; c.state = 'toSeat';
@@ -1070,20 +1227,22 @@ function orderDone(c) {
     c.path.push(app, new T.Vector3(s.x, 0, s.z));
   } else {
     c.state = 'leave';
-    c.path = [new T.Vector3(pos.x + 1.2, 0, pos.z), new T.Vector3(1.2, 0, 9.5), new T.Vector3(1.2, 0, 16)];
+    c.path = c.f2 ? [new T.Vector3(OX - 1.2, 0, -1.4), new T.Vector3(OX - 3.4, 0, -1.2), new T.Vector3(OX - 5.6, 0, -.9), new T.Vector3(OX - 7.4, 0, -.9)]
+      : [new T.Vector3(pos.x + 1.2, 0, pos.z), new T.Vector3(1.2, 0, 9.5), new T.Vector3(1.2, 0, 16)];
     floatText('外帶', pos.clone().setY(2.4), '#ff8a1a');
-    if (c.mood === 2) addToPile(counter.pile, c.items);
+    if (c.mood === 2) addToPile(ctr.pile, c.items);
   }
 }
 
 function updateCustomers(dt) {
-  if (!counter) return;
-  const seatsTotal = tables.reduce((a, t) => a + t.seats.length, 0);
-  spawnT -= dt;
-  if (spawnT <= 0) {
-    const interval = Math.max(1.4, 5.5 - seatsTotal * .22);
-    spawnT = interval * rnd(.8, 1.2);
-    if (counter.queue.length < 8) spawnCustomer();
+  for (const ctr of counters) {
+    const seatsTotal = tables.reduce((a, t) => a + (t.floor === ctr.floor ? t.seats.length : 0), 0);
+    ctr.spawnT -= dt;
+    if (ctr.spawnT <= 0) {
+      const interval = Math.max(1.4, 5.5 - seatsTotal * .22);
+      ctr.spawnT = interval * rnd(.8, 1.2);
+      if (ctr.queue.length < 8) spawnCustomer(ctr);
+    }
   }
   for (let i = customers.length - 1; i >= 0; i--) {
     const c = customers[i]; const pos = c.p.g.position;
@@ -1098,8 +1257,8 @@ function updateCustomers(dt) {
       if (!c.path.length) { c.state = 'queue'; faceTo(c.p, 0, -1, 1); }
     } else if (c.state === 'queue') {
       faceTo(c.p, 0, -1, dt);
-      { const sp = queueSpot(counter.queue.indexOf(c)), dx = sp.x - pos.x, dz = sp.z - pos.z, d = Math.hypot(dx, dz); if (d > .04) { const k = Math.min(d, 2.5 * dt) / d; pos.x += dx * k; pos.z += dz * k; } }
-      c.bubble.visible = counter.queue.indexOf(c) < 3;
+      { const sp = queueSpot(c.ctr.queue.indexOf(c), c.ctr), dx = sp.x - pos.x, dz = sp.z - pos.z, d = Math.hypot(dx, dz); if (d > .04) { const k = Math.min(d, 2.5 * dt) / d; pos.x += dx * k; pos.z += dz * k; } }
+      c.bubble.visible = c.ctr.queue.indexOf(c) < 3;
     } else if (c.state === 'toSeat') {
       moving = moveAlong(c, c.speed, dt);
       if (!c.path.length) {
@@ -1121,9 +1280,12 @@ function updateCustomers(dt) {
         addToPile(c.table.pile, tip);
         floatText('+' + tip, pos.clone().setY(2.2), MOOD_COL[c.mood]);
         c.state = 'leave';
-        const ex = c.table.x > 7.5 ? 11.5 : (c.table.x < 0 ? -1.2 : 1.2);
-        c.path = [tableApproach(c.table, s), new T.Vector3(ex, 0, 9.5), new T.Vector3(ex, 0, 16)];
-        if (c.table.x > 7.5) c.path[1].x = 11.5;
+        if (c.f2) c.path = [tableApproach(c.table, s), new T.Vector3(c.table.aisle, 0, -1.0), new T.Vector3(OX - 5.6, 0, -.9), new T.Vector3(OX - 7.4, 0, -.9)];
+        else {
+          const ex = c.table.x > 7.5 ? 11.5 : (c.table.x < 0 ? -1.2 : 1.2);
+          c.path = [tableApproach(c.table, s), new T.Vector3(ex, 0, 9.5), new T.Vector3(ex, 0, 16)];
+          if (c.table.x > 7.5) c.path[1].x = 11.5;
+        }
       }
     } else if (c.state === 'leave') {
       moving = moveAlong(c, c.speed, dt);
@@ -1131,6 +1293,7 @@ function updateCustomers(dt) {
     }
     animPerson(c.p, moving, dt, c.carry.length > 0 && c.state !== 'eat', c.state === 'eat');
     if (c.state === 'eat') c.p.g.position.y = .2;
+    if (c.f2 && pos.x < OX - 6.2) pos.y = -(OX - 6.2 - pos.x) * 1.4; // 搭電扶梯上來／下去
   }
 }
 
@@ -1171,6 +1334,13 @@ function updatePlayer(dt) {
   const mag = Math.min(1, Math.hypot(mx, my));
   const pos = player.g.position;
   let moving = false;
+  if (player.ride) { // 搭電扶梯中
+    const r = player.ride; r.t += dt; const k = Math.min(1, r.t / r.dur);
+    animPerson(player, false, dt, player.carry.length > 0 || player.trays.length > 0, false);
+    pos.lerpVectors(r.a, r.b, k); faceTo(player, r.b.x - r.a.x, r.b.z - r.a.z, 1);
+    if (k >= 1) { player.ride = null; pos.y = 0; if (r.then) r.then(); }
+    player.atRegister = null; return;
+  }
   if (mag > .12) {
     const wx = scrRight.x * mx - scrUp.x * my, wz = scrRight.z * mx - scrUp.z * my; const wl = Math.hypot(wx, wz);
     const sp = walkSpeed() * Math.min(1, mag * 1.3);
@@ -1180,6 +1350,10 @@ function updatePlayer(dt) {
   }
   collide(pos, .35);
   animPerson(player, moving, dt, player.carry.length > 0 || player.trays.length > 0, false);
+  if (has('esc')) {
+    if (pos.x < -8.2 && pos.x > -9.2 && Math.abs(pos.z + 2.3) < .6) { startRide('up'); return; }
+    if (pos.x > 40 && pos.x < OX - 6.2 && Math.abs(pos.z + .9) < .6) { startRide('down'); return; }
+  }
 
   // 拿食物
   pickT -= dt;
@@ -1187,9 +1361,9 @@ function updatePlayer(dt) {
     for (const f in stations) { const st = stations[f]; if (nearXZ(pos, st.pick.x, st.pick.z, 1.5) && takeFromStation(st, player, carryCap())) { pickT = .1; break; } }
   }
   // 櫃台
-  const atCounter = counter && pos.z < -3.5 && pos.z > -5.4 && Math.abs(pos.x) < 2.8;
+  const atCounter = counters.find(c => pos.z < -3.5 && pos.z > -5.4 && Math.abs(pos.x - c.ox) < 2.8) || null;
   dropT -= dt;
-  if (atCounter && dropT <= 0 && player.carry.length) { if (dropToShelf(player)) dropT = .08; }
+  if (atCounter && dropT <= 0 && player.carry.length) { if (dropToShelf(player, atCounter)) dropT = .08; }
   // 收銀
   player.atRegister = atCounter;
   // 收盤子
@@ -1202,6 +1376,7 @@ function updatePlayer(dt) {
     }
   }
   binT -= dt;
+  const trash = trashOf(floorOf(pos.x));
   if (binT <= 0 && nearXZ(pos, trash.position.x, trash.position.z, 1.4)) {
     if (player.trays.length) { binTray(player); binT = .1; }
     else if (player.carry.length) { const it = player.carry.pop(); const from = new T.Vector3(); it.getWorldPosition(from); cancelFly(it); player.g.remove(it); fly(it, from, () => new T.Vector3(trash.position.x, 1.1, trash.position.z), .22, () => scene.remove(it), 1.2); sPop(); binT = .1; }
@@ -1240,6 +1415,7 @@ function takeTray(s, who) {
 }
 function binTray(who) {
   const tr = who.trays.pop(); const from = new T.Vector3(); tr.getWorldPosition(from); cancelFly(tr); if (tr.parent) tr.parent.remove(tr);
+  const trash = trashOf(floorOf(from.x));
   fly(tr, from, () => new T.Vector3(trash.position.x, 1.1, trash.position.z), .22, () => scene.remove(tr), 1.2);
   if (who === player) S.trashed++;
   sPop();
@@ -1253,26 +1429,40 @@ function updateStaff(dt) {
     const pos = s.p.g.position; let moving = false;
     const go = target => { s.path = route(pos, target); };
     if (s.role === 'cashier') {
-      if (s.state === 'idle') { go(new T.Vector3(1.35, 0, -4.3)); s.state = 'walk'; }
+      if (s.state === 'idle') { const ctr = ctrOf(s.floor); if (ctr) { go(new T.Vector3(ctr.ox + 1.35, 0, -4.3)); s.state = 'walk'; } }
       if (s.state === 'walk') { moving = moveAlong(s, staffSpeed(), dt); if (!s.path.length) s.state = 'work'; }
-      if (s.state === 'work') faceTo(s.p, 0, 1, dt);
+      if (s.state === 'work') {
+        faceTo(s.p, 0, 1, dt);
+        const ctr = ctrOf(s.floor); if (ctr && !nearXZ(pos, ctr.ox + 1.35, -4.3, .35)) s.state = 'idle'; // 不在收銀機後面就走回去
+      }
     } else if (s.role === 'runner') {
       if (s.state === 'idle') {
         s.wait -= dt;
         if (s.wait <= 0) {
-          let best = null, bn = 0;
-          for (const f in stations) { const st = stations[f]; const n = st.items.length - (st.claim || 0) * 0; if (n > bn && shelf[f].length < SHELF_MAX - 2) { bn = n; best = st; } }
-          if (best && bn >= 1) { s.target = best; go(new T.Vector3(best.pick.x + (staff.indexOf(s) % 2 ? .5 : -.5), 0, best.pick.z)); s.state = 'toStation'; }
+          // 先補客人在等、檯面最缺的餐；拿的量不超過檯面放得下的（算進別的送餐員手上的）
+          let best = null, bs = 0, broom = 0;
+          const ctr = ctrOf(s.floor);
+          if (ctr) for (const f in stations) {
+            const st = stations[f]; if (st.floor !== s.floor || !st.items.length) continue;
+            const inHands = staff.reduce((a, r) => a + (r !== s && r.role === 'runner' && r.floor === s.floor ? r.carry.filter(it => it.userData.type === f).length + (r.state === 'toStation' && r.target === st ? (r.limit || 0) : 0) : 0), 0);
+            const have = ctr.shelf[f].length + inHands, room = SHELF_MAX - have;
+            if (room <= 0) continue;
+            let want = 0; ctr.queue.forEach(q => { want += q.need[f] || 0; });
+            const front = ctr.queue[0] && ctr.queue[0].need[f] > 0 && !ctr.shelf[f].length;
+            const sc = (front ? 300 : 0) + (want > have ? 100 + want - have : 0) + Math.min(st.items.length, room) + (SHELF_MAX - have) * .1;
+            if (sc > bs) { bs = sc; best = st; broom = room; }
+          }
+          if (best) { s.target = best; s.limit = Math.min(staffCap(), broom); go(new T.Vector3(best.pick.x + (staff.indexOf(s) % 2 ? .5 : -.5), 0, best.pick.z)); s.state = 'toStation'; }
           else s.wait = .5;
         }
       } else if (s.state === 'toStation') {
         moving = moveAlong(s, staffSpeed(), dt);
-        if (!s.path.length) { s.state = 'pick'; s.wait = 1.6; }
+        if (!s.path.length) { s.state = 'pick'; s.wait = 1.0; }
       } else if (s.state === 'pick') {
         s.wait -= dt; s.pickT = (s.pickT || 0) - dt;
-        if (s.pickT <= 0) { if (takeFromStation(s.target, s, staffCap())) s.pickT = .18; }
-        if (s.carry.length >= staffCap() || (s.wait <= 0 && s.carry.length) || (s.wait <= -1)) {
-          if (s.carry.length) { go(new T.Vector3(staff.filter(r => r.role === 'runner').indexOf(s) % 2 ? -.9 : -1.8, 0, -4.3)); s.state = 'toCounter'; } else s.state = 'idle';
+        if (s.pickT <= 0) { if (takeFromStation(s.target, s, s.limit || staffCap())) s.pickT = .18; }
+        if (s.carry.length >= (s.limit || staffCap()) || (s.wait <= 0 && s.carry.length) || (s.wait <= -1)) {
+          if (s.carry.length) { go(new T.Vector3(ctrOf(s.floor).ox + (staff.filter(r => r.role === 'runner' && r.floor === s.floor).indexOf(s) % 2 ? -.9 : -1.8), 0, -4.3)); s.state = 'toCounter'; } else s.state = 'idle';
         }
       } else if (s.state === 'toCounter') {
         moving = moveAlong(s, staffSpeed(), dt);
@@ -1280,7 +1470,15 @@ function updateStaff(dt) {
       } else if (s.state === 'drop') {
         faceTo(s.p, 0, 1, dt);
         s.dropT = (s.dropT || 0) - dt;
-        if (s.dropT <= 0) { s.dropT = .12; if (!dropToShelf(s)) { if (s.carry.length) { s.wait = (s.wait || 0) + .12; } } }
+        if (s.dropT <= 0) { s.dropT = .12; if (dropToShelf(s, ctrOf(s.floor))) s.stuckT = 0; else if (s.carry.length) s.stuckT = (s.stuckT || 0) + .12; }
+        if (!s.carry.length) { s.state = 'idle'; s.wait = .2; s.stuckT = 0; }
+        else if (s.stuckT > 1.5) { const tb = trashOf(s.floor).position; go(new T.Vector3(tb.x, 0, tb.z + 1)); s.state = 'toTrash'; s.stuckT = 0; } // 檯面滿了放不下：丟掉再去忙別的
+      } else if (s.state === 'toTrash') {
+        moving = moveAlong(s, staffSpeed(), dt);
+        if (!s.path.length) s.state = 'toss';
+      } else if (s.state === 'toss') {
+        s.dropT = (s.dropT || 0) - dt;
+        if (s.dropT <= 0 && s.carry.length) { s.dropT = .1; const it = s.carry.pop(); const from = new T.Vector3(); it.getWorldPosition(from); cancelFly(it); if (it.parent) it.parent.remove(it); const tb = trashOf(s.floor).position; fly(it, from, () => new T.Vector3(tb.x, 1.1, tb.z), .22, () => scene.remove(it), 1.2); sPop(); }
         if (!s.carry.length) { s.state = 'idle'; s.wait = .2; }
       }
     } else if (s.role === 'cleaner') {
@@ -1288,9 +1486,9 @@ function updateStaff(dt) {
         s.wait -= dt;
         if (s.wait <= 0) {
           let best = null, bd = 1e9;
-          for (const t of tables) for (const st of t.seats) if (st.dirty && !st.claim) { const d = Math.hypot(t.x - pos.x, t.z - pos.z); if (d < bd) { bd = d; best = [t, st]; } }
+          for (const t of tables) if (t.floor === s.floor) for (const st of t.seats) if (st.dirty && !st.claim) { const d = Math.hypot(t.x - pos.x, t.z - pos.z); if (d < bd) { bd = d; best = [t, st]; } }
           if (best && s.trays.length < staffCap()) { const [t, st] = best; st.claim = s; s.target = best; go(tableApproach(t, st)); s.state = 'toTable'; }
-          else if (s.trays.length) { go(new T.Vector3(-6.6, 0, -3.6)); s.state = 'toBin'; }
+          else if (s.trays.length) { const tb = trashOf(s.floor).position; go(new T.Vector3(tb.x, 0, tb.z + 1)); s.state = 'toBin'; }
           else { s.wait = .5; if (!nearXZ(pos, s.home.x, s.home.z, .3) && !s.path.length) { go(s.home); s.state = 'home'; } }
         }
       } else if (s.state === 'home') { moving = moveAlong(s, staffSpeed(), dt); if (!s.path.length) s.state = 'idle'; else { s.wait -= dt; if (s.wait <= -.5) { s.state = 'idle'; s.wait = 0; } } }
@@ -1312,28 +1510,42 @@ function updateStaff(dt) {
     }
     if (s.role === 'cleaner' && s.state === 'home' && s.wait > 0) s.wait = 0;
     animPerson(s.p, moving, dt, s.carry.length > 0 || s.trays.length > 0, false);
+    // 在做事：收銀員按收銀機、揮手
+    if (s.act > 0) { s.act -= dt; const k = s.act * 26; s.p.arms[1].rotation.x = -2.5 + Math.sin(k) * .5; s.p.arms[0].rotation.x = -1.1 + Math.cos(k) * .35; s.p.g.position.y = Math.abs(Math.sin(k * .5)) * .06; }
+    // 沒事做的時候頭上顯示在等什麼
+    let badge = null;
+    if (s.role === 'cashier' && s.state === 'work') {
+      const ctr = ctrOf(s.floor), q = ctr && ctr.queue[0];
+      if (!q || q.state !== 'queue') badge = 'clock';
+      else { const miss = Object.keys(q.need).find(k => q.need[k] > 0 && !ctr.shelf[k].length); if (miss) badge = 'need:' + miss; }
+    } else if (s.role === 'runner' && s.state === 'idle') {
+      const ctr = ctrOf(s.floor), fs = Object.keys(stations).filter(f => stations[f].floor === s.floor);
+      badge = ctr && fs.length && fs.every(f => ctr.shelf[f].length >= SHELF_MAX - 2) ? 'full' : 'clock';
+    } else if (s.role === 'cleaner' && (s.state === 'idle' || s.state === 'home') && !s.trays.length && !tables.some(t => t.floor === s.floor && t.seats.some(x => x.dirty))) badge = 'sparkle';
+    s.badgeT = badge ? (s.badgeT || 0) + dt : 0;
+    setBadge(s, s.badgeT > .6 ? badge : null);
   }
 }
 
 // ---------------- 人跟人不要疊在一起 ----------------
 const PERSON_R = .38;
 function separate() {
-  const ents = [{ pos: player.g.position, w: .15 }];
+  const ents = player.ride ? [] : [{ pos: player.g.position, w: .15 }];
   for (const c of customers) if (c.state !== 'eat' && !(c.state === 'toSeat' && !c.path.length)) ents.push({ pos: c.p.g.position, w: c.state === 'queue' ? .6 : 1, c });
-  for (const s of staff) ents.push({ pos: s.p.g.position, w: s.state === 'work' ? .3 : .8, s });
+  for (const s of staff) ents.push({ pos: s.p.g.position, w: s.state === 'work' ? 0 : .8, s }); // 收銀員站定工作時推不動
   const min = PERSON_R * 2;
   for (let i = 0; i < ents.length; i++) for (let j = i + 1; j < ents.length; j++) {
     const a = ents[i], b = ents[j];
     let dx = b.pos.x - a.pos.x, dz = b.pos.z - a.pos.z; const d2 = dx * dx + dz * dz;
     if (d2 >= min * min) continue;
     let d = Math.sqrt(d2); if (d < 1e-4) { dx = Math.random() - .5; dz = Math.random() - .5; d = Math.hypot(dx, dz); }
-    const push = (min - d) * .5, tw = a.w + b.w;
+    const push = (min - d) * .5, tw = a.w + b.w; if (tw <= 0) continue;
     const ax = dx / d * push * 2 * a.w / tw, az = dz / d * push * 2 * a.w / tw, bx = dx / d * push * 2 * b.w / tw, bz = dz / d * push * 2 * b.w / tw;
     a.pos.x -= ax; a.pos.z -= az; b.pos.x += bx; b.pos.z += bz;
   }
   // 走路中的人照原本規劃的路線走（不會卡牆）；站著的人才推出桌子機器
   for (const e of ents) { const who = e.c || e.s; if (who && !who.path.length) collideNpc(e.pos); }
-  collide(player.g.position, .35);
+  if (!player.ride) collide(player.g.position, .35);
 }
 function collideNpc(pos) { // 只把被推進桌子、機器裡的人推出來，不夾住範圍
   for (const o of OBST) {
@@ -1357,10 +1569,14 @@ let guideTarget = null, gt = 0;
 function updateGuide(dt) {
   gt += dt;
   let tgt = null;
-  if (player.trays.length && (S.trashed < 3)) tgt = trash.position;
+  const pfl = floorOf(player.g.position.x); let otherFloor = 0;
+  if (player.trays.length && (S.trashed < 3)) tgt = trashOf(pfl).position;
   else if (counter && S.served < 2 && player.carry.length) tgt = new T.Vector3(0, 0, -4.4);
   else if (counter && S.served < 2 && !player.carry.length && stations.burger && !shelf.burger.length) tgt = stations.burger.pick;
-  else { for (const u of UNLOCKS) if (pads[u.id]) { tgt = new T.Vector3(u.x, 0, u.z); break; } }
+  else {
+    for (const u of UNLOCKS) if (pads[u.id]) { tgt = new T.Vector3(u.x, 0, u.z); break; }
+    if (tgt && floorOf(tgt.x) !== pfl) { otherFloor = floorOf(tgt.x); tgt = pfl === 1 ? new T.Vector3(-8.7, 0, -2.3) : new T.Vector3(OX - 6.6, 0, -.9); }
+  }
   guideTarget = tgt;
   guide.visible = !!tgt;
   if (tgt) { guide.position.set(tgt.x, 1.6 + Math.sin(gt * 5) * .2, tgt.z); guide.rotation.y += dt * 2; }
@@ -1384,7 +1600,8 @@ function updateGuide(dt) {
   else if ((S.sawSad || 0) > 0 && (S.sawSad || 0) < 4 && counter.queue.some(q => q.mood === 0)) h = '客人等太久了，小費會變少！快一點出餐';
   else if (counter.pile.amount > 0 && S.collected < 3) h = '走到櫃台旁邊把錢撿起來';
   else if (tables.some(t => t.seats.some(s => s.dirty)) && S.trashed < 3) h = player.trays.length ? '把髒盤子丟進垃圾桶' : '客人吃完了，去收髒盤子';
-  else if (player.carry.length >= carryCap() && player.atRegister && counter.queue[0] && !player.carry.some(it => counter.queue[0].need[it.userData.type] > 0) && !Object.keys(counter.queue[0].need).some(k => counter.queue[0].need[k] > 0 && shelf[k].length)) h = '客人要別的東西！多的可以丟垃圾桶';
+  else if (otherFloor) h = otherFloor === 2 ? '搭電扶梯上二樓吧！' : '搭電扶梯回一樓';
+  else if (player.carry.length >= carryCap() && player.atRegister === counter && counter.queue[0] && !player.carry.some(it => counter.queue[0].need[it.userData.type] > 0) && !Object.keys(counter.queue[0].need).some(k => counter.queue[0].need[k] > 0 && shelf[k].length)) h = '客人要別的東西！多的可以丟垃圾桶';
   const el = $('hint'); if (el.textContent !== h) el.textContent = h; el.style.opacity = h ? 1 : 0;
 }
 
@@ -1414,9 +1631,15 @@ function step(dt) {
   updateStaff(dt);
   separate();
   // 收銀
-  serveT -= dt;
-  const manned = counter && (player.atRegister || staff.some(s => s.role === 'cashier' && s.state === 'work'));
-  if (manned && serveT <= 0) { if (serveOne()) serveT = player.atRegister ? .18 : .3; }
+  for (const ctr of counters) {
+    ctr.serveT = (ctr.serveT || 0) - dt;
+    const manned = player.atRegister === ctr || staff.some(s => s.role === 'cashier' && s.state === 'work' && s.floor === ctr.floor);
+    if (manned && ctr.serveT <= 0 && serveOne(ctr)) {
+      ctr.serveT = player.atRegister === ctr ? .18 : .3;
+      if (player.atRegister !== ctr) { const cs = staff.find(s => s.role === 'cashier' && s.floor === ctr.floor && s.state === 'work'); if (cs) { cs.act = .45; beep(1500, .05, 'sine', .03); } }
+    }
+  }
+  for (const tx of escTex) tx.offset.x -= dt * .9 * tx.userData.dir;
   // 飛行物
   for (let i = flyers.length - 1; i >= 0; i--) {
     const f = flyers[i]; f.t += dt / f.dur; const k = clamp(f.t, 0, 1);
@@ -1437,5 +1660,5 @@ function step(dt) {
   sun.position.set(camLook.x - 6, 14, camLook.z + 8); sun.target.position.copy(camLook);
 }
 window.__setHair = m => { HAIR_MODE = m; };
-window.__game = { piles, trash, route, UPGRADES, upgCost, get upgStand() { return upgStand; }, S, step, player, stations, shelf, counter: () => counter, customers, tables, staff, pads, finishPad, UNLOCKS };
+window.__game = { piles, trash, trashes, counters, OX, floorOf, route, UPGRADES, upgCost, get upgStand() { return upgStand; }, S, step, player, stations, shelf, counter: () => counter, customers, tables, staff, pads, finishPad, UNLOCKS };
 requestAnimationFrame(frame);
