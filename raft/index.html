@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>海上漂漂家</title>
+<style>
+:root{--f:'PingFang TC','Microsoft JhengHei','Noto Sans TC',system-ui,sans-serif;color-scheme:light}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+html,body{margin:0;height:100%;overflow:hidden;background:#2f86d6;font-family:var(--f);touch-action:none;overscroll-behavior:none}
+canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
+canvas.px{image-rendering:pixelated;image-rendering:crisp-edges}
+.hud{position:fixed;left:0;right:0;top:0;padding:calc(env(safe-area-inset-top,0px) + 8px) 10px 0;pointer-events:none;display:flex;flex-direction:column;gap:6px;align-items:center}
+.top{display:flex;gap:6px;align-items:center;width:100%;max-width:560px}
+.lv{flex:none;width:46px;height:46px;border-radius:50%;background:#ffd23f;border:3px solid #fff;box-shadow:0 3px 0 rgba(0,0,0,.25);display:flex;flex-direction:column;align-items:center;justify-content:center;color:#7a4a10;font-weight:900;line-height:1}
+.lv small{font-size:10px}.lv b{font-size:20px}
+.mats{flex:1;display:flex;gap:4px;background:rgba(20,50,90,.55);border-radius:16px;padding:4px 6px;flex-wrap:wrap;justify-content:space-around}
+.chip{display:flex;align-items:center;gap:2px;color:#fff;font-weight:900;font-size:15px;min-width:44px}
+.chip canvas{width:22px;height:22px}
+.chip.full span{color:#ffd23f}
+.row2{display:flex;gap:6px;width:100%;max-width:560px}
+.need{flex:1;display:flex;align-items:center;gap:6px;background:rgba(20,50,90,.55);border-radius:14px;padding:3px 8px;color:#fff;font-weight:900;font-size:14px}
+.need canvas{width:22px;height:22px;flex:none}
+.bar{flex:1;height:10px;border-radius:6px;background:rgba(0,0,0,.35);overflow:hidden}
+.bar i{display:block;height:100%;width:50%;border-radius:6px;background:#7bd34a;transition:width .3s}
+.need.low .bar i{background:#ff6a4a}
+.need.low{animation:blink 1s infinite}
+@keyframes blink{50%{background:rgba(170,40,30,.7)}}
+.xp{width:100%;max-width:560px;height:6px;border-radius:4px;background:rgba(0,0,0,.3);overflow:hidden;margin-top:-2px}
+.xp i{display:block;height:100%;background:#ffd23f;width:0}
+.quest{display:flex;align-items:center;gap:8px;background:#fff6e4;border:3px solid #6b3f22;border-radius:14px;padding:4px 10px;color:#5a3418;font-weight:900;font-size:15px;max-width:94vw;box-shadow:0 3px 0 rgba(0,0,0,.2)}
+.quest canvas{width:22px;height:22px;flex:none}
+.quest span{color:#c06a1a;margin-left:2px}
+.quest.done{background:#ffe27a;transform:scale(1.06);transition:transform .2s}
+.btns{position:fixed;left:10px;bottom:calc(env(safe-area-inset-bottom,0px) + 10px);display:flex;gap:6px}
+.btns button{pointer-events:auto;border:0;border-radius:12px;background:rgba(20,50,90,.55);color:#fff;font:700 13px var(--f);padding:7px 11px}
+.menu{position:fixed;display:none;background:#fff6e4;border:4px solid #6b3f22;border-radius:18px;padding:8px;box-shadow:0 6px 0 rgba(0,0,0,.22);z-index:5;width:max-content;max-width:min(330px,94vw)}
+.menu h3{margin:0 0 6px;text-align:center;color:#6b3f22;font-size:17px;display:flex;align-items:center;justify-content:center;gap:6px}
+.menu h3 canvas{width:26px;height:26px}
+.menu .info{color:#8a6a50;font-size:13px;text-align:center;margin:-2px 0 6px;line-height:1.35}
+.menu .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.menu .grid.two{grid-template-columns:repeat(2,1fr)}
+.menu .grid.one{grid-template-columns:1fr}
+.opt{border:0;border-radius:12px;background:#fff;box-shadow:0 3px 0 #d9c3a0;padding:5px 4px 4px;display:flex;flex-direction:column;align-items:center;gap:1px;font:900 13px var(--f);color:#4a2d18;min-width:84px}
+.opt>canvas{width:36px;height:36px}
+.opt .cost{display:flex;flex-wrap:wrap;gap:1px 5px;justify-content:center;font-size:11px;color:#6b4a30}
+.opt .cost i{font-style:normal;display:flex;align-items:center}
+.opt .cost i.no{color:#e0402a}
+.opt .cost canvas{width:14px;height:14px}
+.opt.sel{background:#d9f5c8;box-shadow:0 3px 0 #79b65a}
+.opt.lock{opacity:.5}
+.opt.go{background:#3fb34f;color:#fff;box-shadow:0 3px 0 #23802f}
+.opt.go .cost{color:#eaffdf}
+.opt.go .cost i.no{color:#ffd0c4}
+.opt.red{background:#ffe2da;box-shadow:0 3px 0 #e0a090}
+.opt:active{transform:translateY(2px)}
+.menu .tip{position:absolute;width:14px;height:14px;background:#fff6e4;border-right:4px solid #6b3f22;border-bottom:4px solid #6b3f22;left:50%;margin-left:-7px}
+.menu .tip.dn{bottom:-9px;transform:rotate(45deg)}
+.menu .tip.up{top:-9px;transform:rotate(-135deg)}
+.toast{position:fixed;left:50%;top:30%;transform:translate(-50%,-50%) scale(.6);background:#ffcf3a;color:#6b3f22;border:4px solid #fff;font-weight:900;font-size:18px;padding:8px 16px;border-radius:18px;opacity:0;transition:all .3s;pointer-events:none;max-width:88vw;width:max-content;text-align:center;box-shadow:0 6px 0 rgba(0,0,0,.2);z-index:6}
+.toast.on{opacity:1;transform:translate(-50%,-50%) scale(1)}
+.card{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(10,30,60,.5);z-index:8}
+.card>div{background:#fff6e4;border:5px solid #6b3f22;border-radius:22px;padding:16px 18px;max-width:min(360px,90vw);text-align:center;color:#5a3418;box-shadow:0 8px 0 rgba(0,0,0,.25)}
+.card h2{margin:0 0 6px;font-size:24px;color:#2a6fb0}
+.card p{margin:6px 0;font-size:15px;line-height:1.5}
+.card canvas.big{width:96px;height:96px}
+.card .list{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:8px 0}
+.card .list i{font-style:normal;display:flex;align-items:center;gap:2px;background:#fff;border-radius:10px;padding:2px 8px;font-weight:900}
+.card .list canvas{width:22px;height:22px}
+.card button{margin-top:10px;border:0;border-radius:14px;background:#3fb34f;box-shadow:0 4px 0 #23802f;color:#fff;font:900 19px var(--f);padding:9px 28px}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div class="hud" id="hud">
+  <div class="top">
+    <div class="lv"><small>等級</small><b id="lv">1</b></div>
+    <div class="mats" id="mats"></div>
+  </div>
+  <div class="xp"><i id="xp"></i></div>
+  <div class="row2">
+    <div class="need" id="nFood"><canvas class="px" id="icFood" width="10" height="10"></canvas><div class="bar"><i id="bFood"></i></div><b id="cFood">0</b></div>
+    <div class="need" id="nWater"><canvas class="px" id="icWater" width="10" height="10"></canvas><div class="bar"><i id="bWater"></i></div><b id="cWater">0</b></div>
+  </div>
+  <div class="quest" id="quest"><canvas class="px" id="qIcon" width="10" height="10"></canvas><div id="qText"></div></div>
+</div>
+<div class="btns"><button id="snd">聲音：開</button><button id="help">怎麼玩</button></div>
+<div class="menu" id="menu"></div>
+<div class="toast" id="toast"></div>
+<div class="card" id="card"><div id="cardIn"></div></div>
+<script src="game.js"></script>
+</body>
+</html>
