@@ -49,7 +49,7 @@ function parse(i){const s=LV[i];let n=5;while(n*n+n<s.length)n++;
   return{n,reg:[...s.slice(0,n*n)].map(Number),sol:[...s.slice(n*n)].map(Number)}}
 
 // ---------- save ----------
-const KEY='cats_v1';
+const KEY='cats_v2'; // v2 = harder level set (PR after #85)
 let S={done:'',cur:0,how:false};
 try{Object.assign(S,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
 if(S.done.length<TOTAL)S.done=S.done.padEnd(TOTAL,'0');
