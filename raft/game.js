@@ -6,6 +6,7 @@ const rint = (a, b) => Math.floor(rnd(a, b + 1));
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const pick = a => a[Math.floor(Math.random() * a.length)];
 const T = 16, GW = 9, GH = 11, REACH = 64;
+const reach = () => REACH + 18 * (S.rope || 0);
 const key = (i, j) => i + ',' + j;
 const is2 = k => k.endsWith(',u'); // 二樓的格子 key 是 "i,j,u"
 const sfx = k => is2(k) ? ',u' : '';
@@ -67,12 +68,15 @@ const BLD = {
   stairs: { name: '樓梯', cost: { wood: 12, metal: 2 }, lv: 6, desc: '往上蓋二樓！樓梯前面（上面那格）會變成二樓的第一塊地板', walk: true, fl: 'g', one: true, icon: 'stairs' },
   room: { name: '小屋', cost: { wood: 10, metal: 3, cloth: 3 }, lv: 6, desc: '可以住兩位夥伴，夥伴累了會進去睡一下', fl: '2', icon: 'room' },
   awning: { name: '涼棚', cost: { wood: 6, cloth: 4, leaf: 4 }, lv: 7, desc: '夥伴休息喝水、聊天的地方', fl: '2', walk: true, icon: 'awning' },
+  flag: { name: '彩旗', cost: { wood: 3, cloth: 1 }, lv: 1, desc: '商船買來的裝飾。每個裝飾讓夥伴心情好，工作快一點（最多 3 個）', shop: true, icon: 'flag' },
+  chime: { name: '貝殼風鈴', cost: { wood: 2, plastic: 2 }, lv: 1, desc: '商船買來的裝飾。每個裝飾讓夥伴心情好，工作快一點（最多 3 個）', shop: true, icon: 'chime' },
   tank: { name: '大水塔', cost: { wood: 6, plastic: 8, metal: 3 }, lv: 8, desc: '在高處接雨水，裝得比集水器多一倍、也接得快', fl: '2', icon: 'tank' },
 };
 BLD.net.fl = 'g'; BLD.fishspot.fl = 'g';
 const isCatch = t => t === 'catcher' || t === 'tank';
 const capW = t => t === 'tank' ? 10 : 5;
-const BORDER = ['catcher', 'grill', 'bed', 'net', 'fishspot', 'flower', 'planter', 'chest', 'lantern', 'stairs', 'room', 'lookout', 'awning', 'sail', 'tank', 'windmill'];
+const BORDER = ['catcher', 'grill', 'bed', 'net', 'fishspot', 'flower', 'planter', 'chest', 'lantern', 'stairs', 'room', 'lookout', 'awning', 'sail', 'tank', 'windmill', 'flag', 'chime'];
+const isDeco = t => t === 'flower' || t === 'lantern' || t === 'flag' || t === 'chime';
 // ================= 畫面 =================
 const cv = $('c'), ctx = cv.getContext('2d');
 const low = mkc(160, 300), LOWC = low.getContext('2d'); let L = LOWC;
@@ -105,10 +109,13 @@ function fresh() {
   return { v: 1, res, stat, tiles: [key(3, 5), key(4, 5), key(3, 6), key(4, 6)], tiles2: [], ghost: {}, bld: {}, cracks: {}, ps: [], lv: 1, xp: 0, q: 0, need: { food: 90, water: 90 }, stormIn: 360, t: 0, last: Date.now(), sound: true, seen: false };
 }
 let S = fresh();
+function fixS() { if (S.rope === undefined) S.rope = 0; if (!S.deco) S.deco = {}; if (S.music === undefined) S.music = true; if (!S.shipIn) S.shipIn = 200; if (!S.sharkIn) S.sharkIn = 240; if (!S.stat.shark) S.stat.shark = 0; if (!S.stat.trade) S.stat.trade = 0; }
 try { const d = JSON.parse(localStorage.getItem(SAVE)); if (d && d.v === 1) S = Object.assign(fresh(), d); } catch (e) { }
+fixS();
 // 舊版有時會把同一位夥伴救兩次：換成還沒來的夥伴
 { const seen = new Set(); for (const p of S.ps) { if (seen.has(p.mi)) { for (let i = 0; i < 8; i++) if (!seen.has(i) && !S.ps.some(q => q.mi === i)) { p.mi = i; break; } } seen.add(p.mi); } }
-function save() { S.last = Date.now(); try { localStorage.setItem(SAVE, JSON.stringify(S)); } catch (e) { } }
+let noSave = false;
+function save() { if (noSave) return; S.last = Date.now(); try { localStorage.setItem(SAVE, JSON.stringify(S)); } catch (e) { } }
 setInterval(save, 4000);
 addEventListener('pagehide', save);
 
@@ -309,6 +316,7 @@ function faceTo(c, x, y) { const dx = x - c.x, dy = y - c.y; if (Math.abs(dx) > 
 // ================= 工作 =================
 function workMul(c) {
   let m = (S.need.food < 15 || S.need.water < 15) ? .6 : 1;
+  if (!c.isP) m *= 1 + .05 * Math.min(3, builtN('flag') + builtN('chime'));
   if (!c.isP) { const p = partnerData(c); if (p && c.task && JOBS[p.job] && c.task.job === MATES[c.mi].fav) m *= 1.3; }
   return m;
 }
@@ -368,8 +376,14 @@ function leisure(c) {
   if (Math.random() < .5) { const bx = raftBox(); const at = edgeNear(c, rnd(bx.x0, bx.x1), rnd(bx.y0, bx.y1)); if (at) return { k: 'chill', at, t: rnd(4, 7), job: 'rest' }; }
   return null;
 }
+function starving() { return { hungry: S.need.food <= 0 && !S.res.cfish && !S.res.veg && !S.res.coco, thirsty: S.need.water <= 0 && !S.res.water }; }
 function chooseTask(c) {
   const p = partnerData(c); const job = p ? p.job : 'hook';
+  // 沒吃沒喝：沒力氣做別的，只會去找吃的喝的
+  { const sv = starving();
+    if (sv.thirsty) for (const k in S.bld) { const b = S.bld[k]; if (isCatch(b.t) && b.bp >= 1 && b.w >= 1 && !b.claim) { const at = standNear(c, k); if (at) return { k: 'collect', b, bk: k, at, job, help: true }; } }
+    if (sv.hungry) for (const j of ['cook', 'fish', 'farm']) { const t0 = tryJob(c, j); if (t0) { t0.help = true; return t0; } }
+    if (sv.hungry || sv.thirsty) return { k: 'weak', t: 3, job: 'rest', why: sv.thirsty ? '渴得沒力氣' : '餓得沒力氣' }; }
   // 修補裂掉的木板
   for (const k in S.cracks) if (S.cracks[k] === 1) { const at = standNear(c, k) || (walkable(k) ? k : null); if (at) return { k: 'repair', crack: k, at, job: 'hook' }; }
   // 釣魚的人手上有魚、烤魚又快吃完了，就順手去烤
@@ -443,7 +457,7 @@ function updateChar(c, dt) {
     if (!t.pathed) { t.pathed = true; if (!goPath(c, t.at)) { setTask(c, null); return; } }
     // 撈東西：走到一半夠近就丟
     if ((t.k === 'hook' || t.k === 'rescue') && t.tgt()) {
-      const g = t.tgt(); if (Math.hypot(g.x - c.x, g.y - c.y) < REACH && isEdgeish(c)) { c.path = []; t.arrived = true; }
+      const g = t.tgt(); if (Math.hypot(g.x - c.x, g.y - c.y) < reach() && isEdgeish(c)) { c.path = []; t.arrived = true; }
     }
     if (!t.arrived && moveChar(c, dt)) t.arrived = true;
     if (!t.arrived) return;
@@ -462,6 +476,7 @@ function updateChar(c, dt) {
       t.t -= dt; if (t.t <= 0 || (freeDebris(c) && Math.random() < dt * .3)) setTask(c, null); break;
     }
     case 'wait': c.pose = 'idle'; t.t -= dt; if (t.t <= 0) setTask(c, null); break;
+    case 'weak': c.pose = 'sit'; c.dir = 0; t.t -= dt; if (t.t <= 0) setTask(c, null); break;
     case 'watch': {
       const wd = waterDir(t.at) || [0, -1]; faceTo(c, c.x + wd[0], c.y + wd[1]); c.pose = 'idle';
       t.t -= dt; if (t.t <= 0 || freeDebris(c)) setTask(c, null); break;
@@ -471,7 +486,7 @@ function updateChar(c, dt) {
       if (!g || g.gone) { setTask(c, null); break; }
       if (t.thrown) { c.pose = 'fish'; if (t.done) setTask(c, null); break; }
       const d = Math.hypot(g.x - c.x, g.y - c.y);
-      if (d < REACH) { t.thrown = true; throwHook(c, g.x, g.y, t.k === 'rescue' ? 'ring' : 'hook', g); }
+      if (d < reach()) { t.thrown = true; throwHook(c, g.x, g.y, t.k === 'rescue' ? 'ring' : 'hook', g); }
       else {
         // 還沒漂過來：等一下，漂走了就換一個
         faceTo(c, g.x, g.y); c.pose = 'idle'; t.wait = (t.wait || 0) + dt;
@@ -554,12 +569,12 @@ function finishFloor(k) {
 }
 function finishBuild(k) {
   const b = S.bld[k]; b.bp = 1; S.xp += 6; S.stat.built++; checkLevel();
-  if (b.t === 'stairs') { const [i, j] = unkey(k); const up = k2(i, j - 1); if (!TS.has(up)) { delete S.ghost[up]; S.tiles2.push(up); TS = tileSet(); } if (!SIM) { view = 2; setTimeout(() => toast('樓梯蓋好了！點「看二樓」可以在上面加地板'), 900); } }
+  if (b.t === 'stairs') { const [i, j] = unkey(k); const up = k2(i, j - 1); if (!TS.has(up)) { delete S.ghost[up]; S.tiles2.push(up); TS = tileSet(); } if (!SIM) { view = 2; setTimeout(() => toast('樓梯蓋好了！現在看的是二樓，點黃色加號加地板'), 900); } }
   if (!SIM) { SND.build(); const tc = tileCenter(k); for (let i = 0; i < 6; i++) fx.push({ k: 'spark', x: tc.x + rnd(-7, 7), y: tc.y - rnd(2, 16), t: -i * .05 }); toast(BLD[b.t].name + '蓋好了！'); }
 }
 function collectB(k, byMate) {
   const b = S.bld[k]; if (!b) return 0; const tc = tileCenter(k);
-  if (isCatch(b.t)) { const n = Math.floor(b.w); if (n < 1) return 0; b.w -= n; const got = addRes('water', n); if (!SIM) { SND.catch(); floats.push({ x: tc.x, y: tc.y - 22, k: 'water', n: got, t: 0 }); } S.xp += 1; checkLevel(); return n; }
+  if (isCatch(b.t)) { const n = Math.floor(b.w); if (n < 1) return 0; b.w -= n; const got = addRes('water', n); if (!SIM) { SND.catch(); if (got > 0) floats.push({ x: tc.x, y: tc.y - 22, k: 'water', n: got, t: 0 }); } S.xp += 1; checkLevel(); return n; }
   if (b.t === 'net') { const it = b.items || []; if (!it.length) return 0; const g = {}; it.forEach(d => { for (const kk in d.give) g[kk] = (g[kk] || 0) + d.give[kk]; }); b.items = []; giveItems(g, tc.x, tc.y); if (!SIM) SND.catch(); return 1; }
   if (b.t === 'planter' && b.g >= 1) { const n = 2 + (Math.random() < .4 ? 1 : 0); b.g = 0; const got = addRes('veg', n); S.stat.harvest += got; S.xp += 3; checkLevel(); if (!SIM) { SND.pop(); floats.push({ x: tc.x, y: tc.y - 14, k: 'veg', n: got, t: 0 }); } return n; }
   return 0;
@@ -599,7 +614,7 @@ const Q = [
   { t: '蓋一個儲物箱（3 級）', ic: 'chest', f: () => [builtN('chest'), 1], r: { plastic: 4 } },
   { t: '蓋瞭望台（6 級）', ic: 'lookout', f: () => [builtN('lookout'), 1], r: { metal: 2 } },
   { t: '在上面那格有木板的地方蓋樓梯', ic: 'stairs', f: () => [builtN('stairs'), 1], r: { wood: 6 } },
-  { t: '點「看二樓」，把二樓加到 4 塊', ic: 'wood', f: () => [S.tiles2.length, 4], r: { metal: 2 } },
+  { t: '按左下角「二樓」，把二樓加到 4 塊', ic: 'wood', f: () => [S.tiles2.length, 4], r: { metal: 2 } },
   { t: '在二樓蓋一間小屋', ic: 'room', f: () => [builtN('room'), 1], r: { cloth: 3 } },
   { t: '把木筏加到 30 塊', ic: 'wood', f: () => [S.tiles.length, 30], r: { cloth: 3, metal: 2 } },
   { t: '在二樓蓋涼棚給大家休息（7 級）', ic: 'awning', f: () => [builtN('awning'), 1], r: { leaf: 4, cloth: 2 } },
@@ -637,7 +652,7 @@ function update(dt) {
   if (S.need.food <= 68) { for (const k of ['cfish', 'veg', 'coco']) if (S.res[k] > 0) { S.res[k]--; S.need.food = Math.min(100, S.need.food + FOODS[k]); break; } }
   if (S.need.water <= 68 && S.res.water > 0) { S.res.water--; S.need.water = Math.min(100, S.need.water + 30); }
   // 快沒水、沒東西吃的時候提醒一下該做什麼
-  if (!SIM && S.need.water < 30 && !S.res.water && !(fullToast.water0 > gameT - 150)) { fullToast.water0 = gameT; toast('清水沒了！多蓋幾個集水器，滿了要點一下收'); }
+  if (!SIM && S.need.water < 30 && !S.res.water && !(fullToast.water0 > gameT - 150)) { fullToast.water0 = gameT; toast(S.ps.length ? '清水沒了！夥伴渴得沒力氣工作，快去收集水器' : '清水沒了！多蓋幾個集水器，滿了要點一下收'); }
   else if (!SIM && S.need.food < 30 && !S.res.cfish && !S.res.veg && !S.res.coco && !(fullToast.food0 > gameT - 150)) { fullToast.food0 = gameT; toast(builtN('grill') ? '存糧沒了！讓夥伴去釣魚、烤魚' : '存糧沒了！蓋烤架和釣魚台，才有魚吃'); }
   // 暴風雨
   if (S.lv >= 3 && S.stat.rescued >= 1) {
@@ -651,6 +666,12 @@ function update(dt) {
       if (!SIM) { S.stormIn -= dt; if (S.stormIn < 10 && !S.warned) { S.warned = 1; toast('天空變暗了……暴風雨要來了！'); } if (S.stormIn <= 0) { stormT = 38; S.crackDone = 0; S.warned = 0; } }
     }
   }
+  // 鯊魚、商船、今日任務
+  if (!SIM) {
+    if (S.lv >= 4 && S.stat.rescued >= 1) { if (!shark) { if (stormT <= 0) S.sharkIn -= dt; if (S.sharkIn <= 0) spawnShark(); } else updateShark(dt); }
+    if (S.lv >= 5) { if (!ship) { if (stormT <= 0) S.shipIn -= dt; if (S.shipIn <= 0) spawnShip(); } else updateShip(dt); }
+  }
+  dailyT -= dt; if (dailyT <= 0) { dailyT = 1; checkDaily(); }
   // 漂流物
   spawnT -= dt; if (spawnT <= 0) { spawnT = spawnRate() * rnd(.6, 1.4); if (debris.length < 16) spawnDebris(); }
   const bx = raftBox(), rcx = (bx.x0 + bx.x1) / 2;
@@ -681,8 +702,16 @@ function update(dt) {
     if (survT <= 0 && !SIM) { const free = bedCount() > S.ps.length; survT = free ? rnd(90, 150) : rnd(300, 420); if (S.ps.length + survivors.length < 8) spawnSurvivor(); }
   }
   for (const s of survivors) {
-    if (s.pulled) continue; floatMove(s, dt, CURRENT * .55);
-    if (s.y > camY + H + 20 || s.stuck > 14) { s.gone = true; if (!SIM) toast('沒救到……下次漂過來要快點喔'); }
+    if (s.pulled) continue;
+    if (s.cling) {
+      // 抓著木筏邊邊等人來救
+      s.ph += dt; s.wait += dt; const tx = s.side < 0 ? bx.x0 - 9 : bx.x1 + 9; s.x += (tx - s.x) * Math.min(1, dt * 2);
+      if (s.wait > 180) { s.gone = true; if (!SIM) toast('他等太久，被路過的船救走了'); }
+      continue;
+    }
+    floatMove(s, dt, CURRENT * .55);
+    if (s.stuck > .3 || s.y > (bx.y0 + bx.y1) / 2) { s.cling = 1; s.wait = 0; s.side = s.x < rcx ? -1 : 1; if (!SIM && bedCount() <= S.ps.length) toast('他抓著木筏在等你！先蓋一張床再救他'); }
+    else if (s.y > camY + H + 20) { s.gone = true; if (!SIM) toast('沒救到……下次漂過來要快點喔'); }
   }
   survivors = survivors.filter(s => !s.gone);
   // 鉤子
@@ -690,13 +719,13 @@ function update(dt) {
     h.t += dt;
     if (h.st === 'fly') {
       const tg = h.target; if (tg && !tg.gone) { h.tx = tg.x; h.ty = tg.y; }
-      const dx = h.tx - h.x, dy = h.ty - h.y, d = Math.hypot(dx, dy), sp = 170 * dt;
+      const dx = h.tx - h.x, dy = h.ty - h.y, d = Math.hypot(dx, dy), sp = (170 + 35 * (S.rope || 0)) * dt;
       if (d <= sp) {
         h.x = h.tx; h.y = h.ty; h.st = 'back';
         if (tg && !tg.gone && !tg.hooked && Math.hypot(tg.x - h.x, tg.y - h.y) < 10) { h.got = tg; tg.hooked = true; if (!SIM) SND.splash(); }
       } else { h.x += dx / d * sp; h.y += dy / d * sp; }
     } else {
-      const c = h.c, ex = c.x, ey = c.y - 10 - c.h; const dx = ex - h.x, dy = ey - h.y, d = Math.hypot(dx, dy), sp = (h.got ? (h.kind === 'ring' ? 40 : 70) : 140) * dt;
+      const c = h.c, ex = c.x, ey = c.y - 10 - c.h; const dx = ex - h.x, dy = ey - h.y, d = Math.hypot(dx, dy), sp = (h.got ? (h.kind === 'ring' ? 40 : 70 + 22 * (S.rope || 0)) : 140) * dt;
       if (d <= sp || d < 6) {
         h.done = true;
         if (h.got && !h.got.gone) {
@@ -1025,7 +1054,8 @@ function drawChar(c, bob) {
   // 頭上的小泡泡：正在做什麼
   if (!c.isP) {
     let ic = null;
-    if (S.need.food < 15 || S.need.water < 15) ic = 'sad';
+    if (t && t.k === 'weak') ic = 'sad';
+    else if (S.need.food < 15 || S.need.water < 15) ic = 'sad';
     else if (t && t.k === 'rest') ic = t.kind === 'room' ? null : 'heart';
     else if (t && t.k === 'chill') ic = 'heart';
     else if (t) ic = t.k === 'fish' ? 'rod' : t.k === 'cook' ? 'fire' : t.k === 'farm' ? (t.b && t.b.g >= 1 ? 'veg' : 'sprout') : (t.k === 'build' || t.k === 'repair') ? 'hammer' : t.k === 'collect' ? 'drop' : t.k === 'empty' ? 'bag' : t.k === 'watch' ? 'eye' : 'hook';
@@ -1036,7 +1066,7 @@ function drawChar(c, bob) {
 // 夥伴頭上寫的字
 function actText(c, ic) {
   const t = c.task;
-  if (ic === 'sad') return S.need.food < 15 ? '肚子好餓' : '好渴';
+  if (ic === 'sad') return t && t.k === 'weak' ? t.why : S.need.food < 15 ? '肚子好餓' : '好渴';
   if (c.cheer > 0 && (!t || t.k === 'watch' || t.k === 'wait')) return '好開心';
   if (!t) return '';
   return ({ fish: '釣魚', cook: '烤魚', build: '蓋東西', repair: '修木板', collect: '裝清水', empty: '收撈網', watch: '看海', hook: '撈東西', rescue: '救人', chill: '吹海風', wait: '等等', walk: '走走' })[t.k]
@@ -1050,17 +1080,22 @@ function drawLabels() {
   // 先放夥伴的字，再放建築名字；疊到的話夥伴往上挪、建築名字就不畫
   labels.sort((a, b) => (a.b ? 1 : 0) - (b.b ? 1 : 0) || a.y - b.y);
   const placed = [], hit = (x, y, w, h) => placed.some(p => x < p.x + p.w && x + w > p.x && y < p.y + p.h && y + h > p.y);
-  const out = [];
+  const out = [], named = new Set();
   for (const lb of labels) {
-    const lc = labelCanvas(lb, fam), w = lc.w, h = lc.h;
-    const X = lb.x * SC - w / 2; let Y = lb.y * SC - (lb.b ? 0 : h);
-    if (lb.b) { if (hit(X, Y, w, h)) continue; }
-    else { let n = 0; while (hit(X, Y, w, h) && n++ < 4) Y -= h * .9; lb.y = (Y + h) / SC; }
+    let lc = labelCanvas(lb, fam), w = lc.w, h = lc.h;
+    let X = Math.max(4, Math.min(CW - w - 4, lb.x * SC - w / 2)); let Y = lb.y * SC - (lb.b ? 0 : h);
+    // 同一種建築只寫一次名字，木筏大了也不會滿滿都是字
+    if (lb.b) { if (named.has(lb.txt) || hit(X, Y, w, h)) continue; named.add(lb.txt); }
+    else {
+      // 太擠的時候只留小圖示
+      if (hit(X, Y, w, h) && lb.ic && lb.txt && S.ps.length >= 4) { lb.txt = ''; lc = labelCanvas(lb, fam); w = lc.w; h = lc.h; X = Math.max(4, Math.min(CW - w - 4, lb.x * SC - w / 2)); Y = lb.y * SC - h; }
+      let n = 0; while (hit(X, Y, w, h) && n++ < 4) Y -= h * .9; lb.y = (Y + h) / SC;
+    }
     placed.push({ x: X, y: Y, w, h }); out.push(lb);
   }
   out.reverse();
   for (const lb of out) {
-    const c = labelCanvas(lb, fam), X = Math.round(lb.x * SC - c.w / 2), Y = Math.round(lb.y * SC - (lb.b ? 0 : c.h));
+    const c = labelCanvas(lb, fam), X = Math.round(Math.max(4, Math.min(CW - c.w - 4, lb.x * SC - c.w / 2))), Y = Math.round(lb.y * SC - (lb.b ? 0 : c.h));
     ctx.globalAlpha = lb.b ? .72 : 1; ctx.drawImage(c.cv, X - c.p, Y - c.p); ctx.globalAlpha = 1;
   }
   labels = [];
@@ -1068,7 +1103,7 @@ function drawLabels() {
 // 每個字牌先畫成小圖存起來，之後每一格只要貼上去
 const LBC = new Map();
 function labelCanvas(lb, fam) {
-  const fs = Math.max(lb.b ? 3 * SC : 4 * SC, (lb.b ? 9 : 11) * DPR), key = (lb.b ? 'b' : 'c') + lb.ic + lb.txt + fs;
+  const zo = S.ps.length >= 5, fs = Math.max(lb.b ? 3 * SC : (zo ? 3.4 : 4) * SC, (lb.b ? 9 : zo ? 9.5 : 11) * DPR), key = (lb.b ? 'b' : 'c') + lb.ic + lb.txt + fs;
   let c = LBC.get(key); if (c) return c;
   if (LBC.size > 300) LBC.clear();
   const m = mkc(4, 4).getContext('2d'); m.font = `900 ${fs}px ${fam}`;
@@ -1108,7 +1143,7 @@ function drawSurvivor(s) {
   L.save(); L.beginPath(); L.rect(X - 2, Y - 4, 20, 18); L.clip(); L.drawImage(im, X, Y); L.restore();
   L.fillStyle = 'rgba(60,150,230,.6)'; L.fillRect(X, Y + 14, 16, 3);
   L.fillStyle = 'rgba(235,250,255,.9)'; const f = Math.floor(gameT * 4) % 2; L.fillRect(X - 1 - f, Y + 14, 3, 1); L.fillRect(X + 14 + f, Y + 14, 3, 1);
-  if (!s.pulled && !s.claim) bubble(wx(s.x), wy(s.y) - 20, 'excl', true);
+  if (!s.pulled && !s.claim) { if (s.cling) labels.push({ x: wx(s.x), y: wy(s.y) - 19, ic: 'excl', txt: bedCount() > S.ps.length ? '救救我！' : '沒空床，先蓋床' }); else bubble(wx(s.x), wy(s.y) - 20, 'excl', true); }
 }
 function drawHook(h) {
   const c = h.c; const sx = wx(c.x) + (c.dir === 2 ? (c.flip ? -5 : 5) : 3), sy = wy(c.y) - 14;
@@ -1194,6 +1229,7 @@ function render() {
   drawWater(); drawScenery(); drawShadows();
   for (const d of debris) if (!d.hooked) drawItem(d.k, d.x, d.y, d.ph, true);
   for (const s of survivors) if (!s.pulled) drawSurvivor(s);
+  if (shark) drawShark(); if (ship) drawShip();
   // 水裡游的影子
   drawRaft(bob);
   // 依 y 排序
@@ -1216,6 +1252,16 @@ function render() {
   // 加木板的提示（+）
   if (!openMenuKey) {
     const can = S.tiles.length + Object.keys(S.ghost).length < maxTiles();
+    if (need2Help()) {
+      // 二樓長不出去：用黃色框標出一樓要加木板的地方
+      const al = .8 + .2 * Math.sin(gameT * 5);
+      for (const k of add2Help()) {
+        const [i, j] = unkey(k); const x0 = wx(i * T), y0 = wy(j * T) + bob;
+        L.fillStyle = `rgba(255,236,120,${al})`;
+        for (let d = 1; d < T - 1; d += 3) { L.fillRect(x0 + d, y0 + 1, 2, 1); L.fillRect(x0 + d, y0 + T - 2, 2, 1); L.fillRect(x0 + 1, y0 + d, 1, 2); L.fillRect(x0 + T - 2, y0 + d, 1, 2); }
+        const x = x0 + 5, y = y0 + 5; L.fillRect(x + 2, y, 2, 6); L.fillRect(x, y + 2, 6, 2);
+      }
+    }
     if (can && (S.q <= 6 || Math.floor(gameT) % 4 === 0)) {
       L.fillStyle = `rgba(255,255,255,${.25 + .15 * Math.sin(gameT * 4)})`;
       for (const k of addable()) { const [i, j] = unkey(k); const x = wx(i * T) + 6, y = wy(j * T) + 6 + bob; L.fillRect(x + 1, y, 2, 4); L.fillRect(x, y + 1, 4, 2); }
@@ -1270,9 +1316,12 @@ function blocksEdge(i, j) {
 }
 function addable() {
   const out = new Set();
-  for (const k of S.tiles) { const [i, j] = unkey(k); for (const [dx, dy] of D4) { const ni = i + dx, nj = j + dy; if (inGrid(ni, nj) && !isRaft(ni, nj) && !isGhost(ni, nj) && !blocksEdge(ni, nj)) out.add(key(ni, nj)); } }
+  for (const k of S.tiles) { if (!walkable(k)) continue; const [i, j] = unkey(k); for (const [dx, dy] of D4) { const ni = i + dx, nj = j + dy; if (inGrid(ni, nj) && !isRaft(ni, nj) && !isGhost(ni, nj) && !blocksEdge(ni, nj)) out.add(key(ni, nj)); } }
   return [...out];
 }
+// 一樓加了就能讓二樓往外長的位置
+function add2Help() { return addable().filter(k => { const [i, j] = unkey(k); return D4.some(([dx, dy]) => TS.has(key(i + dx, j + dy) + ',u')); }); }
+function need2Help() { return S.q < Q.length && Q[S.q].t.includes('二樓加到') && S.tiles2.length && !ghostN(true) && !addable2().length && S.tiles2.length + ghostN(true) < maxTiles2(); }
 
 // ================= 介面 =================
 const icCache = {};
@@ -1332,7 +1381,10 @@ function nextStep() {
   const nearFull = MATS.filter(k => S.res[k] >= cap * .8).length >= 2;
   if (nearFull && !built('chest') && can('chest')) list.push(['chest', '材料快放滿了，蓋一個儲物箱']);
   if (nearFull && S.tiles.length + Object.keys(S.ghost).length < maxTiles() && have(floorCost())) list.push(['wood', '材料很多，點木筏旁邊的海加大木筏']);
-  for (const t of BORDER) { const B = BLD[t]; if (B.lv <= S.lv && !built(t) && t !== 'flower' && t !== 'lantern' && can(t) && !(B.fl === '2' && !S.tiles2.length)) { list.push([t, '可以蓋「' + B.name + '」了：' + B.desc]); break; } }
+  for (const t of BORDER) { const B = BLD[t]; if (B.lv <= S.lv && !built(t) && !isDeco(t) && can(t) && !(B.fl === '2' && !S.tiles2.length)) { list.push([t, '可以蓋「' + B.name + '」了：' + B.desc]); break; } }
+  if (S.lv >= 5 && S.res.wood < 10 && (S.res.plastic >= cap * .7 || S.res.leaf >= cap * .7)) list.unshift(['ship', ship ? '商船來了！用多的塑膠、葉子換木頭' : '木頭不夠：多撈木頭，商船來的時候可以用塑膠換']);
+  if (!list.length && S.daily && S.daily.list.some(x => !x.done)) list.push(['star', '做「今日任務」，完成有獎勵']);
+  if (!list.length && S.lv >= 5) list.push(['ship', ship ? '商船來了，點它換東西' : '等商船來，用多的材料換東西']);
   nextV = list[0] ? list[0][1] : null; nextIc = list[0] ? list[0][0] : '';
   return nextV;
 }
@@ -1356,7 +1408,7 @@ function updateHud() {
     if (lastQ !== S.q) { lastQ = S.q; const ic = iconCanvas(q.ic, 22); ic.id = 'qIcon'; $('qIcon').replaceWith(ic); }
     $('qText').innerHTML = ''; $('qText').append(q.t);
     if (BLD[q.ic] && a < b && BLD[q.ic].lv <= S.lv && noRoom(q.ic)) $('qText').append('（沒空位，先加木板）');
-    if (q.t.includes('二樓加到') && a < b && S.tiles2.length && !ghostN(true) && !addable2().length) $('qText').append('（二樓下面要有一樓木板，先在樓梯上面那格的左右加木板）');
+    if (q.t.includes('二樓加到') && a < b && S.tiles2.length && !ghostN(true) && !addable2().length) $('qText').append('（先在黃色框的地方加一樓木板，二樓才能往外蓋）');
     if (b > 1) { const sp = document.createElement('span'); sp.textContent = Math.min(a, b) + '/' + b; $('qText').append(sp); }
   } else { $('qText').textContent = '海上家園完成了！繼續收集吧'; }
   qe.classList.toggle('done', qFlash > 0);
@@ -1366,7 +1418,8 @@ function updateHud() {
     const show = !!nv && !(nextIc && BLD[nextIc] && qtxt.includes(BLD[nextIc].name));
     if (show && $('nText').textContent !== nv) { $('nText').textContent = nv; const ic = iconCanvas(nextIc, 18); ic.id = 'nIcon'; $('nIcon').replaceWith(ic); }
     ne.classList.toggle('on', show); }
-  const fb = $('floorBtn'); const has2 = S.tiles2.length > 0; fb.style.display = has2 ? '' : 'none'; fb.textContent = view === 2 ? '看一樓' : '看二樓'; fb.classList.toggle('on', view === 2);
+  const fb = $('floorBtn'); const has2 = S.tiles2.length > 0; fb.style.display = has2 ? '' : 'none'; if (fb.dataset.v !== String(view)) { fb.dataset.v = view; fb.innerHTML = '<b class="' + (view === 1 ? 'cur' : '') + '">一樓</b><b class="' + (view === 2 ? 'cur' : '') + '">二樓</b>'; }
+  const db = $('dailyBtn'); db.style.display = S.lv >= 3 && S.daily ? '' : 'none'; if (S.daily) { const n = S.daily.list.filter(x => x.done).length; db.querySelector('span').textContent = n + '/' + S.daily.list.length; db.classList.toggle('all', n === S.daily.list.length); }
   const r = $('hud').getBoundingClientRect(); viewTop = Math.ceil(r.bottom * DPR / SC) + 22;
 }
 let toastT = null;
@@ -1419,8 +1472,8 @@ function stairsOk(k) {
 function buildMenu(k) {
   const tc = tileCenter(k); const opts = []; const up = is2(k);
   const fits = t => { const B = BLD[t]; if (B.fl === 'g' && up) return false; if (B.fl === '2' && !up) return false; if (!up && TS.has(k + ',u') && isTall(t)) return false; return true; };
-  const avail = BORDER.filter(t => BLD[t].lv <= S.lv && fits(t));
-  const next = BORDER.find(t => BLD[t].lv > S.lv && fits(t));
+  const avail = BORDER.filter(t => BLD[t].lv <= S.lv && fits(t) && !(BLD[t].shop && !S.deco[t]));
+  const next = BORDER.find(t => BLD[t].lv > S.lv && fits(t) && !BLD[t].shop);
   const edge = !!waterDir(k);
   const blockOk = canPlace(k, 'chest'), walkOk = canPlace(k, 'fishspot');
   if (!walkOk) { showMenu('這裡不能蓋', null, up ? '蓋了會擋住樓梯口或把路堵住。' : '蓋了會把路擋住，大家就走不到邊邊撈東西了。先加木板吧！', [], tc.x, tc.y - 10 - tc.h, k); return; }
@@ -1437,6 +1490,7 @@ function buildMenu(k) {
   }
   if (next) { const B = BLD[next]; opts.push(opt('lock', B.name, S.lv < B.lv ? B.lv + ' 級解鎖' : '', () => toast(B.name + '：' + B.desc + '（' + B.lv + ' 級解鎖）'), 'lock')); }
   let info = !blockOk ? '這格是通道，只能蓋能走上去的東西' : up ? '二樓：小屋、涼棚、大水塔只能蓋在這裡' : edge ? '' : '撈網和釣魚台要蓋在木筏邊邊';
+  if (!up && view === 1 && S.tiles2.length) info = (info ? info + '。' : '') + '小屋、涼棚、大水塔要蓋在二樓：先按左下角的「二樓」';
   if (!up && S.lv >= 6 && !countB('stairs') && !stairsOk(k)) info = (info ? info + '。' : '') + '樓梯要蓋在上面那格還有木板的地方';
   if (!up && TS.has(k + ',u')) info = '這格上面有二樓，只能蓋矮的東西';
   showMenu(up ? '二樓要蓋什麼？' : '要蓋什麼？', null, info, opts, tc.x, tc.y - 10 - tc.h, k);
@@ -1477,9 +1531,9 @@ function bldMenu(k) {
     for (const kk in B.cost) addRes(kk, Math.floor(B.cost[kk] / 2), true); delete S.bld[k]; closeMenu(); chars.forEach(c => { if (c.task && c.task.bk === k) setTask(c, null); });
   }, 'red'));
   if (b.t === 'room') info = '夥伴 ' + S.ps.length + ' 位，床位 ' + bedCount() + ' 個。' + B.desc;
-  if (b.t === 'stairs') info = '從這裡可以走上二樓。點左下角「看二樓」就能在上面加地板';
+  if (b.t === 'stairs') info = '從這裡可以走上二樓。按左下角的「一樓｜二樓」可以切換，在二樓才能加二樓地板';
   if (b.t === 'stairs') opts.length = 0;
-  if (b.t === 'stairs') opts.push(opt('stairs', view === 2 ? '看一樓' : '看二樓', '', () => { toggleView(); closeMenu(); }));
+  if (b.t === 'stairs') opts.push(opt('stairs', view === 2 ? '切到一樓' : '切到二樓', '', () => { toggleView(); closeMenu(); }));
   showMenu(B.name, b.t === 'room' ? 'room' : b.t, info, opts, tc.x, tc.y - 14 - tc.h, k, opts.length <= 2 ? 2 : 3);
 }
 function mateMenu(c) {
@@ -1515,11 +1569,13 @@ function showIntro() {
     '點海上漂來的東西，丟鉤子把它勾上來。',
     '點木筏旁邊的海加木板，點木板蓋東西。',
     '看到有人落海就快點他，救上來當夥伴！',
+    '鯊魚來咬木板就點牠；商船來了可以換東西。',
   ].forEach(t => { const p = document.createElement('p'); p.textContent = t; d.appendChild(p); });
   const list = document.createElement('div'); list.className = 'list';
   [['wood', '木頭'], ['plastic', '塑膠'], ['leaf', '葉子'], ['cloth', '布'], ['metal', '鐵片']].forEach(([k, n]) => { const i = document.createElement('i'); i.appendChild(iconCanvas(k, 22)); i.append(n); list.appendChild(i); });
   d.appendChild(list);
   const b = document.createElement('button'); b.textContent = S.seen ? '繼續' : '開始漂流'; b.onclick = () => { $('card').style.display = 'none'; S.seen = true; tone(660, .1); }; d.appendChild(b);
+  if (S.seen) { const sc = document.createElement('button'); sc.className = 'sub'; sc.textContent = '換裝置玩：存檔碼'; sc.onclick = showSaveCode; d.appendChild(sc); }
   $('card').style.display = 'flex';
 }
 $('help').onclick = showIntro;
@@ -1527,8 +1583,11 @@ function toggleView() { view = view === 2 ? 1 : 2; SND.pop(); updateHud(); }
 $('floorBtn').onclick = toggleView;
 $('namesBtn').onclick = () => { showNames = !showNames; localStorage.setItem('raft_names', showNames ? '1' : '0'); $('namesBtn').textContent = '名字：' + (showNames ? '開' : '關'); };
 $('namesBtn').textContent = '名字：' + (showNames ? '開' : '關');
-$('snd').onclick = () => { S.sound = !S.sound; $('snd').textContent = '聲音：' + (S.sound ? '開' : '關'); };
-$('snd').textContent = '聲音：' + (S.sound ? '開' : '關');
+const sndText = () => { $('snd').textContent = !S.sound ? '聲音：關' : S.music ? '音樂：開' : '音樂：關'; };
+$('snd').onclick = () => { if (S.sound && S.music) S.music = false; else if (S.sound) S.sound = false; else { S.sound = true; S.music = true; } sndText(); if (AC && AC.state === 'suspended') AC.resume(); };
+sndText();
+{ const ic = iconCanvas('star', 18); ic.id = 'dIcon'; $('dIcon').replaceWith(ic); }
+$('dailyBtn').onclick = e => { e.stopPropagation(); showDaily(); };
 
 // 點擊
 let down = null;
@@ -1541,6 +1600,8 @@ function tap(x, y) {
   if (AC && AC.state === 'suspended') AC.resume();
   const wasOpen = openMenuKey || menuAnchor; closeMenu();
   const p = player();
+  if (shark && (shark.st === 'come' || shark.st === 'bite') && Math.hypot(shark.x - x, shark.y - 3 - y) < 16) { scareShark(true); return; }
+  if (ship && ship.st === 'stay' && Math.abs(ship.x - x) < 22 && y > ship.y - 30 && y < ship.y + 4) { shipMenu(); return; }
   // 落海的人
   for (const s of survivors) if (!s.pulled && Math.hypot(s.x - x, s.y - 8 - y) < 14) {
     if (bedCount() <= S.ps.length) { SND.no(); toast(bedCount() ? '床都滿了，再蓋一張床才能救他' : '先蓋一張床，他才有地方睡喔'); return; }
@@ -1553,18 +1614,22 @@ function tap(x, y) {
   for (const d of debris) { if (d.hooked) continue; const dd = Math.hypot(d.x - x, d.y - 3 - y); if (dd < bd) { bd = dd; best = d; } }
   if (best) {
     if (best.claim && best.claim !== 'p') { const o = chars.find(c => c.id === best.claim); if (o && !(o.task && o.task.thrown)) setTask(o, null); else { toast('夥伴已經在撈了'); return; } }
-    const at = Math.hypot(best.x - p.x, best.y - p.y) < REACH && isEdgeish(p) ? ctile(p) : edgeNear(p, best.x, best.y + 12);
+    const at = Math.hypot(best.x - p.x, best.y - p.y) < reach() && isEdgeish(p) ? ctile(p) : edgeNear(p, best.x, best.y + 12);
     if (!at) return;
     setTask(p, { k: 'hook', deb: best, tgt: () => best, at, job: 'hook' });
     return;
   }
   // 人
   for (const c of chars) { if (c.hidden) continue; const cy = c.y - c.h; if (Math.abs(c.x - x) < 7 && y > cy - 23 && y < cy - 5) { if (c.isP) { c.cheer = 1; SND.pop(); return; } mateMenu(c); return; } }
+  // 黃色框（一樓要加木板的地方）先處理，二樓模式也點得到
+  if (need2Help()) { const gk = tileOf(x, y); if (add2Help().includes(gk)) { if (wasOpen === gk) return; floorMenu(gk); return; } }
   // 二樓
   if (view === 2 && (S.tiles2.length || ghostN(true))) {
     const kk = tileOf(x, y + FH) + ',u';
     if (S.bld[kk]) { const b = S.bld[kk]; if (b.bp >= 1 && isCatch(b.t) && b.w >= 1) { collectB(kk); return; } if (b.bp >= 1 && b.t === 'planter' && b.g >= 1) { collectB(kk); return; } if (wasOpen === kk) return; bldMenu(kk); return; }
     const [bi, bj] = unkey(kk); const bk2 = k2(bi, bj + 1);
+    // 可以加二樓地板的地方優先（就算後面有高的小屋擋著）
+    if (!TS.has(kk) && S.ghost[kk] === undefined && can2F(gnd(kk)) && S.tiles2.length + ghostN(true) < maxTiles2()) { if (wasOpen === kk) return; floor2Menu(kk); return; }
     if (S.bld[bk2] && isTall(S.bld[bk2].t) && !TS.has(kk)) { if (wasOpen === bk2) return; bldMenu(bk2); return; }
     if (TS.has(kk)) { if (wasOpen === kk) return; setTask(p, { k: 'walk', at: kk }); buildMenu(kk); return; }
     if (S.ghost[kk] !== undefined) { toast('正在蓋這塊二樓地板'); return; }
@@ -1598,22 +1663,238 @@ function tap(x, y) {
 
 // ================= 離線快轉 =================
 function offline() {
-  const now = Date.now(); let sec = Math.min(3600, (now - (S.last || now)) / 1000);
+  const now = Date.now(); let sec = Math.min(4 * 3600, (now - (S.last || now)) / 1000);
   if (sec < 40) return;
   const before = Object.assign({}, S.res);
-  SIM = true; const dt = .25; const steps = Math.floor(sec / dt);
+  SIM = true; const dt = .25; const steps = Math.floor(Math.min(3600, sec) / dt);
   for (let n = 0; n < steps; n++) update(dt);
+  // 超過一小時的部分：照第一個小時的收穫比例算
+  if (sec > 3600) { const f = (sec - 3600) / 3600; for (const k of ALLRES) { const g = S.res[k] - before[k]; if (g > 0) addRes(k, Math.floor(g * f), true); } }
   SIM = false; debris = []; hooks = []; fx = []; floats = []; spawnT = 1;
   for (let n = 0; n < 8; n++) spawnDebris(camY + rnd(10, H - 20));
   const gains = ALLRES.map(k => [k, S.res[k] - before[k]]).filter(([, n]) => n > 0);
   if (!gains.length) return;
   const d = $('cardIn'); d.innerHTML = '';
   const h = document.createElement('h2'); h.textContent = '你不在的時候……'; d.appendChild(h);
-  const p = document.createElement('p'); p.textContent = (S.ps.length ? '夥伴們很努力' : '集水器一直在接水') + '，過了 ' + Math.round(sec / 60) + ' 分鐘：'; d.appendChild(p);
+  const p = document.createElement('p'); p.textContent = (S.ps.length ? '夥伴們很努力' : '集水器一直在接水') + '，過了 ' + (sec >= 5400 ? Math.round(sec / 360) / 10 + ' 小時' : Math.round(sec / 60) + ' 分鐘') + '：'; d.appendChild(p);
   const list = document.createElement('div'); list.className = 'list';
   gains.forEach(([k, n]) => { const i = document.createElement('i'); i.appendChild(iconCanvas(k, 22)); i.append('+' + n); list.appendChild(i); });
   d.appendChild(list);
   const b = document.createElement('button'); b.textContent = '太好了'; b.onclick = () => $('card').style.display = 'none'; d.appendChild(b);
+  $('card').style.display = 'flex';
+}
+
+// ================= 鯊魚 =================
+let shark = null, ship = null, dailyT = 0;
+function spawnShark() {
+  let edges = S.tiles.filter(k => waterDir(k) && !S.cracks[k] && !S.bld[k]);
+  // 上面那邊會被房子擋住，盡量從左右和下面來
+  const vis = edges.filter(k => waterDir(k)[1] !== -1); if (vis.length) edges = vis;
+  if (!edges.length) { S.sharkIn = 120; return; }
+  const k = pick(edges), wd = waterDir(k), tc = tileCenter(k);
+  const tx = tc.x + wd[0] * 14, ty = tc.y + wd[1] * 14 + 2;
+  shark = { k, x: tx + wd[0] * 80 + (wd[0] ? 0 : rnd(-40, 40)), y: ty + wd[1] * 80 + (wd[1] ? 0 : -30), tx, ty, st: 'come', t: 0, ph: 0 };
+  toast('有鯊魚游過來了！快點牠，把牠趕走');
+  tone(220, .25, 'sawtooth', .05); setTimeout(() => tone(196, .3, 'sawtooth', .05), 260);
+}
+function scareShark(byPlayer) {
+  if (!shark) return; shark.st = 'flee'; shark.t = 0; S.stat.shark++;
+  S.xp += 3; checkLevel(); SND.splash();
+  floats.push({ x: shark.x, y: shark.y - 12, txt: byPlayer ? '嚇跑了！' : '夥伴把牠趕走了', t: 0 });
+  if (byPlayer) { const p = player(); if (p) p.cheer = 1; }
+}
+function updateShark(dt) {
+  const sh = shark; sh.t += dt; sh.ph += dt;
+  if (sh.st === 'come') {
+    const dx = sh.tx - sh.x, dy = sh.ty - sh.y, d = Math.hypot(dx, dy), sp = 32 * dt;
+    if (d <= sp) { sh.x = sh.tx; sh.y = sh.ty; sh.st = 'bite'; sh.t = 0; } else { sh.x += dx / d * sp + Math.sin(sh.ph * 3) * dt * 6; sh.y += dy / d * sp; }
+    if (!S.tiles.includes(sh.k)) { sh.st = 'flee'; sh.t = 0; }
+  } else if (sh.st === 'bite') {
+    if (Math.floor(sh.t * 2.5) !== Math.floor((sh.t - dt) * 2.5)) tone(120 + Math.random() * 30, .07, 'square', .04);
+    // 撈東西的夥伴看到了也會來趕
+    if (sh.t > 5 && S.ps.some(p => p.job === 'hook')) { scareShark(false); return; }
+    if (sh.t > 9) { if (S.tiles.includes(sh.k)) { S.cracks[sh.k] = 1; toast('鯊魚咬壞了一塊木板！點裂掉的木板修好它'); } sh.st = 'leave'; sh.t = 0; }
+  } else {
+    const wd = waterDir(sh.k) || [0, -1], sp = (sh.st === 'flee' ? 70 : 35) * dt;
+    sh.x += wd[0] * sp + (wd[0] ? 0 : sp * .4); sh.y += wd[1] * sp - (wd[1] ? 0 : sp * .3);
+    if (sh.t > 4) { shark = null; S.sharkIn = rnd(200, 320); }
+  }
+}
+function drawShark() {
+  const sh = shark, X = wx(sh.x), Y = wy(sh.y);
+  const shake = sh.st === 'bite' ? Math.round(Math.sin(sh.t * 30)) : 0;
+  L.fillStyle = 'rgba(20,40,70,.35)'; L.fillRect(X - 14, Y + 1, 28, 4);
+  L.drawImage(FIN, X - 5 + shake, Y - 7);
+  L.fillStyle = 'rgba(235,250,255,.9)'; const f = Math.floor(gameT * 5) % 2; L.fillRect(X - 7 - f, Y, 4, 1); L.fillRect(X + 4 + f, Y, 4, 1);
+  if (sh.st === 'bite') { L.fillStyle = '#fff'; for (let n = 0; n < 3; n++) L.fillRect(X - 3 + n * 3, Y - 2 - ((Math.floor(gameT * 8) + n) % 3), 1, 1); }
+  if (sh.st === 'come' || sh.st === 'bite') labels.push({ x: X, y: Y - 9, ic: 'fin', txt: sh.st === 'bite' ? '在咬木板！快點牠' : '鯊魚來了' });
+}
+
+// ================= 商船 =================
+const OFFERS = [
+  { give: { wood: 10 }, get: { metal: 2 } }, { give: { plastic: 10 }, get: { cloth: 2 } }, { give: { leaf: 10 }, get: { cloth: 2 } },
+  { give: { wood: 8 }, get: { plastic: 5 } }, { give: { plastic: 8 }, get: { wood: 6 } }, { give: { fish: 6 }, get: { metal: 2 } },
+  { give: { veg: 4 }, get: { metal: 1, cloth: 1 } }, { give: { coco: 6 }, get: { water: 4 } }, { give: { leaf: 8 }, get: { wood: 5 } },
+  { give: { cloth: 4 }, get: { metal: 2 } }, { give: { metal: 3 }, get: { cloth: 4 } }, { give: { wood: 12 }, get: { cfish: 4 } },
+];
+const ROPE_COST = [{ wood: 10, cloth: 4 }, { wood: 14, metal: 4, cloth: 4 }, { metal: 8, cloth: 6, plastic: 8 }];
+const DECO_COST = { flag: { wood: 8, cloth: 4 }, chime: { plastic: 8, metal: 2 } };
+function shipSpot() {
+  const bx = raftBox();
+  if (bx.x1 + 46 <= camX + W) return { x: bx.x1 + 24, y: (bx.y0 + bx.y1) / 2 + 8 };
+  if (bx.x0 - 46 >= camX) return { x: bx.x0 - 24, y: (bx.y0 + bx.y1) / 2 + 8 };
+  return { x: (bx.x0 + bx.x1) / 2, y: bx.y1 + 34, below: true };
+}
+function spawnShip() {
+  const sp = shipSpot();
+  // 每次來帶不一樣的貨
+  let pool = OFFERS.slice().sort(() => Math.random() - .5);
+  // 缺什麼就優先帶什麼：拿最多的東西換最少的材料
+  const low = MATS.slice().sort((a, b) => S.res[a] - S.res[b])[0];
+  pool.sort((a, b) => (b.get[low] && have(b.give) ? 1 : 0) - (a.get[low] && have(a.give) ? 1 : 0));
+  const offers = pool.slice(0, 4).map(o => ({ give: o.give, get: o.get, left: 3 }));
+  ship = { x: sp.x, y: sp.y + (sp.below ? 110 : -110), st: 'come', t: 0, offers };
+  toast('商船來了！點它，可以用多的材料換東西'); tone(523, .12, 'triangle', .06); setTimeout(() => tone(784, .2, 'triangle', .06), 150);
+}
+function updateShip(dt) {
+  ship.t += dt; const sp = shipSpot(); ship.x += (sp.x - ship.x) * Math.min(1, dt * 2);
+  if (ship.st === 'come') { const dy = sp.y - ship.y; if (Math.abs(dy) <= 48 * dt) { ship.y = sp.y; ship.st = 'stay'; ship.t = 0; } else ship.y += Math.sign(dy) * 48 * dt; }
+  else if (ship.st === 'stay') { ship.y += (sp.y - ship.y) * Math.min(1, dt * 2); if (ship.t > 110) { ship.st = 'leave'; ship.t = 0; if (openMenuKey === 'ship') closeMenu(); toast('商船開走了，下次再來'); } }
+  else { ship.y += 34 * dt; if (ship.y > camY + H + 40) { ship = null; S.shipIn = rnd(240, 360); } }
+}
+function drawShip() {
+  const X = wx(ship.x), Y = wy(ship.y) + Math.round(Math.sin(gameT * 1.6));
+  L.fillStyle = 'rgba(20,40,70,.3)'; L.fillRect(X - 19, Y + 1, 38, 4);
+  L.drawImage(SHIP, X - 21, Y - 29);
+  L.fillStyle = 'rgba(235,250,255,.85)'; const f = Math.floor(gameT * 3) % 2; L.fillRect(X - 22 - f, Y - 1, 5, 1); L.fillRect(X + 18 + f, Y - 1, 5, 1);
+  if (ship.st === 'stay') labels.push({ x: X, y: Y - 30, ic: 'ship', txt: '商船：點我換東西' + (ship.t > 80 ? '（快開走了）' : '') });
+}
+function shipMenu() {
+  const opts = [];
+  for (const o of ship.offers) {
+    const [gk, gn] = Object.entries(o.get)[0];
+    const nm = '換 ' + Object.entries(o.get).map(([k, n]) => n + ' 個' + ITEMS[k].name).join('、') + (o.left < 3 ? '（還能換 ' + o.left + ' 次）' : '');
+    if (o.left > 0) opts.push(opt(gk, nm, o.give, () => {
+      if (!have(o.give)) { SND.no(); toast('不夠：' + Object.entries(o.give).filter(([k, n]) => S.res[k] < n).map(([k, n]) => ITEMS[k].name + '還差 ' + (n - S.res[k])).join('、')); return; }
+      pay(o.give); for (const k in o.get) addRes(k, o.get[k], true); o.left--; S.stat.trade++; S.xp += 2; checkLevel(); SND.catch(); shipMenu();
+    }));
+  }
+  if (S.rope < 3) {
+    const c = ROPE_COST[S.rope];
+    opts.push(opt('hook', '更長的繩子（第 ' + (S.rope + 1) + ' 級）', c, () => {
+      if (!have(c)) { SND.no(); toast('材料不夠'); return; }
+      pay(c); S.rope++; S.stat.trade++; SND.build(); toast('繩子變長了！鉤子丟得更遠、拉得更快'); shipMenu();
+    }));
+  }
+  for (const t of ['flag', 'chime']) if (!S.deco[t]) {
+    opts.push(opt(t, BLD[t].name + '（裝飾）', DECO_COST[t], () => {
+      if (!have(DECO_COST[t])) { SND.no(); toast('材料不夠'); return; }
+      pay(DECO_COST[t]); S.deco[t] = 1; S.stat.trade++; SND.build(); toast('買到' + BLD[t].name + '了！點木板就可以蓋'); shipMenu();
+    }));
+  }
+  showMenu('商船', 'ship', '用多的材料換東西。繩子變長，遠的漂流物不用等。船過一會兒就開走。', opts, ship.x, ship.y - 30, 'ship', 2);
+}
+
+// ================= 今日任務 =================
+const DAILY = [
+  { k: 'wood', n: 20, t: '撈 20 個木頭', ic: 'wood' }, { k: 'plastic', n: 15, t: '撈 15 個塑膠', ic: 'plastic' }, { k: 'leaf', n: 12, t: '撈 12 片葉子', ic: 'leaf' },
+  { k: 'fish', n: 8, t: '釣 8 條魚', ic: 'fish', lv: 3 }, { k: 'cooked', n: 6, t: '烤 6 條魚', ic: 'cfish', lv: 3 }, { k: 'harvest', n: 5, t: '收成 5 個蔬菜', ic: 'veg', lv: 4 },
+  { k: 'built', n: 3, t: '蓋 3 個東西（木板也算）', ic: 'hammer' }, { k: 'water', n: 12, t: '收 12 瓶清水', ic: 'water' },
+  { k: 'shark', n: 1, t: '趕走 1 隻鯊魚', ic: 'fin', lv: 4 }, { k: 'trade', n: 2, t: '跟商船換 2 次東西', ic: 'ship', lv: 5 },
+];
+function today() { const d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
+function checkDaily() {
+  if (S.lv < 3) return;
+  if (!S.daily || S.daily.d !== today()) {
+    const pool = DAILY.filter(x => (x.lv || 1) <= S.lv).sort(() => Math.random() - .5).slice(0, 3);
+    S.daily = { d: today(), list: pool.map(x => ({ k: x.k, n: x.n, base: S.stat[x.k] || 0, done: false })) };
+    if (!SIM) setTimeout(() => toast('今天的任務來了！點右下角「今日任務」看看'), 1500);
+  }
+  for (const it of S.daily.list) {
+    if (it.done) continue;
+    if ((S.stat[it.k] || 0) - it.base >= it.n) {
+      it.done = true; const rw = dailyReward(); for (const k in rw) addRes(k, rw[k], true); S.xp += 10 + S.lv * 2; checkLevel();
+      const D = DAILY.find(x => x.k === it.k);
+      if (!SIM) { toast('今日任務完成：' + D.t + '！得到獎勵'); SND.catch(); }
+      if (S.daily.list.every(x => x.done)) { addRes('metal', 3, true); addRes('cloth', 3, true); if (!SIM) setTimeout(() => toast('三個今日任務都完成了！再送 3 個鐵片、3 塊布'), 2600); }
+    }
+  }
+}
+function dailyReward() { return S.lv < 6 ? { cloth: 2, metal: 1 } : { cloth: 3, metal: 2 }; }
+function showDaily() {
+  checkDaily(); if (!S.daily) return;
+  const d = $('cardIn'); d.innerHTML = '';
+  const h = document.createElement('h2'); h.textContent = '今日任務'; d.appendChild(h);
+  const p = document.createElement('p'); p.textContent = '每天有三個新任務。完成一個送布和鐵片，三個都完成再多送。'; d.appendChild(p);
+  const box = document.createElement('div'); box.className = 'daily';
+  for (const it of S.daily.list) {
+    const D = DAILY.find(x => x.k === it.k), got = Math.min(it.n, (S.stat[it.k] || 0) - it.base);
+    const row = document.createElement('div'); row.className = 'drow' + (it.done ? ' ok' : '');
+    row.appendChild(iconCanvas(D.ic, 26));
+    const tx = document.createElement('div'); tx.className = 'dt'; tx.textContent = D.t;
+    const bar = document.createElement('div'); bar.className = 'dbar'; const fill = document.createElement('i'); fill.style.width = (it.done ? 100 : got / it.n * 100) + '%'; bar.appendChild(fill); tx.appendChild(bar); row.appendChild(tx);
+    const st = document.createElement('b'); st.textContent = it.done ? '完成' : got + '/' + it.n; row.appendChild(st);
+    box.appendChild(row);
+  }
+  d.appendChild(box);
+  const b = document.createElement('button'); b.textContent = '好'; b.onclick = () => $('card').style.display = 'none'; d.appendChild(b);
+  $('card').style.display = 'flex';
+}
+
+// ================= 背景音樂 =================
+// 簡單的小調子：五聲音階的旋律＋低音，一圈 32 拍
+const MEL = [0, null, 4, 7, 9, null, 7, 4, 2, null, 4, null, 0, null, null, null, 7, null, 9, 12, 9, null, 7, 4, 2, 4, 7, null, 4, null, null, null];
+const BASS = [-12, -5, -8, -5, -15, -8, -10, -5];
+const MUS = { next: 0, step: 0 };
+function musicTick() {
+  if (!S.sound || !S.music || !AC || AC.state !== 'running' || document.hidden) { MUS.next = 0; return; }
+  const beat = .32 + storm * .0;
+  if (MUS.next < AC.currentTime) MUS.next = AC.currentTime + .05;
+  while (MUS.next < AC.currentTime + .5) {
+    const st = MUS.step % 32, t = MUS.next, n = MEL[st];
+    const minor = storm > .5 ? -1 : 0;
+    if (n !== null) note(523.25 * Math.pow(2, (n + (n % 12 === 4 || n % 12 === 9 ? minor : 0)) / 12), t, beat * 1.6, 'triangle', .022);
+    if (st % 4 === 0) note(261.63 * Math.pow(2, BASS[(st / 4) % 8] / 12), t, beat * 3.6, 'sine', .035);
+    if (st % 2 === 1) note(2400, t, .03, 'square', .004);
+    MUS.next += beat; MUS.step++;
+  }
+}
+function note(f, t, d, type, v) {
+  try {
+    const o = AC.createOscillator(), g = AC.createGain();
+    o.type = type; o.frequency.setValueAtTime(f, t);
+    g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(v, t + .02); g.gain.exponentialRampToValueAtTime(.0001, t + d);
+    o.connect(g); g.connect(AC.destination); o.start(t); o.stop(t + d + .05);
+  } catch (e) { }
+}
+
+// ================= 存檔碼 =================
+function showSaveCode() {
+  save();
+  const d = $('cardIn'); d.innerHTML = '';
+  const h = document.createElement('h2'); h.textContent = '換裝置玩'; d.appendChild(h);
+  const p = document.createElement('p'); p.textContent = '在舊裝置按「複製存檔碼」，傳到新裝置，貼在下面再按「讀取」。'; d.appendChild(p);
+  const ta = document.createElement('textarea'); ta.className = 'code'; ta.placeholder = '把存檔碼貼在這裡'; d.appendChild(ta);
+  const row = document.createElement('div'); row.className = 'row2';
+  const cp = document.createElement('button'); cp.textContent = '複製存檔碼';
+  cp.onclick = () => {
+    const code = 'RAFT1:' + btoa(unescape(encodeURIComponent(JSON.stringify(S))));
+    ta.value = code; ta.select();
+    const ok = () => { cp.textContent = '複製好了'; };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(code).then(ok, () => { try { document.execCommand('copy'); ok(); } catch (e) { } });
+    else { try { document.execCommand('copy'); ok(); } catch (e) { } }
+  };
+  const ld = document.createElement('button'); ld.textContent = '讀取';
+  ld.onclick = () => {
+    try {
+      const v = ta.value.trim(); if (!v.startsWith('RAFT1:')) throw 0;
+      const json = decodeURIComponent(escape(atob(v.slice(6)))); const o = JSON.parse(json); if (!o || o.v !== 1 || !o.tiles) throw 0;
+      if (ta.value && !ta.dataset.ok) { ta.dataset.ok = 1; ld.textContent = '確定要換成這個存檔？再按一次'; return; }
+      noSave = true; localStorage.setItem(SAVE, json); location.reload();
+    } catch (e) { SND.no(); ld.textContent = '存檔碼不對，再試一次'; }
+  };
+  row.appendChild(cp); row.appendChild(ld); d.appendChild(row);
+  const b = document.createElement('button'); b.className = 'sub'; b.textContent = '回到遊戲'; b.onclick = () => $('card').style.display = 'none'; d.appendChild(b);
   $('card').style.display = 'flex';
 }
 
@@ -1627,11 +1908,15 @@ if (!S.seen) showIntro(); else offline();
 let last = performance.now(), hudT = 0;
 function loop(now) {
   const dt = Math.min(.05, (now - last) / 1000); last = now;
-  update(dt); qFlash = Math.max(0, qFlash - dt);
+  update(dt); qFlash = Math.max(0, qFlash - dt); musicTick();
   render(); placeMenu();
   hudT -= dt; if (hudT <= 0) { hudT = .2; updateHud(); }
   requestAnimationFrame(loop);
 }
 requestAnimationFrame(loop);
 document.addEventListener('visibilitychange', () => { if (document.hidden) save(); else { offline(); last = performance.now(); } });
-window.__game = { api: { same4, findPath, nbrs, ctile, addable2, floorCost2, maxTiles2, stairsOk, ghostN, isTall, walkable, canPlace, addable, collectB, BLD, have, pay, floorCost, maxTiles, builtN, bedCount, waterDir, isEdge, edgeNear, standNear, Q, BORDER, capOf, get hooks() { return hooks; } }, S, step: dt => update(dt), get debris() { return debris; }, get chars() { return chars; }, get survivors() { return survivors; }, tap, tileCenter, render, spawnSurvivor, setTask, player, closeMenu, get cam() { return { camX, camY, SC, DPR, W, H }; } };
+window.__game = { api: { add2Help, need2Help, same4, findPath, nbrs, ctile, addable2, floorCost2, maxTiles2, stairsOk, ghostN, isTall, walkable, canPlace, addable, collectB, BLD, have, pay, floorCost, maxTiles, builtN, bedCount, waterDir, isEdge, edgeNear, standNear, Q, BORDER, capOf, get hooks() { return hooks; } }, S, step: dt => update(dt), get debris() { return debris; }, get chars() { return chars; }, get survivors() { return survivors; }, tap, tileCenter, render, spawnSurvivor, setTask, player, closeMenu, get cam() { return { camX, camY, SC, DPR, W, H }; } };
+
+Object.assign(window.__game, { spawnShip, spawnShark, shipMenu, showDaily, scareShark, checkDaily, showSaveCode, musicTick });
+Object.defineProperty(window.__game, 'shark', { get: () => shark });
+Object.defineProperty(window.__game, 'ship', { get: () => ship });

@@ -80,6 +80,23 @@ canvas.px{image-rendering:pixelated;image-rendering:crisp-edges}
 .card .list{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:8px 0}
 .card .list i{font-style:normal;display:flex;align-items:center;gap:2px;background:#fff;border-radius:10px;padding:2px 8px;font-weight:900}
 .card .list canvas{width:22px;height:22px}
+.card button.sub{display:block;margin:10px auto 0;background:#5a8fc8;box-shadow:0 3px 0 #3a6a9c;font-size:15px;padding:7px 18px}
+.card textarea.code{width:100%;box-sizing:border-box;height:70px;margin-top:6px;border:2px solid #c9a27a;border-radius:10px;font:12px monospace;padding:6px;resize:none}
+.card .row2{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.card .row2 button{font-size:15px;padding:8px 14px}
+.card .daily{display:flex;flex-direction:column;gap:6px;margin:8px 0;text-align:left}
+.card .drow{display:flex;align-items:center;gap:8px;background:#fff;border-radius:12px;padding:6px 10px}
+.card .drow.ok{background:#e4f7dc}
+.card .drow .dt{flex:1;font-weight:900;font-size:15px}
+.card .dbar{height:7px;background:#eadfcb;border-radius:4px;margin-top:4px;overflow:hidden}
+.card .dbar i{display:block;height:100%;background:#f0a030}
+.card .drow.ok .dbar i{background:#3fb34f}
+.card .drow b{font-size:14px;min-width:42px;text-align:right}
+.btns button b{font-weight:700;padding:0 3px;opacity:.6}
+.btns button b.cur{opacity:1;background:#ffd23f;color:#5a3418;border-radius:7px;padding:0 6px}
+.daybtn{position:fixed;right:10px;bottom:calc(env(safe-area-inset-bottom,0px) + 54px);pointer-events:auto;border:0;border-radius:14px;background:#f0a030;box-shadow:0 3px 0 #b56f12;color:#fff;font:900 14px var(--f);padding:7px 12px;display:flex;align-items:center;gap:5px}
+.daybtn.all{background:#3fb34f;box-shadow:0 3px 0 #23802f}
+.daybtn canvas{width:18px;height:17px}
 .card button{margin-top:10px;border:0;border-radius:14px;background:#3fb34f;box-shadow:0 4px 0 #23802f;color:#fff;font:900 19px var(--f);padding:9px 28px}
 </style>
 </head>
@@ -98,7 +115,8 @@ canvas.px{image-rendering:pixelated;image-rendering:crisp-edges}
   <div class="quest" id="quest"><canvas class="px" id="qIcon" width="10" height="10"></canvas><div id="qText"></div></div>
   <div class="next" id="next"><b>下一步</b><canvas class="px" id="nIcon" width="10" height="10"></canvas><span id="nText"></span></div>
 </div>
-<div class="btns"><button id="snd">聲音：開</button><button id="help">怎麼玩</button><button id="namesBtn">名字：開</button><button id="floorBtn" style="display:none">看一樓</button></div>
+<div class="btns"><button id="snd">聲音：開</button><button id="help">怎麼玩</button><button id="namesBtn">名字：開</button><button id="floorBtn" style="display:none"></button></div>
+<button class="daybtn" id="dailyBtn" style="display:none"><canvas class="px" id="dIcon" width="10" height="10"></canvas>今日任務 <span>0/3</span></button>
 <div class="tipbox" id="tipbox"></div>
 <div class="menu" id="menu"></div>
 <div class="toast" id="toast"></div>
