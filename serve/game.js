@@ -319,6 +319,53 @@ const BLUSH_MAT = new T.MeshBasicMaterial({ color: '#ff9aa8', transparent: true,
 const HI_MAT = new T.MeshBasicMaterial({ color: '#ffffff' });
 const OUTLINE_MAT = new T.MeshBasicMaterial({ color: '#3a2216', side: T.BackSide });
 function outline(m, k) { const o = new T.Mesh(m.geometry, OUTLINE_MAT); o.scale.setScalar(k || 1.06); o.userData.ol = true; m.add(o); return m; }
+// 髮型：一球一球的髮束疊出蓬鬆感
+const CLUMP = new T.SphereGeometry(1, 14, 10), SPIKE = new T.ConeGeometry(1, 1, 10);
+function clump(g, mat, r, x, y, z, sx, sy, sz, rx, ry, rz) {
+  const m = new T.Mesh(CLUMP, mat); m.scale.set(r * (sx || 1), r * (sy || 1), r * (sz || 1)); m.position.set(x, y, z); m.rotation.set(rx || 0, ry || 0, rz || 0); g.add(m); return m;
+}
+function addHair(g, o) {
+  const mat = M(o.hair), st = o.style || 'fluffy';
+  const hairDark = new T.Color(o.hair).multiplyScalar(.8); const mat2 = M('#' + hairDark.getHexString());
+  const cy = 1.08;
+  // 瀏海：一排斜斜的髮束
+  const n = st === 'spiky' ? 4 : 5;
+  for (let i = 0; i < n; i++) {
+    const a = (i - (n - 1) / 2) * .34 + .08;
+    const big = 1 - Math.abs(i - (n - 1) / 2) * .08;
+    const b = clump(g, i % 2 ? mat2 : mat, .105 * big, Math.sin(a) * .3, cy + .17 - Math.abs(a) * .05, Math.cos(a) * .27, .95, .8, .55, -.5, a, -.35);
+  }
+  // 兩側和後面的髮量
+  const ring = st === 'curly' ? 12 : 9;
+  for (let k = 0; k < ring; k++) {
+    const t = Math.PI * (.5 + 1.0 * k / (ring - 1));
+    const r = st === 'curly' ? .13 : .12;
+    clump(g, k % 2 ? mat : mat2, r, Math.sin(t) * .31, cy + .12 - (st === 'bob' ? .1 : 0), Math.cos(t) * .3 - .02, .9, st === 'bob' ? 1.6 : 1.25, 1);
+  }
+  const covered = o.cap || o.hat;
+  // 頭頂翹起的髮量
+  if (!covered) clump(g, mat, .2, -.06, cy + .3, -.06, 1.2, .7, 1.1);
+  if (st === 'spiky' && !covered) {
+    for (let k = 0; k < 7; k++) {
+      const t = k / 7 * Math.PI * 2, el = .55;
+      const m = new T.Mesh(SPIKE, k % 2 ? mat : mat2); m.scale.set(.08, .22, .08);
+      const dx = Math.sin(t) * Math.sin(el), dz = Math.cos(t) * Math.sin(el) - .25, dy = Math.cos(el);
+      m.position.set(dx * .33, cy + dy * .33 + .04, dz * .33);
+      m.lookAt(m.position.x + dx, m.position.y + dy, m.position.z + dz); m.rotateX(Math.PI / 2); g.add(m);
+    }
+  }
+  if (st === 'curly' && !covered) {
+    for (let k = 0; k < 8; k++) { const t = k / 8 * Math.PI * 2; clump(g, k % 2 ? mat : mat2, .13, Math.sin(t) * .22, cy + .28, Math.cos(t) * .2 - .04); }
+  }
+  if (st === 'long') {
+    clump(g, mat, .3, 0, cy - .14, -.2, 1.12, 1.35, .65);
+    for (const s of [-1, 1]) { clump(g, mat2, .09, s * .3, cy - .2, .06, 1, 2.2, 1); clump(g, mat, .08, s * .29, cy - .38, .08, 1.1, 1, 1); }
+  }
+  if (st === 'bob') {
+    clump(g, mat, .3, 0, cy - .02, -.17, 1.15, 1.05, .75);
+    for (const s of [-1, 1]) clump(g, mat2, .14, s * .31, cy - .1, .04, .8, 1.3, 1);
+  }
+}
 function makePerson(o) {
   // Q 版比例：大頭、短手短腳
   const g = new T.Group();
@@ -335,8 +382,7 @@ function makePerson(o) {
   if (o.apron) { const ap = new T.Mesh(new T.SphereGeometry(.19, 12, 10, 0, Math.PI * 2, Math.PI * .3, Math.PI * .5), M(o.apron)); ap.position.set(0, .52, .03); ap.scale.set(1, 1.1, 1); g.add(ap); }
   const head = new T.Mesh(new T.SphereGeometry(.34, 22, 16), M(o.skin)); head.position.y = 1.08; head.scale.set(1.05, .95, 1); g.add(head);
   const hair = new T.Mesh(new T.SphereGeometry(.36, 22, 14, 0, Math.PI * 2, 0, Math.PI * .5), M(o.hair)); hair.position.set(0, 1.1, -.03); hair.rotation.x = -.35; hair.scale.set(1.06, 1, 1.02); g.add(hair);
-  // 瀏海
-  const bang = new T.Mesh(new T.SphereGeometry(.35, 18, 8, -Math.PI * .45, Math.PI * .9, Math.PI * .18, Math.PI * .2), M(o.hair)); bang.position.set(0, 1.08, .01); bang.scale.set(1.04, 1, 1.02); g.add(bang);
+  addHair(g, o);
   if (o.pony) {
     const pt = new T.Mesh(new T.SphereGeometry(.14, 12, 10), M(o.hair)); pt.position.set(0, 1.12, -.4); pt.scale.set(1, 1.3, 1); g.add(pt);
     const tie = new T.Mesh(new T.TorusGeometry(.06, .025, 6, 12), M('#ff5a8a')); tie.position.set(0, 1.2, -.33); tie.rotation.x = .3; g.add(tie);
@@ -383,7 +429,7 @@ function carryPos(i, type) { // 手上第 i 個的位置（本地座標）
 }
 
 // ---------------- 玩家 ----------------
-const player = makePerson({ tuft: true, collar: '#ffcf3a', shirt: '#6ec6ff', pants: '#3a4a7a', skin: '#ffe0c2', hair: '#e8742a', pony: true, apron: '#ffffff', shoe: '#ff6b8a' });
+const player = makePerson({ style: 'long', tuft: true, collar: '#ffcf3a', shirt: '#6ec6ff', pants: '#3a4a7a', skin: '#ffe0c2', hair: '#e8742a', pony: true, apron: '#ffffff', shoe: '#ff6b8a' });
 player.g.position.set(0, 0, 3); scene.add(player.g);
 player.trays = [];
 // 背上的鈔票堆
@@ -518,9 +564,9 @@ iconSprite('tray', 1.8, trash, 0, 0, .75);
 addObst(-7.05, -6.15, -5.05, -4.15);
 
 const STAFF_LOOK = {
-  cashier: { shirt: '#ff8fb8', pants: '#5a4a6a', skin: '#ffe0c2', hair: '#3a2010', apron: '#ffffff', buns: true },
-  runner: { shirt: '#ffcf3a', pants: '#5a4a3a', skin: '#f0c49a', hair: '#2a1a10', hat: '#ffffff' },
-  cleaner: { shirt: '#6bd04a', pants: '#3a5a4a', skin: '#ffe0c2', hair: '#8a4a20', cap: '#3f9a4a' },
+  cashier: { style: 'bob', shirt: '#ff8fb8', pants: '#5a4a6a', skin: '#ffe0c2', hair: '#3a2010', apron: '#ffffff', buns: true },
+  runner: { style: 'fluffy', shirt: '#ffcf3a', pants: '#5a4a3a', skin: '#f0c49a', hair: '#2a1a10', hat: '#ffffff' },
+  cleaner: { style: 'fluffy', shirt: '#6bd04a', pants: '#3a5a4a', skin: '#ffe0c2', hair: '#8a4a20', cap: '#3f9a4a' },
 };
 function buildStaff(u) {
   const p = makePerson(STAFF_LOOK[u.role]); p.g.position.set(u.x, 0, u.z); scene.add(p.g);
@@ -585,13 +631,13 @@ function finishPad(id) {
 
 // ---------------- 客人 ----------------
 const CUST_LOOKS = [
-  { shirt: '#ff6b4a', pants: '#3a5a9a', skin: '#ffe0c2', hair: '#2a1a10', cap: '#3a7bd5' },
-  { shirt: '#9a6bff', pants: '#3a3a4a', skin: '#e8b48a', hair: '#e8c040', pony: true },
-  { shirt: '#4ac2b0', pants: '#5a3a2a', skin: '#c98a5a', hair: '#1a1010' },
-  { shirt: '#ffb02a', pants: '#2a4a2a', skin: '#ffe0c2', hair: '#8a3a1a', buns: true },
-  { shirt: '#ff8fb8', pants: '#4a4a6a', skin: '#f5c9a0', hair: '#5a3010' },
-  { shirt: '#6b9aff', pants: '#2a2a2a', skin: '#8a5a3a', hair: '#1a1010' },
-  { shirt: '#ffffff', pants: '#c04040', skin: '#ffe0c2', hair: '#c0c0c0', shoe: '#c04040' },
+  { style: 'spiky', shirt: '#ff6b4a', pants: '#3a5a9a', skin: '#ffe0c2', hair: '#2a1a10', cap: '#3a7bd5' },
+  { style: 'long', shirt: '#9a6bff', pants: '#3a3a4a', skin: '#e8b48a', hair: '#e8c040', pony: true },
+  { style: 'curly', shirt: '#4ac2b0', pants: '#5a3a2a', skin: '#c98a5a', hair: '#1a1010' },
+  { style: 'bob', shirt: '#ffb02a', pants: '#2a4a2a', skin: '#ffe0c2', hair: '#8a3a1a', buns: true },
+  { style: 'long', shirt: '#ff8fb8', pants: '#4a4a6a', skin: '#f5c9a0', hair: '#5a3010' },
+  { style: 'spiky', shirt: '#6b9aff', pants: '#2a2a2a', skin: '#8a5a3a', hair: '#1a1010' },
+  { style: 'curly', shirt: '#ffffff', pants: '#c04040', skin: '#ffe0c2', hair: '#c0c0c0', shoe: '#c04040' },
 ];
 function bubbleTex(c, need, mood) {
   const g = c.getContext('2d'); g.clearRect(0, 0, c.width, c.height);
