@@ -41,7 +41,7 @@ function logic(n,reg){
   const kills=i=>{const r=i/n|0,c=i%n,s=new Set();for(let k=0;k<n;k++){s.add(r*n+k);s.add(k*n+c)}for(const j of units[2*n+reg[i]])s.add(j);
     for(let dr=-1;dr<=1;dr++)for(let dc=-1;dc<=1;dc++){const rr=r+dr,cc=c+dc;if(rr>=0&&cc>=0&&rr<n&&cc<n)s.add(rr*n+cc)}s.delete(i);return s};
   const KS=[];for(let i=0;i<NN;i++)KS.push(kills(i));
-  let placed=0;const used={t1:0,t2:0,t2k:0,t3:0};
+  let placed=0;const used={t1:0,t2:0,t2k:0,t3:0,k1:0,k2:0,k3:0};
   const place=i=>{cat[i]=true;cand[i]=false;placed++;for(const j of KS[i])cand[j]=false};
   const unitDone=u=>u.some(i=>cat[i]);
   while(placed<n){
@@ -66,7 +66,7 @@ function logic(n,reg){
         }
       }
     }
-    if(best){for(const i of best.el)cand[i]=false;used.t2++;used.t2k=Math.max(used.t2k,best.k);continue}
+    if(best){for(const i of best.el)cand[i]=false;used.t2++;used.t2k=Math.max(used.t2k,best.k);if(best.k===1)used.k1++;else if(best.k===2)used.k2++;else used.k3++;continue}
     // T3: a candidate whose placement empties a unit
     let el=[];
     for(let i=0;i<NN;i++){if(!cand[i])continue;const K=KS[i];
