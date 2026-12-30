@@ -51,7 +51,7 @@ h2{font-weight:900;font-size:21px;line-height:1.2;margin:0;letter-spacing:.06em}
 .t{background:linear-gradient(180deg,var(--card),var(--card2));border:2px solid #0b2831;border-radius:9px;position:relative;font-weight:800;text-align:center;color:var(--txt)}.t.on{border-color:var(--brass);background:linear-gradient(180deg,#2c7182,#1b5060);box-shadow:0 0 0 1px var(--brass),inset 0 0 18px #ffd98a30}
 .t.on::after{content:"";position:absolute;right:4px;top:4px;width:18px;height:18px;border-radius:50%;background:var(--brass) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18'%3E%3Cpath d='M4.5 9.5l3 3 6-7' fill='none' stroke='%233a2010' stroke-width='2.6'/%3E%3C/svg%3E")}
 .ships{display:flex;gap:8px;overflow-x:auto;padding:2px;margin:-2px;touch-action:pan-x pan-y}.ships .t{flex:0 0 92px;height:80px;padding:1px 2px 4px;font-size:12px;line-height:1.15}.ships img{width:66px;height:52px;margin:0 auto}.ships .t:not(.on) img{opacity:.6}
-.rt3{padding:6px 4px;font-size:13px;line-height:1.3;min-height:58px}.rt3 small{display:flex;justify-content:center;align-items:center;gap:7px;font-size:13px;font-weight:800;margin-top:2px}.rt3.on::after,.tc.on::after{display:none}
+.war1{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 14px;margin-top:9px;font-size:14px}.war1 b{font-size:18px;margin-left:4px}.war1 b.up{color:var(--ok)}.war1 b.dn{color:var(--no)}.war1 .ic{width:20px;height:20px;vertical-align:-4px}.rt3{padding:6px 4px;font-size:13px;line-height:1.3;min-height:58px}.rt3 small{display:flex;justify-content:center;align-items:center;gap:7px;font-size:13px;font-weight:800;margin-top:2px}.rt3.on::after,.tc.on::after{display:none}
 .loop{display:grid;grid-template-columns:62px 1fr 62px;gap:8px;align-items:stretch}.pt{border-radius:7px;display:grid;place-content:center;text-align:center;font-weight:900;font-size:15px;line-height:1.25;padding:2px 8px}
 .lane{display:flex;align-items:center;justify-content:center;gap:7px;width:100%;height:50px;padding:0 26px 0 12px;text-align:left;font-size:14px;line-height:1.2}.lane+.lane{margin-top:6px}.lane img{width:42px;height:42px}.lane b{display:block;font-size:17px}.lane .ar{position:absolute;top:50%;margin-top:-11px;width:22px;height:22px;color:var(--brass)}.lane:first-child .ar{right:2px}.lane:last-child .ar{left:2px}.lane:last-child{padding:0 12px 0 26px}
 .good{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.good .t{padding:6px 2px 8px;font-size:14px}.good img{width:58px;height:58px;margin:0 auto 2px}.good b{display:block;font-size:17px}.good small{font-size:12px;color:var(--dim);font-weight:800}
@@ -145,14 +145,14 @@ function face(who, mood = '') {
 const SHIPS = {
   boat:    { name: '武裝小艇',     role: '便宜護航', len: 10, beam: 3.2, high: 3,   guns: 2,  hp: 170,  speed: 12,   turn: .8,  reload: 5, dmg: 20, far: 80,  cargo: 5,  price: 300 },
   caravel: { name: '卡拉維爾帆船', role: '載貨主力', len: 15, beam: 4.6, high: 4.5, guns: 2,  hp: 230,  speed: 11,   turn: .6,  reload: 6, dmg: 20, far: 85,  cargo: 18, price: 400 },
-  sloop:   { name: '單桅快船',     role: '又快又能打', len: 20, beam: 5.4, high: 5.5, guns: 4,  hp: 340,  speed: 15,   turn: .62, reload: 6, dmg: 22, far: 95,  cargo: 10, price: 1200 },
+  sloop:   { name: '單桅快船',     role: '又快又能打', len: 20, beam: 5.4, high: 5.5, guns: 4,  hp: 440,  speed: 15,   turn: .62, reload: 6, dmg: 22, far: 95,  cargo: 10, price: 1200 },
   liner:   { name: '三級戰列艦',   role: '海上霸主', len: 56, beam: 15,  high: 13,  guns: 28, hp: 2600, speed: 9,    turn: .22, reload: 9, dmg: 22, far: 115, cargo: 70, price: 9000 },
 };
 const ORDER = ['boat', 'caravel', 'sloop', 'liner'];
 // 海盜：小艇近身才打得痛，旗艦砲多但轉彎慢
 const FOES = {
   boat:  { type: 'boat',  title: '海盜小艇', hp: 150, dmg: 26, guns: 2, far: 46, speed: 11.5, turn: .8, reload: 5 },
-  flag:  { type: 'sloop', title: '海盜旗艦', hp: 620, dmg: 25, guns: 5, far: 95, speed: 10, turn: .27, reload: 6.5, flag: true },
+  flag:  { type: 'sloop', title: '海盜旗艦', hp: 540, dmg: 25, guns: 5, far: 95, speed: 10, turn: .27, reload: 6.5, flag: true },
 };
 const GOODS = { food: { name: '糧食', color: '#e0b04a' }, wood: { name: '木材', color: '#a8713d' }, rum: { name: '蘭姆酒', color: '#b9482f' }, spice: { name: '香料', color: '#7a4fa3' }, pearl: { name: '珍珠', color: '#e8dfe6' } };
 // N、S 一開始藏在霧裡
@@ -181,20 +181,17 @@ const ADMS = {
   owen:   { name: '老歐文',   job: '老水手',   perk: '航速快 15%',   price: 900, speed: 1.15 },
   rocco:  { name: '黑鬍羅可', job: '砲術長',   perk: '大砲傷害多 20%', price: 1500, dmg: 1.2 },
 };
+const LOSS = .8; // 打輸損失八成貨，賒帳照樣要還
+const CREDIT = 250; // 金幣不夠時，港口讓你先賒這麼多貨，賣掉再付
 const PIECES = 5, TREASURE = 10000, INVEST = [600, 1200, 2400, 4500, 8000, 12000];
-const TACTICS = {
-  rake:  { name: '繞到船尾', hint: '打船尾傷害加倍，適合對付轉彎慢的旗艦' },
-  range: { name: '遠距砲擊', hint: '保持距離，適合對付近身才厲害的小艇' },
-  guard: { name: '保護貨船', hint: '貨船先走，打輸也保住六成貨' },
-};
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 function rng(seed) { let s = seed >>> 0; return () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 const SHOT = 62, GRAV = 14, ARC = .7, RAKE = .72, LIMIT = 75;
 
 // ---------- 自動海戰：同一個 seed 一定得到同樣結果，所以可以先算好再重播 ----------
 class Fight {
-  constructor(mine, foes, tactic, seed) {
-    this.rnd = rng(seed); this.tactic = tactic; this.t = 0; this.events = []; this.ships = []; this.balls = []; this.state = 'fight'; this.wind = this.rnd() * 6.28; this.stat = { shots: 0, hits: 0, rakes: 0, got: 0 };
+  constructor(mine, foes, seed) {
+    this.rnd = rng(seed); this.t = this.shotT = 0; this.events = []; this.ships = []; this.balls = []; this.state = 'fight'; this.wind = this.rnd() * 6.28; this.stat = { shots: 0, hits: 0, rakes: 0, got: 0 };
     const place = (list, z, h, my) => list.forEach((o, i) => { const S = { ...SHIPS[o.type || o], ...(typeof o === 'object' ? o : {}) }, gap = 20 + S.len * .5; this.ships.push({ ...S, type: o.type || o, x: (i - (list.length - 1) / 2) * gap + (this.rnd() - .5) * 8, z: z + (this.rnd() - .5) * 10, h, v: S.speed * .6, w: 0, max: S.hp, load: [this.rnd() * 2, this.rnd() * 2], mine: my, dead: 0, id: this.ships.length + 1, sail: 1, cargoShip: my && (o.type || o) === 'caravel' }); });
     place(mine, -62, 0, true); place(foes.map(k => FOES[k]), 62, Math.PI, false);
   }
@@ -202,23 +199,22 @@ class Fight {
   think(s, dt) {
     const foes = this.ships.filter(o => o.mine !== s.mine && !o.dead); if (!foes.length) { s.steer = 0; s.go = .6; return; }
     const dist = o => Math.hypot(o.x - s.x, o.z - s.z); let T = foes.reduce((a, b) => dist(b) + (b === s.tgt ? -12 : 0) < dist(a) + (a === s.tgt ? -12 : 0) ? b : a); s.tgt = T;
-    const d = dist(T), br = Math.atan2(T.x - s.x, T.z - s.z), mode = s.mine ? this.tactic : 'pirate'; let want; s.go = 1;
-    if (mode === 'guard' && s.cargoShip && this.ships.some(o => o.mine && !o.dead && !o.cargoShip)) { want = br + Math.PI; }
-    else if (mode === 'rake') {
-      const back = T.len * .5 + 26, px = T.x - Math.sin(T.h) * back, pz = T.z - Math.cos(T.h) * back, pd = Math.hypot(px - s.x, pz - s.z);
-      if (pd > 20) want = Math.atan2(px - s.x, pz - s.z); else { const L = br + Math.PI / 2, Q = br - Math.PI / 2; want = Math.abs(wrap(L - s.h)) < Math.abs(wrap(Q - s.h)) ? L : Q; s.go = .55; }
-      if (pd <= 45 || s.load[0] <= 0 && s.load[1] <= 0 && d < s.far * .7) { const L = br + Math.PI / 2, Q = br - Math.PI / 2; const w2 = Math.abs(wrap(L - s.h)) < Math.abs(wrap(Q - s.h)) ? L : Q; if (Math.min(...s.load) < .8) want = w2; }
-    } else {
-      const best = mode === 'range' ? s.far * .8 : mode === 'pirate' ? (s.flag ? 55 : 24) : 42, k = clamp((d - best) / 30, -1, 1), L = wrap(br + Math.PI / 2 - s.h), Q = wrap(br - Math.PI / 2 - s.h);
+    const d = dist(T), br = Math.atan2(T.x - s.x, T.z - s.z), mode = s.mine ? 'range' : 'pirate'; let want; s.go = 1;
+    const dull = this.t - this.shotT > 7; if (dull) { want = br; } // 太久沒人開砲就直接靠過去
+    else {
+      const best = mode === 'range' ? s.far * .8 : s.flag ? 55 : 24, k = clamp((d - best) / 30, -1, 1), L = wrap(br + Math.PI / 2 - s.h), Q = wrap(br - Math.PI / 2 - s.h);
       if (!s.pick || (s.pickT -= dt) < 0) { s.pick = Math.abs(L) < Math.abs(Q) ? 1 : -1; s.pickT = 6 + this.rnd() * 4; }
       want = br + s.pick * (Math.PI / 2 - k * 1.25);
     }
-    for (const o of this.ships) { if (o === s || o.dead) continue; const od = dist(o), a = wrap(Math.atan2(o.x - s.x, o.z - s.z) - s.h), Rr = (o.len + s.len) * .42; if (od < 12 + s.v + Rr && Math.abs(a) < Math.atan2(Rr + 3, Math.max(od, 1))) want = s.h - Math.sign(a || 1) * 1.3; }
+    // 裝好砲而且打得到，就轉側舷開砲；打完才繼續搶位或拉開距離，不會一直追著跑
+    const set = Math.min(...s.load) < .5 / s.turn;
+    if (set && d < s.far * .92) { const q = wrap(br + Math.PI / 2 - s.h), w = wrap(br - Math.PI / 2 - s.h), l = s.load[1] < .5 / s.turn, e = s.load[0] < .5 / s.turn; want = s.h + (e && l ? (Math.abs(q) < Math.abs(w) ? q : w) : e ? w : q); }
+    for (const o of this.ships) { if (o === s || o.dead) continue; const od = dist(o), a = wrap(Math.atan2(o.x - s.x, o.z - s.z) - s.h), Rr = (o.len + s.len) * .42; if (o.mine === s.mine && od < Rr + 6) { if (s.id > o.id) s.go = Math.min(s.go, .35); continue; } if (od < 12 + s.v + Rr && Math.abs(a) < Math.atan2(Rr + 3, Math.max(od, 1))) want = s.h - Math.sign(a || 1) * 1.3; }
     s.steer = clamp(wrap(want - s.h) * 2, -1, 1);
     for (const o of foes) { const od = dist(o); if (od > s.far) continue; const t = od / SHOT, x = o.x + Math.sin(o.h) * o.v * t, z = o.z + Math.cos(o.h) * o.v * t, sd = this.side(s, x, z); if (sd >= 0 && s.load[sd] <= 0) { this.fire(s, sd, x, z); break; } }
   }
   fire(s, sd, x, z) {
-    s.load[sd] = s.reload * (.9 + this.rnd() * .25); const d = Math.hypot(x - s.x, z - s.z), R = 2 + d * .1, fx = Math.sin(s.h), fz = Math.cos(s.h), q = sd ? -1 : 1, n = s.guns;
+    this.shotT = this.t;    s.load[sd] = s.reload * (.9 + this.rnd() * .25); const d = Math.hypot(x - s.x, z - s.z), R = 2 + d * .1, fx = Math.sin(s.h), fz = Math.cos(s.h), q = sd ? -1 : 1, n = s.guns;
     for (let i = 0; i < n; i++) {
       const row = n > 12 ? i % (n / 2) : i, N = n > 12 ? n / 2 : n, u = (row - (N - 1) / 2) * s.len * (N > 6 ? .052 : .15), px = s.x + fx * u + fz * q * s.beam * .55, pz = s.z + fz * u - fx * q * s.beam * .55, py = s.high * (n > 12 && i >= N ? .55 : .4);
       const a = this.rnd() * 6.283, r = Math.sqrt(this.rnd()) * R, tx = x + Math.sin(a) * r + fx * u * .4, tz = z + Math.cos(a) * r + fz * u * .4, T = Math.max(.3, Math.hypot(tx - px, tz - pz) / SHOT);
@@ -251,7 +247,7 @@ class Fight {
   }
   run() { while (this.state === 'fight') { this.step(1 / 30); this.events.length = 0; } return this; }
 }
-const odds = (ships, foes, tactic, n = 16) => { let w = 0; for (let i = 0; i < n; i++) if (new Fight(ships, foes, tactic, 1000 + i * 77).run().state === 'won') w++; return w / n; };
+const odds = (ships, foes, n = 16) => { let w = 0; for (let i = 0; i < n; i++) if (new Fight(ships, foes, 1000 + i * 77).run().state === 'won') w++; return w / n; };
 
 // ---------- 經營 ----------
 const DOCK = 2.5, UP = .006, DOWN = .008, HEAL = 50, REGROW = 80, RESELL = .7;
@@ -281,7 +277,7 @@ class World {
   buyCost(p, g, n, k = 1) { return Math.round(this.price(p, g) * n * (1 + UP * n / 2) * k * (this.share[p] >= 50 ? .95 : 1)); }
   sellFor(p, g, n) { const m = Math.min(n, 110); return Math.round(this.price(p, g) * n * Math.max(.3, 1 - DOWN * m / 2) * (this.share[p] >= 75 ? 1.05 : 1)); }
   // 每趟最多買「佔有率」那麼多箱
-  afford(p, g, cap, gold = this.gold, k = 1) { let n = Math.min(cap, this.share[p]); while (n > 0 && this.buyCost(p, g, n, k) > gold) n--; return n; }
+  afford(p, g, cap, gold = this.gold, k = 1) { let n = Math.min(cap, this.share[p]); gold = Math.max(gold, CREDIT); while (n > 0 && this.buyCost(p, g, n, k) > gold) n--; return n; }
   leg(a, b, g, cap, gold, k = 1) { if (!g) return 0; const n = this.afford(a, g, cap, gold, k); return this.sellFor(b, g, n) - this.buyCost(a, g, n, k); }
   time(r, types, k = 1) { return ROUTES[r].dist / Math.min(...types.map(t => SHIPS[t].speed)) / k; }
   bestGood(a, b, cap, gold = this.gold, k = 1) { let m = null, v = 0; for (const g of this.goods()) { const x = this.leg(a, b, g, cap, gold, k); if (x > v) { v = x; m = g; } } return m; }
@@ -301,22 +297,22 @@ class World {
     const R = ROUTES[f.order.r]; if (f.port !== R.a && f.port !== R.b) f.port = R.a; // 從別的港口換航線：直接在起點集合
     if (f.st !== 'dock') { f.st = 'dock'; f.t = DOCK; }
   }
-  load(f, to, g) { const k = this.perk(f, 'buy'), n = g ? this.afford(f.port, g, this.cap(this.types(f)), this.gold, k) : 0; f.hold = null; if (n) { const c = this.buyCost(f.port, g, n, k); this.gold -= c; this.push[f.port][g] += UP * n; f.hold = { g, n, cost: c }; } }
-  go(f, r, to, foes, tac, dur) { f.st = 'sail'; f.p = 0; f.r = r; f.from = f.port; f.to = to; f.met = false; f.foes = foes; f.tac = tac || 'range'; f.dur = dur || this.time(r, this.types(f), this.perk(f, 'speed')); this.events.push({ k: 'depart', f }); }
-  depart(f) { const R = ROUTES[f.order.r], a = f.port === R.a, to = a ? R.b : R.a; let g = a ? f.order.out : f.order.back; if (g === 'auto') g = this.bestGood(f.port, to, this.cap(this.types(f)), this.gold, this.perk(f, 'buy')); this.load(f, to, g); this.go(f, f.order.r, to, null, f.order.tactic); }
+  load(f, to, g) { const k = this.perk(f, 'buy'), n = g ? this.afford(f.port, g, this.cap(this.types(f)), this.gold, k) : 0; f.hold = null; if (n) { const c = this.buyCost(f.port, g, n, k), pay = Math.min(c, Math.max(0, this.gold)); this.gold -= pay; this.push[f.port][g] += UP * n; f.hold = { g, n, cost: c, debt: c - pay }; } }
+  go(f, r, to, foes, dur) { f.st = 'sail'; f.p = 0; f.r = r; f.from = f.port; f.to = to; f.met = false; f.foes = foes; f.dur = dur || this.time(r, this.types(f), this.perk(f, 'speed')); this.events.push({ k: 'depart', f }); }
+  depart(f) { const R = ROUTES[f.order.r], a = f.port === R.a, to = a ? R.b : R.a; let g = a ? f.order.out : f.order.back; if (g === 'auto') g = this.bestGood(f.port, to, this.cap(this.types(f)), this.gold, this.perk(f, 'buy')); this.load(f, to, g); this.go(f, f.order.r, to, null); }
   // ---- 主力船隊：每一趟都由玩家下令 ----
   ready() { const f = this.fleets[0]; return f.st === 'idle' && this.of(0).length > 0; }
-  voyage(to, g, tac) { const f = this.fleets[0]; if (!this.ready() || f.hold) return false; this.load(f, to, g); this.go(f, this.link(f.port, to), to, null, tac); this.trips++; return true; }
+  voyage(to, g) { const f = this.fleets[0]; if (!this.ready() || f.hold) return false; this.load(f, to, g); this.go(f, this.link(f.port, to), to, null); this.trips++; return true; }
   unload() { const f = this.fleets[0]; if (f.st !== 'idle' || !f.hold) return 0; return this.cash(f); }
   fogs() { return Object.keys(FOGS).filter(k => !this.known[k]); }
-  explore(k, tac) {
+  explore(k) {
     const f = this.fleets[0], q = FOGS[k]; if (!this.ready() || f.hold || this.known[k] || this.gold < q.cost) return false; this.gold -= q.cost;
     const ok = q.r.filter(r => { const R = ROUTES[r], o = R.a === k ? R.b : R.a; return this.known[o]; }), r = ok.find(r => ROUTES[r].a === f.port || ROUTES[r].b === f.port) ?? ok[0], R = ROUTES[r]; if (R.a !== f.port && R.b !== f.port) f.port = R.a === k ? R.b : R.a;
-    this.go(f, r, k, q.foes, tac, q.time); f.quest = k; return true;
+    this.go(f, r, k, q.foes, q.time); f.quest = k; return true;
   }
   found(f) { const k = f.quest; f.quest = null; this.known[k] = 1; this.pieces[k] = 1; let loot = 0; if (PORTS[k]) this.share[k] = 10; else { f.port = f.from; loot = 1200; this.gold += loot; } this.events.push({ k: 'found', p: k, loot }); this.chest(); }
   chest() { if (!this.rich && Object.keys(this.pieces).length >= PIECES) { this.rich = true; this.gold += TREASURE; this.events.push({ k: 'chest' }); } }
-  cash(f) { const h = f.hold, v = this.sellFor(f.port, h.g, h.n), inc = v - h.cost; this.gold += v; this.push[f.port][h.g] = Math.max(-.6, this.push[f.port][h.g] - DOWN * h.n); this.earned += inc; f.gain += inc; f.hist.push([this.t, inc]); if (f.hist.length > 30) f.hist.shift(); f.hold = null; this.events.push({ k: 'sold', f, inc, v, g: h.g, n: h.n, p: f.port }); return v; }
+  cash(f) { const h = f.hold, v = this.sellFor(f.port, h.g, h.n), inc = v - h.cost; this.gold = Math.max(0, this.gold + v - (h.debt || 0)); this.push[f.port][h.g] = Math.max(-.6, this.push[f.port][h.g] - DOWN * h.n); this.earned += inc; f.gain += inc; f.hist.push([this.t, inc]); if (f.hist.length > 30) f.hist.shift(); f.hold = null; this.events.push({ k: 'sold', f, inc, v, g: h.g, n: h.n, p: f.port }); return v; }
   arrive(f) {
     f.port = f.to; if (f.quest) { if (f.port === f.quest) this.found(f); else f.quest = null; } else if (f.i && f.hold) this.cash(f);
     if (!f.i) { f.st = 'idle'; if (f.next) this.apply(f); this.events.push({ k: 'port', f }); return; }
@@ -327,23 +323,23 @@ class World {
   hire(a) { const c = ADMS[a].price; if (this.hired[a] || this.gold < c) return false; this.gold -= c; this.hired[a] = 1; const f = this.fleets.find(f => f.i && !f.adm); if (f) this.lead(a, f.i); this.events.push({ k: 'hire', a, i: f ? f.i : -1 }); return true; }
   lead(a, i) { const old = this.fleets.find(f => f.adm === a), f = this.fleets[i]; if (old === f) return; if (old) old.adm = f.adm; f.adm = a; if (old && !old.adm && old.st !== 'idle') this.recall(old.i); }
   // 給提督一條預設航線：安全的航線裡最賺的
-  auto(i) { const f = this.fleets[i], types = this.crew(i).map(id => this.ships.find(s => s.id === id).type); if (!types.length || !f.adm) return false; let m = null, v = 0; for (const r of this.routes()) { if (this.foes(r).length || ROUTES[r].bands.length) continue; const e = this.guess(r, types, 'auto', 'auto', Math.max(this.gold, 200), f), x = (e.out + e.back) / e.time; if (x > v) { v = x; m = r; } } if (m === null) return false; this.setOrder(i, { r: m, out: 'auto', back: 'auto', tactic: 'range' }); return true; }
+  auto(i) { const f = this.fleets[i], types = this.crew(i).map(id => this.ships.find(s => s.id === id).type); if (!types.length || !f.adm) return false; let m = null, v = 0; for (const r of this.routes()) { if (this.foes(r).length || ROUTES[r].bands.length) continue; const e = this.guess(r, types, 'auto', 'auto', Math.max(this.gold, 200), f), x = (e.out + e.back) / e.time; if (x > v) { v = x; m = r; } } if (m === null) return false; this.setOrder(i, { r: m, out: 'auto', back: 'auto' }); return true; }
   // ---- 投資 ----
   investCost(p) { return INVEST[this.level[p]]; }
   nextShare(p) { return Math.min(100, this.share[p] + 15); }
   invest(p) { const c = this.investCost(p); if (this.share[p] >= 100 || this.gold < c) return false; this.gold -= c; const a = this.share[p], b = this.share[p] = this.nextShare(p); this.level[p]++; const got = [25, 50, 75].find(m => a < m && b >= m) || 0; if (b >= 50 && !this.pieces.invest) { this.pieces.invest = 1; } this.events.push({ k: 'invest', p, got }); this.chest(); return true; }
-  budget(f) { return this.gold + (f.hold ? this.sellFor(f.st === 'sail' ? f.to : f.port, f.hold.g, f.hold.n) : 0); }
+  budget(f) { return this.gold + (f.hold ? this.sellFor(f.st === 'sail' ? f.to : f.port, f.hold.g, f.hold.n) - (f.hold.debt || 0) : 0); }
   rate(f) { const a = f.hist.filter(h => h[0] > this.t - 90); return a.length ? a.reduce((s, h) => s + h[1], 0) / Math.min(90, Math.max(30, this.t - (f.t0 ||= a[0][0] - 20))) * 60 : 0; }
   income() { return this.fleets.reduce((a, f) => a + (f.i && f.order ? this.rate(f) : 0), 0); }
   arm(types, f) { const d = this.perk(f, 'dmg'); return d === 1 ? types : types.map(t => ({ type: t, dmg: SHIPS[t].dmg * d })); }
   meet(f, foes) {
     const types = this.types(f), seed = this.seed = (this.seed * 16807 + 11) % 2147483647, mine = this.arm(types, f);
-    const r = new Fight(mine, foes, f.tac, seed).run(); f.st = 'fight'; f.t = 9; f.fight = { types, mine, foes: [...foes], seed, tactic: f.tac, won: r.state === 'won', stat: r.stat, hurt: r.ships.filter(s => s.mine).map(s => 1 - s.hp / s.max), time: r.t }; this.events.push({ k: 'meet', f });
+    const r = new Fight(mine, foes, seed).run(); f.st = 'fight'; f.t = 9; f.fight = { types, mine, foes: [...foes], seed, won: r.state === 'won', stat: r.stat, hurt: r.ships.filter(s => s.mine).map(s => 1 - s.hp / s.max), time: r.t }; this.events.push({ k: 'meet', f });
   }
   settle(f) { // 結算海戰
     const q = f.fight; if (!q) return; const r = f.r, fix = Math.round(q.types.reduce((a, t, i) => a + SHIPS[t].price * q.hurt[i] * .05, 0)); q.fix = Math.min(fix, this.gold); q.loot = 0; q.lost = 0; q.quest = f.quest;
     if (q.won) { q.loot = q.foes.reduce((a, k) => a + (k === 'flag' ? 450 : 90), 0); this.pir[r].lv = 0; this.pir[r].t = 0; this.wins++; if (q.foes.includes('flag') && !this.pieces.flag) { this.beatFlag = true; this.pieces.flag = q.piece = 1; } }
-    else if (f.hold) { const keep = q.tactic === 'guard' ? .6 : 0; q.lost = Math.round(f.hold.cost * (1 - keep)); const n = Math.round(f.hold.n * keep); f.hold = n ? { ...f.hold, n, cost: f.hold.cost - q.lost } : null; if (!n) f.hist.push([this.t, -q.lost]); }
+    else if (f.hold) { const keep = 1 - LOSS; q.lost = Math.round(f.hold.cost * (1 - keep)); const n = Math.round(f.hold.n * keep); f.hold = n ? { ...f.hold, n, cost: f.hold.cost - q.lost  } : (this.gold = Math.max(0, this.gold - (f.hold.debt || 0)), null); if (!n) f.hist.push([this.t, -q.lost]); }
     this.gold += q.loot - q.fix; f.fight = null; f.st = 'sail'; f.met = true; q.r = r; if (!q.won) { if (f.i) f.lostStop = true; if (f.quest) [f.from, f.to] = [f.to, f.from]; } this.events.push({ k: 'result', f, q }); this.chest();
   }
   step(dt) {
@@ -363,7 +359,7 @@ class World {
   canSell(s) { return this.ships.length > 1 && this.spare().includes(s); }
   sell(id) { const s = this.ships.find(q => q.id === id); if (!s || !this.canSell(s)) return 0; this.ships.splice(this.ships.indexOf(s), 1); const v = this.worth(s); this.gold += v; return v; }
 }
-if (typeof module !== 'undefined') module.exports = { Fight, World, SHIPS, FOES, GOODS, PORTS, ROUTES, FOGS, ADMS, INVEST, PIECES, TREASURE, TACTICS, ORDER, odds, wrap, clamp };
+if (typeof module !== 'undefined') module.exports = { Fight, World, SHIPS, FOES, GOODS, PORTS, ROUTES, FOGS, ADMS, INVEST, PIECES, TREASURE, ORDER, odds, wrap, clamp };
 
 </script><script>
 // 船的外觀。小艇與卡拉維爾用程式畫（替代模型）；單桅快船與戰列艦讀取 Blender 模型的簡化版。
@@ -692,15 +688,15 @@ function close() { sheet = null; $('panel').classList.remove('found'); draft = n
 const show = () => { const small = innerWidth < 700; document.querySelectorAll('.map').forEach(e => { if (e.id !== 'war') e.classList.toggle('off', !!watch || (!!talk?.btn && e.id === 'bar') || (!!sheet && (e.id === 'bar' || e.id === 'goal' || e.id === 'war' || small && e.id !== 'gold'))); }); $('vs').classList.toggle('off', !watch || !!sheet); $('vsb').classList.toggle('off', !watch || !!sheet); };
 const head = t => `<div class="top"><h2>${t}</h2><button class="x" data-a="close" aria-label="關閉">✕</button></div>`;
 // 派船
-const OD = {}; let oddsQ = null; const okey = (mine, foes) => mine.map(m => m.type ? m.type + '!' : m).sort() + '|' + foes, oddsOf = (mine, foes, t) => OD[okey(mine, foes) + '|' + t];
-function askOdds(mine, foes) { const key = okey(mine, foes); if (OD[key + '|guard'] !== undefined || oddsQ === key || !mine.length) return; oddsQ = key; const ts = Object.keys(TACTICS); let i = 0; const go = () => { if (oddsQ !== key) return; OD[key + '|' + ts[i]] = odds(mine, foes, ts[i], 12); if (++i < ts.length) setTimeout(go, 10); else { oddsQ = null; refresh(); } }; setTimeout(go, 30); }
+const OD = {}; let oddsQ = null; const okey = (mine, foes) => mine.map(m => m.type ? m.type + '!' : m).sort() + '|' + foes, oddsOf = (mine, foes) => OD[okey(mine, foes)];
+function askOdds(mine, foes) { const key = okey(mine, foes); if (OD[key] !== undefined || oddsQ === key || !mine.length) return; oddsQ = key; let i = 0, w = 0; const go = () => { if (oddsQ !== key) return; w += new Fight(mine, foes, 1000 + i * 77).run().state === 'won'; if (++i < 16) setTimeout(go, 0); else { OD[key] = w / 16; oddsQ = null; refresh(); } }; setTimeout(go, 30); }
 const refresh = () => ({ fleet: fleetSheet, team: teamSheet, market, yard: yardSheet, trade: tradeSheet, fog: fogSheet, adm: admSheet, invest: investSheet })[sheet]?.();
-const tacRow = (mine, foes, cur) => { askOdds(mine, foes); const I = { rake: 'stern', range: 'far', guard: 'shield' }; return `<div class="lab">遇到海盜用什麼戰術<span>${foeText(foes)}</span></div><div class="row">` + Object.entries(TACTICS).map(([k, t]) => { const w = word(oddsOf(mine, foes, k)); return `<button class="t tc${cur === k ? ' on' : ''}" data-a="tac" data-t="${k}">${ic(I[k])} ${t.name}<small class="${w[1]}">${w[0]}</small></button>`; }).join('') + '</div>'; };
+const warRow = (mine, foes) => { askOdds(mine, foes); const o = oddsOf(mine, foes), w = word(o); return `<div class="t war1"><span>${ic('skull')} 路上有${foeText(foes)}</span><span>勝算 <b class="${w[1]}">${w[0]}</b>${o < .6 ? '，多帶一艘再去' : ''}</span></div>`; };
 const strip = (types, i) => `<div class="strip t"><span class="sp">${[...types].sort((a, b) => SHIPS[b].price - SHIPS[a].price).slice(0, 6).map(pic).join('')}</span><span>${ic('box')} ${W.cap(types)}　${ic('gun')} ${types.reduce((a, t) => a + SHIPS[t].guns, 0)}</span><button class="alt" data-a="team" data-i="${i}">改編隊</button></div>`;
 const word = o => o === undefined ? ['計算中', ''] : o >= .85 ? ['穩贏', 'up'] : o >= .6 ? ['有利', 'up'] : o >= .35 ? ['危險', 'dn'] : ['很難贏', 'dn'];
 const typesOf = ids => ids.map(i => W.ships.find(s => s.id === i)?.type).filter(Boolean);
 function openTeam(i) { draft = { i, team: true, ids: [...W.crew(i)] }; mode = 'muster'; ms = null; W.fleets[i].stopped = false; teamSheet(); }
-function openRoute(i) { const f = W.fleets[i], ids = [...W.crew(i)]; if (!f.adm) return admOpen(); if (!ids.length) return openTeam(i); const o = W.plan(i) || f.prev; draft = { i, ids }; if (o) Object.assign(draft, o); else Object.assign(draft, { r: 0, out: 'auto', back: 'auto', tactic: 'range' }); fleetSheet(); }
+function openRoute(i) { const f = W.fleets[i], ids = [...W.crew(i)]; if (!f.adm) return admOpen(); if (!ids.length) return openTeam(i); const o = W.plan(i) || f.prev; draft = { i, ids }; if (o) Object.assign(draft, o); else Object.assign(draft, { r: 0, out: 'auto', back: 'auto' }); fleetSheet(); }
 function teamSheet() {
   const d = draft, f = W.fleets[d.i], pick = [...W.ships.filter(s => d.ids.includes(s.id)), ...W.spare()], types = typesOf(d.ids), sum = k => types.reduce((a, t) => a + SHIPS[t][k], 0), sea = f.st === 'sail' || f.st === 'fight';
   const tabs = `<div class="top"><h2>編隊</h2><div class="tabs">${W.fleets.map(q => `<button class="${q.i === d.i ? 'on' : ''}" data-a="team" data-i="${q.i}"><i class="dot" style="--c:${FC[q.i]}"></i>${q.i ? q.i + 1 + ' 隊' : '主力'}・${W.crew(q.i).length}</button>`).join('')}</div><button class="x" data-a="close" aria-label="關閉">✕</button></div>`;
@@ -718,7 +714,7 @@ function fleetSheet() {
   const lane = (k, g, v) => `<button class="t lane" data-a="pick" data-k="${k}">${g ? pic(g) : ''}<span>${g ? GOODS[g].name : '空船'}${types.length && g ? `<b class="${cls(v)}">${sign(v)}</b>` : ''}${d[k] === 'auto' ? '<em>自動挑</em>' : ''}</span>${ic(k === 'out' ? 'r' : 'l', 'ar')}</button>`;
   const sg = p => `<div class="pt frame">${PORTS[p].name.length > 3 ? PORTS[p].name.slice(0, 2) + '<br>' + PORTS[p].name.slice(2) : PORTS[p].name}</div>`;
   h += `<div class="lab">載什麼貨<span>點貨物可以更換</span></div><div class="loop">${sg(R.a)}<div>${lane('out', e?.g1, e?.out || 0)}${lane('back', e?.g2, e?.back || 0)}</div>${sg(R.b)}</div>`;
-  if (foes.length && types.length) h += tacRow(mine, foes, d.tactic) + `<p>${TACTICS[d.tactic].hint}。</p>`;
+  if (foes.length && types.length) h += warRow(mine, foes);
   open('fleet', h, `<div class="sum">一趟來回<b class="${cls(tot)}">${sign(tot)}</b>${e ? Math.round(e.time) + ' 秒' : ''}</div>` + (f.order ? '<button class="alt" data-a="stop">回港</button>' : '') + `<button class="go" data-a="sail" ${types.length ? '' : 'disabled'}>${f.order ? '更新命令' : '出航'}</button>`);
 }
 const goodGrid = fn => `<div class="good" style="grid-template-columns:repeat(${W.goods().length},1fr)">${W.goods().map(fn).join('')}</div>`;
@@ -726,22 +722,22 @@ const goodGrid = fn => `<div class="good" style="grid-template-columns:repeat(${
 const only = () => tut === 1 ? 'food' : tut === 5 ? 'wood' : ''; // 教學中只能點這一種
 function openTrade() {
   const f = W.fleets[0]; if (!W.crew(0).length) return openTeam(0); if (!W.ready()) return flash(`船還在海上，大約 ${Math.max(1, Math.ceil(f.dur * (1 - f.p)))} 秒後到。`);
-  const ds = W.dests(f.port), to = ds.includes(f.from) ? f.from : ds[0], g = memo[f.port + to]; draft = { trade: 1, to, g: tut > 7 && W.goods().includes(g) ? g : null, tactic: 'range' }; draft.r = W.link(f.port, to); tradeSheet();
+  const ds = W.dests(f.port), to = ds.includes(f.from) ? f.from : ds[0], g = memo[f.port + to]; draft = { trade: 1, to, g: tut > 7 && W.goods().includes(g) ? g : null }; draft.r = W.link(f.port, to); tradeSheet();
 }
 function tradeSheet() {
   const d = draft, f = W.fleets[0], p = f.port, types = W.types(f), cap = W.cap(types), hold = f.hold, gold = W.budget(f), foes = W.foes(d.r), lim = Math.min(cap, W.share[p]), o = only(), n = d.g ? W.afford(p, d.g, cap, gold) : 0, cost = d.g ? W.buyCost(p, d.g, n) : 0, gain = d.g ? W.leg(p, d.to, d.g, cap, gold) : 0;
   let h = head(`${PORTS[p].name}・${hold ? '賣貨' : '買貨'}`); if (hold) { const v = W.sellFor(p, hold.g, hold.n), q = v - hold.cost; h += `<div class="t hold">${pic(hold.g)}<div>${GOODS[hold.g].name} ${hold.n} 箱<b class="${cls(q)}">賣得 ${money(v)}</b><small>買時花 ${money(hold.cost)}，${q >= 0 ? '賺' : '虧'} ${money(Math.abs(q))}</small></div></div>`; }
   if (!hold || tut > 7) {
     h += `<div class="lab show">${hold ? '賣完買這裡的貨走' : '買哪種貨去賣'}<span>${lim < cap ? `這裡一次最多買 ${lim} 箱（佔有率 ${W.share[p]}%）` : `船上能放 ${cap} 箱`}</span></div>` + goodGrid(g => { const b = W.price(p, g), v = W.price(d.to, g), no = !W.afford(p, g, 1, gold); return `<button class="t${d.g === g ? ' on' : ''}${o === g && d.g !== g ? ' hot' : ''}${o && o !== g ? ' dim' : ''}" data-a="cargo" data-g="${g}" ${o && o !== g ? 'disabled' : ''}>${pic(g)}${GOODS[g].name}<b class="${no ? 'dn' : ''}">${Math.round(b)}</b><small class="${v < b ? 'dn' : ''}">${two(d.to)}賣 ${Math.round(v)}</small></button>`; });
-    if (!hold) { h += `<div class="lab show">開去哪裡</div><div class="row">` + W.dests(p).map(q => { const r = W.link(p, q); return `<button class="t rt3${d.to === q ? ' on' : ''}" data-a="to" data-p="${q}">${PORTS[q].name}<small><span>${ic('clock')} ${Math.round(W.time(r, types))}</span>${skulls(W.foes(r))}</small></button>`; }).join('') + '</div>'; if (foes.length) h += tacRow(types, foes, d.tactic); }
+    if (!hold) { h += `<div class="lab show">開去哪裡</div><div class="row">` + W.dests(p).map(q => { const r = W.link(p, q); return `<button class="t rt3${d.to === q ? ' on' : ''}" data-a="to" data-p="${q}">${PORTS[q].name}<small><span>${ic('clock')} ${Math.round(W.time(r, types))}</span>${skulls(W.foes(r))}</small></button>`; }).join('') + '</div>'; if (foes.length) h += warRow(types, foes); }
   }
-  open('trade', h, hold ? `<button class="go hot" data-a="unload">賣掉，得 ${money(W.sellFor(p, hold.g, hold.n))} 金幣</button>` : d.g ? `<div class="sum">預計賺<b class="${cls(gain)}">${sign(gain)}</b>買貨 ${money(cost)}</div><button class="go${tut < 8 ? ' hot' : ''}" data-a="voyage" ${n ? '' : 'disabled'}>${n ? `買 ${n} 箱，出航` : '金幣不夠'}</button>` : `<div class="sum">還沒選貨<b>—</b>${tut < 8 ? '' : '空船也能走'}</div><button class="${tut < 8 ? 'go' : 'alt'}" data-a="voyage" ${tut < 8 ? 'disabled' : ''}>${tut < 8 ? '先選要買的貨' : '空船出航'}</button>`);
+  open('trade', h, hold ? `${hold.debt >= 1 ? `<div class="sum">還賒帳<b>${money(hold.debt)}</b></div>` : ''}<button class="go hot" data-a="unload">賣掉，得 ${money(Math.max(0, W.sellFor(p, hold.g, hold.n) - (hold.debt || 0)))} 金幣</button>` : d.g ? `<div class="sum">預計賺<b class="${cls(gain)}">${sign(gain)}</b>${cost > gold ? `賒帳 ${money(cost - gold)}` : `買貨 ${money(cost)}`}</div><button class="go${tut < 8 ? ' hot' : ''}" data-a="voyage" ${n ? '' : 'disabled'}>${n ? `買 ${n} 箱，出航` : '金幣不夠'}</button>` : `<div class="sum">還沒選貨<b>—</b>${tut < 8 ? '' : '空船也能走'}</div><button class="${tut < 8 ? 'go' : 'alt'}" data-a="voyage" ${tut < 8 ? 'disabled' : ''}>${tut < 8 ? '先選要買的貨' : '空船出航'}</button>`);
 }
 // ---------- 探索 ----------
-function fogOpen(k) { const f = W.fleets[0]; draft = { fog: k, tactic: 'range' }; draft.r = FOGS[k].r.find(r => ROUTES[r].a === f.port || ROUTES[r].b === f.port) ?? FOGS[k].r.find(r => W.known[ROUTES[r].a === k ? ROUTES[r].b : ROUTES[r].a]); fogSheet(); }
+function fogOpen(k) { const f = W.fleets[0]; draft = { fog: k }; draft.r = FOGS[k].r.find(r => ROUTES[r].a === f.port || ROUTES[r].b === f.port) ?? FOGS[k].r.find(r => W.known[ROUTES[r].a === k ? ROUTES[r].b : ROUTES[r].a]); fogSheet(); }
 function fogSheet() {
-  const d = draft, q = FOGS[d.fog], f = W.fleets[0], types = W.types(f), why = !W.ready() ? '主力船隊還在海上' : f.hold ? '先把船上的貨賣掉' : W.gold < q.cost ? `還差 ${money(q.cost - W.gold)} 金幣` : ''; askOdds(types, q.foes); const w = word(oddsOf(types, q.foes, d.tactic));
-  open('fog', head(`探索・${q.name}`) + strip(types, 0) + `<div class="big3"><div class="t">要開多久<b>${q.time} 秒</b></div><div class="t">水手看到<b>${ic('skull')} ${q.foes.length} 艘</b></div><div class="t">你的勝算<b class="${w[1]}">${w[0]}</b></div></div><div class="t rumor">「${q.rumor}」</div>` + tacRow(types, q.foes, d.tactic), `<div class="sum">探索費用<b>${q.cost}</b>金幣</div>` + (f.hold && W.ready() ? '<button class="go" data-a="main">先去賣貨</button>' : `<button class="go" data-a="explore" ${why ? 'disabled' : ''}>${why || '親自出航'}</button>`));
+  const d = draft, q = FOGS[d.fog], f = W.fleets[0], types = W.types(f), why = !W.ready() ? '主力船隊還在海上' : f.hold ? '先把船上的貨賣掉' : W.gold < q.cost ? `還差 ${money(q.cost - W.gold)} 金幣` : ''; askOdds(types, q.foes); const w = word(oddsOf(types, q.foes));
+  open('fog', head(`探索・${q.name}`) + strip(types, 0) + `<div class="big3"><div class="t">要開多久<b>${q.time} 秒</b></div><div class="t">水手看到<b>${ic('skull')} ${q.foes.length} 艘</b></div><div class="t">你的勝算<b class="${w[1]}">${w[0]}</b></div></div><div class="t rumor">「${q.rumor}」</div>` + (oddsOf(types, q.foes) < .6 ? '<p>船不夠強，多帶一艘再去比較穩。</p>' : ''), `<div class="sum">探索費用<b>${q.cost}</b>金幣</div>` + (f.hold && W.ready() ? '<button class="go" data-a="main">先去賣貨</button>' : `<button class="go" data-a="explore" ${why ? 'disabled' : ''}>${why || '親自出航'}</button>`));
 }
 const parts = () => { const n = Object.keys(W.pieces).length; return `<div class="lab show">藏寶圖碎片<span class="gd">${n}／${PIECES}</span></div><div class="map2">${Array.from({ length: PIECES }, (_, i) => `<i class="${i < n ? 'g' : ''}"></i>`).join('')}</div>`; };
 function foundSheet(k, loot) {
@@ -782,9 +778,9 @@ const ACT = {
   adm: () => { if (sheet) close(); admOpen(); }, who: d => { admSel = d.k; admSheet(); }, lead: d => { const i = +d.i; W.lead(admSel, i); if (!W.crew(i).length && W.spare().length) W.setShips(i, [W.spare()[0].id]); if (!W.plan(i)) W.auto(i); save(); admSheet(); },
   hire: () => { const a = admSel; if (!W.hire(a)) return; const f = W.fleets.find(f => f.adm === a); SFX.win(); started = true; close(); if (!f) { save(); admOpen(a); return; } if (!W.crew(f.i).length && W.spare().length) W.setShips(f.i, [W.spare()[0].id]); const go = W.crew(f.i).length && W.auto(f.i); save(); const n = ADMS[a].name; say('joy', go ? `${n}上船了！從現在起，<em>${NAME[f.i]}會自己賺錢</em>，看左上角的數字就知道。你就帶主力往前闖吧！` : `歡迎${n}！不過<em>現在沒有空船</em>，去船塢造一艘，再編進${NAME[f.i]}。`, '太好了'); },
   port: d => { if (!free()) return W.ready() && W.fleets[0].port === d.p ? ACT.main() : 0; if (sheet) close(); draft = { port: d.p }; investSheet(); }, invest: () => { const p = draft.port; if (!W.invest(p)) return; SFX.coin(); SFX.ding(); save(); investSheet(); },
-  fog: d => { if (sheet) close(); fogOpen(d.k); }, explore: () => { const { fog, tactic } = draft; if (!W.explore(fog, tactic)) return; started = true; horn(); save(); close(); },
+  fog: d => { if (sheet) close(); fogOpen(d.k); }, explore: () => { const { fog } = draft; if (!W.explore(fog)) return; started = true; horn(); save(); close(); },
   cargo: d => { draft.g = draft.g === d.g && tut > 7 ? null : d.g; if (tut === 1) tut = 2; if (tut === 5) tut = 6; tradeSheet(); }, to: d => { const p = W.fleets[0].port; draft.to = d.p; draft.r = W.link(p, d.p); if (!draft.g && tut > 7) draft.g = memo[p + d.p] || null; tradeSheet(); },
-  voyage: () => { const { to, g, tactic } = draft, f = W.fleets[0]; memo[f.port + to] = g; if (!W.voyage(to, g, tactic)) return; started = true; if (tut === 2) tut = 3; if (tut === 6) tut = 7; horn(); save(); close(); },
+  voyage: () => { const { to, g } = draft, f = W.fleets[0]; memo[f.port + to] = g; if (!W.voyage(to, g)) return; started = true; if (tut === 2) tut = 3; if (tut === 6) tut = 7; horn(); save(); close(); },
   unload: () => { const f = W.fleets[0], p = f.port; if (!W.unload()) return; if (tut === 4) tut = 5; events(); save(); const g = draft.g; if (sheet === 'trade') { draft.g = g || (tut > 7 ? memo[p + draft.to] || null : null); tradeSheet(); } }, ok: () => { const t = talk; talk = null; show(); t?.act?.(); milo(); },
   yard: () => { if (sheet) close(); const g = goalNow(); yardSel = !own('caravel') ? 'caravel' : !own('boat') ? 'boat' : !own('sloop') ? 'sloop' : W.gold >= SHIPS.liner.price ? 'liner' : 'sloop'; wipe = 0; tab = 'build'; sure = false; yardShow(yardSel); yardSheet(); },
   tab: d => { tab = d.t; sure = false; if (tab === 'own') { mine = (W.ships.find(s => W.canSell(s)) || W.ships[0]).id; yardSel = W.ships.find(s => s.id === mine).type; } yardShow(yardSel); yardSheet(); },
@@ -794,8 +790,8 @@ const ACT = {
   buy: () => { tab = 'build'; const s = W.buy(yardSel); if (!s) return; SFX.win(); SFX.coin(); yardShow(yardSel, true); save(); const q = SHIPS[yardSel], swap = W.crew(0).every(i => W.ships.find(s => s.id === i).old), f = W.fleets.filter(f => f.adm).sort((a, b) => W.crew(a.i).length - W.crew(b.i).length)[0]; open('launch', `<div class="top"><h2>${q.name}下水！</h2><span class="x"></span></div>${stats(q)}<p>${yardSel === 'liner' && !done ? '<b>這版的目標全部完成。</b>回討論串告訴我哪裡好玩、哪裡無聊，也可以繼續經營。' : swap ? '換成主力船後，破漁船就空下來了，可以雇提督來開。' : '編進船隊，它才會開始工作。'}</p>`, (f ? `<button class="alt" data-a="assign" data-i="${f.i}">交給${ADMS[f.adm].name}</button>` : '<button class="alt" data-a="yard">繼續造船</button>') + `<button class="go" data-a="assign" data-i="0">${swap ? '換成主力船' : '編進主力'}</button>`); if (yardSel === 'liner') done = true; },
   assign: d => { const s = W.ships[W.ships.length - 1], i = +d.i, keep = W.crew(i).filter(id => i || !W.ships.find(q => q.id === id).old); close(); W.setShips(i, [...keep, s.id]); if (i && !W.plan(i)) W.auto(i); openTeam(i); save(); },
   ship: d => { const id = +d.id, i = draft.ids.indexOf(id); i < 0 ? draft.ids.push(id) : draft.ids.splice(i, 1); W.setShips(draft.i, [...draft.ids]); save(); teamSheet(); },
-  route: d => { draft.r = +d.r; draft.out = draft.back = 'auto'; fleetSheet(); }, good: d => { draft[d.k] = d.g || null; draft.pick = null; fleetSheet(); }, pick: d => { draft.pick = d.k; fleetSheet(); }, unpick: () => { draft.pick = null; fleetSheet(); }, tac: d => { draft.tactic = d.t; refresh(); },
-  sail: () => { const { i, r, out, back, tactic } = draft; W.fleets[i].stopped = false; W.setOrder(i, { r, out, back, tactic }); started = true; horn(); save(); close(); }, stop: () => { W.recall(draft.i); close(); },
+  route: d => { draft.r = +d.r; draft.out = draft.back = 'auto'; fleetSheet(); }, good: d => { draft[d.k] = d.g || null; draft.pick = null; fleetSheet(); }, pick: d => { draft.pick = d.k; fleetSheet(); }, unpick: () => { draft.pick = null; fleetSheet(); },
+  sail: () => { const { i, r, out, back } = draft; W.fleets[i].stopped = false; W.setOrder(i, { r, out, back }); started = true; horn(); save(); close(); }, stop: () => { W.recall(draft.i); close(); },
   watch: d => watchFight(W.fleets[+d.i]), back: () => endWatch(),
 };
 const horn = () => { tone(300, 300, .5, .2, 'sawtooth'); tone(225, 225, .7, .2, 'sawtooth', .1); };
@@ -838,6 +834,7 @@ function coach() {
 }
 // 解鎖新東西時才出現，每種只說一次
 const HINTS = [
+  { id: 'credit', ok: () => W.ready() && !W.fleets[0].hold && W.gold < 120 && own('caravel') + own('sloop') > 0, t: () => '錢花光也別怕！我跟港口說好了，貨可以<em>先賒帳，賣掉再付</em>。照樣出航吧！', b: '去買貨', a: () => openTrade() },
   { id: 'ship', ok: () => !own('caravel') && !own('sloop') && W.gold >= SHIPS.caravel.price, t: () => '錢存夠了！去船塢換一艘<em>卡拉維爾</em>吧，載的貨是破漁船的三倍多。', b: '去船塢', a: () => ACT.yard() },
   { id: 'hire', ok: () => own('caravel') && !free() && W.spare().length && W.gold >= ADMS.martha.price, t: () => '你換了新船，破漁船就空著了。雇個提督來開，它就會<em>自己跑白沙和橡木</em>！', b: '去酒館', a: () => ACT.adm() },
   { id: 'fog', ok: () => free() && !W.known.S && W.ready() && !W.fleets[0].hold && W.gold >= FOGS.S.cost + 80 && W.t > (saw.hireT || 0) + 12, t: () => '舊船有人顧了，我們去看看<em>東邊那片霧</em>吧！聽說風裡有香料的味道。', b: '去看看', a: () => ACT.fog({ k: 'S' }) },
@@ -853,16 +850,16 @@ function milo() {
 // ---------- 觀戰 ----------
 const far = new THREE.Group(); far.visible = false; scene.add(far);
 function watchFight(f) {
-  if (!f.fight || watch) return; close(); for (const [k, o] of units) drop(k, o); const q = f.fight, F = new Fight(q.mine, q.foes, q.tactic, q.seed); F.ships0 = F.ships; watch = { f, F, q, acc: 0, sp: 1, end: 0, yaw: 1.2, seen: new Map() }; mode = 'fight'; mapG.visible = false;
+  if (!f.fight || watch) return; close(); for (const [k, o] of units) drop(k, o); const q = f.fight, F = new Fight(q.mine, q.foes, q.seed); F.ships0 = F.ships; watch = { f, F, q, acc: 0, sp: 1, end: 0, yaw: 1.2, seen: new Map() }; mode = 'fight'; mapG.visible = false;
   for (const s of F.ships) { s.px = s.x; s.pz = s.z; s.ph = s.h; const e = document.createElement('div'); e.className = 'tag foe' + (s.mine ? ' my' : ''); e.innerHTML = `<span>${s.mine ? s.name.replace('帆船', '') : s.title}</span><div class="bar"><i></i></div>`; $('tags').append(e); tags.set(s, e); }
   $('vfast').textContent = '快轉 2×'; show(); camW.set(0, 0, 0);
 }
 $('vfast').onclick = () => { if (!watch) return; watch.sp = watch.sp === 1 ? 2 : 1; $('vfast').textContent = watch.sp === 1 ? '快轉 2×' : '正常速度'; }; $('vskip').onclick = () => { if (watch && !watch.over) report(); };
 function report() {
   const { f, q } = watch; watch.over = true; W.settle(f); W.events = W.events.filter(e => e.k === 'chest'); save(); let why = '';
-  if (!q.won) { const b = Object.keys(TACTICS).map(k => [k, odds(q.mine, q.foes, k, 12)]).sort((a, b) => b[1] - a[1])[0]; why = b[1] >= .6 && b[0] !== q.tactic ? `同樣的船，改用「${TACTICS[b[0]].name}」勝算比較高。` : '護航火力不足。多帶一艘單桅快船，或先走安全的航線。'; }
+  if (!q.won) { why = '護航火力不足。多帶一艘單桅快船，或先走安全的航線。'; }
   q.won ? (SFX.win(), setTimeout(SFX.coin, 500)) : SFX.sink();
-  open('report', `<div class="top"><h2>${q.won ? '打贏了！' : '打輸了'}</h2><span class="x"></span></div><div class="fgt">${q.types.map((t, i) => pic(t).replace('<img', `<img${q.hurt[i] >= 1 ? ' class="lose"' : ''}`)).join('')}${ic('sw')}${q.foes.map(k => foePic(k).replace('<img', `<img${q.won ? ' class="lose"' : ''}`)).join('')}</div><div class="res"><div>命中<b>${q.stat.hits}</b></div><div>${q.won ? '戰利品' : '損失貨物'}<b class="${q.won ? 'up' : 'dn'}">${q.won ? '＋' + q.loot : '−' + money(q.lost)}</b></div><div>修理費<b class="${q.fix ? 'dn' : ''}">${q.fix ? '−' + q.fix : 0}</b></div></div><p>${q.won ? `「${TACTICS[q.tactic].name}」成功，${q.quest ? '前面就是霧的另一頭。' : '這條航線會安全一陣子。'}${q.piece ? '<br><b>從旗艦上搜到一片藏寶圖！</b>' : ''}` : `<b>${why}</b><br>船不會消失，${q.quest ? '會掉頭回港，修好再試。' : '會到下一個港口待命。'}`}</p>`, '<button class="go" data-a="back">回海圖</button>', true);
+  open('report', `<div class="top"><h2>${q.won ? '打贏了！' : '打輸了'}</h2><span class="x"></span></div><div class="fgt">${q.types.map((t, i) => pic(t).replace('<img', `<img${q.hurt[i] >= 1 ? ' class="lose"' : ''}`)).join('')}${ic('sw')}${q.foes.map(k => foePic(k).replace('<img', `<img${q.won ? ' class="lose"' : ''}`)).join('')}</div><div class="res"><div>命中<b>${q.stat.hits}</b></div><div>${q.won ? '戰利品' : '損失貨物'}<b class="${q.won ? 'up' : 'dn'}">${q.won ? '＋' + q.loot : q.lost ? '−' + money(q.lost) : 0}</b></div><div>修理費<b class="${q.fix ? 'dn' : ''}">${q.fix ? '−' + q.fix : 0}</b></div></div><p>${q.won ? `${q.quest ? '前面就是霧的另一頭。' : '這條航線會安全一陣子。'}${q.piece ? '<br><b>從旗艦上搜到一片藏寶圖！</b>' : ''}` : `<b>${why}</b><br>船不會消失，${q.quest ? '會掉頭回港，修好再試。' : '會到下一個港口待命。'}`}</p>`, '<button class="go" data-a="back">回海圖</button>', true);
 }
 function endWatch() { for (const [k, o] of units) drop(k, o); for (const e of tags.values()) e.remove(); tags.clear(); balls.forEach(b => b.visible = false); watch = null; mode = 'map'; mapG.visible = true; shake = 0; close(); snap = true; }
 function fightTick(dt) {
