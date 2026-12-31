@@ -252,8 +252,6 @@ D.SIGHT = 62 -- 船看得到多遠：霧散開、發現港口
 -- 海盜：看到貨值錢（≥ 自己船價的 GREED，至少 250）才會追；SEE 以內開始追，CATCH 以內追到，拉開 LOSE 或追 TIRE 秒就放棄
 D.PIRATE = { greed = .05, least = 250, see = 72, catch = 9, lose = 105, tire = 14, rest = 30, full = 75, speed = 1.7, share = .3, most = 3 }
 D.NORTH = 5
-D.PIECES = 9
-D.TREASURE = 10000
 D.SHOT = 62
 D.GRAV = 14
 D.ARC = 0.7
@@ -1059,7 +1057,7 @@ World.random = math.random -- 測試時可以換掉
 function World.new()
 	local w = setmetatable({}, World)
 	w.t, w.gold, w.nid, w.earned, w.nextRush, w.wins, w.trips = 0, 60, 1, 0, 0, 0, 0
-	w.ships, w.events, w.own, w.hired, w.pieces, w.share, w.level, w.push, w.pir, w.fleets = {}, {}, {}, {}, {}, {}, {}, {}, {}, {}
+	w.ships, w.events, w.own, w.hired, w.share, w.level, w.push, w.pir, w.fleets = {}, {}, {}, {}, {}, {}, {}, {}, {}
 	w.known = { W = true, O = true }
 	w.fog, w.fogN = Nav.newFog(w.known), 1 -- 去過的海面；fogN 每次變化加一
 	w.robbed, w.pack = {}, {} -- 被搶的商船、海盜船隊現在的位置（不存檔）
@@ -1068,7 +1066,6 @@ function World.new()
 	w.merit, w.rank, w.ownPaid, w.tipT = 0, 1, 0, 0
 	for i in D.BOSSES do w.beat[i], w.task[i], w.paid[i] = false, false, false end
 	w.seed = floor(World.random() * 1e9)
-	w.rich = false
 	for _, p in D.PORT_ORDER do
 		w.share[p] = if p == "W" or p == "O" then 20 else 0
 		w.level[p] = 0
@@ -1084,7 +1081,7 @@ function World.new()
 end
 
 -- ---------- 存檔：只存資料，讀回來時補上新版本多出來的欄位 ----------
-local KEEP = { "t", "gold", "nid", "earned", "nextRush", "wins", "trips", "ships", "own", "hired", "pieces", "share", "level", "dev", "fund", "pend", "wave", "tick", "push", "pir", "fleets", "known", "seed", "rich", "rush", "rival", "beatFlag", "beat", "task", "paid", "merit", "rank", "ownPaid", "tipT", "mark" }
+local KEEP = { "t", "gold", "nid", "earned", "nextRush", "wins", "trips", "ships", "own", "hired", "share", "level", "dev", "fund", "pend", "wave", "tick", "push", "pir", "fleets", "known", "seed", "rush", "rival", "beat", "task", "paid", "merit", "rank", "ownPaid", "tipT", "mark" }
 function World:save()
 	local o = {}
 	for _, k in KEEP do o[k] = self[k] end
@@ -1830,10 +1827,9 @@ function World:discover(p)
 	Nav.clearFog(self.fog, PORTS[p].sx, PORTS[p].sz, 90)
 	self.fogN += 1
 	local new = nil
-	for k, q in FOGS do if table.find(q.ports, p) and not self.known[k] then self.known[k] = true; self.pieces[k] = true; new = k end end
+	for k, q in FOGS do if table.find(q.ports, p) and not self.known[k] then self.known[k] = true; new = k end end
 	if self.mark and (self.mark == new or self.mark == p) then self.mark = nil end
 	self:emit("found", { p = p, area = new })
-	self:chest()
 end
 -- 舊存檔裡還在接駁途中的船用
 function World:nextLeg(f)
@@ -1846,9 +1842,6 @@ function World:nextLeg(f)
 		self:go(f, l.r, l.to, l.foes, l.dur)
 		f.loop = l.loop and true or false
 	end
-end
-function World:chest()
-	if not self.rich and count(self.pieces) >= D.PIECES then self.rich = true; self.gold += D.TREASURE; self:emit("chest") end
 end
 function World:cash(f) -- 自動船隊到港賣貨
 	local h = f.hold
@@ -1965,9 +1958,7 @@ function World:invest(p)
 	self:checkDuel(p)
 	local got = 0
 	for _, m in { 75, 50, 25 } do if a < m and b >= m then got = m end end
-	if b >= 50 and not self.pieces.invest then self.pieces.invest = true end
 	self:emit("invest", { p = p, got = got })
-	self:chest()
 	return true
 end
 function World:budget(f)
@@ -2092,7 +2083,6 @@ function World:settle(f)
 			self:emit("boss", { i = f.hunt })
 		end
 		self.wins += 1
-		if table.find(q.foes, "flag") and not self.pieces.flag then self.beatFlag = true; self.pieces.flag = true; q.piece = true end
 	elseif f.hold and f.i == 1 then
 		local h, keep = f.hold, 1 - D.LOSS
 		for i = #h.l, 1, -1 do
@@ -2115,7 +2105,6 @@ function World:settle(f)
 	f.fight, f.st, f.met, q.r = nil, if f.i == 1 and not f.pts and f.was == "sea" then "sea" else "sail", true, r
 	if not q.won and f.i > 1 then f.lostStop = true end
 	self:emit("result", { f = f, q = q })
-	self:chest()
 end
 
 -- 物價一分鐘變一次：這一分鐘內的買賣，到下一次變價才反映
@@ -6102,7 +6091,6 @@ return function(G)
 		facts({ { "命中", tostring(q.stat.hits), C.ink }, { if q.won then "戰利品" else "損失貨物", if q.won then "＋" .. money(q.loot) else "−" .. money(q.lost), cls(if q.won then 1 else -1) }, { "修理費", if q.fix > 0 then "−" .. money(q.fix) else "0", if q.fix > 0 then C.dn else C.ink } })
 		if q.won then
 			para(if q.hunt then D.BOSSES[q.hunt].sea .. "以後不再有海盜。懸賞金記得到王宮領。" elseif q.duty then (if q.duty.duel then PORTS[q.duty.p].name .. "以後就是你的了。" else ("綠鷹在%s的佔有率 −%d%%，暫時撤退了。"):format(PORTS[q.duty.p].name, RIVAL.beat)) else (if (q.stolen or 0) > 0 then ("從他們船上找到搶來的貨，賣了 %s。"):format(money(q.stolen)) else "這一帶會安全一陣子。"), C.ink)
-			if q.piece then para("從旗艦上搜到一片藏寶圖！", C.gold) end
 		else
 			para(if q.duty or q.hunt then "火力不足。換更大的船，或多帶幾艘再來。" else "護航火力不足。多帶一艘戰船，或先走安全的航線。", C.dn)
 			para("船不會消失，" .. (if q.duty then (if q.duty.duel then ("但綠鷹拿回 %d%% 佔有率。"):format(RIVAL.back) else "回港修好再試。") elseif q.hunt then D.BOSSES[q.hunt].name .. "還在原地，準備好再來。" elseif q.free then "還能繼續開，附近那隊海盜暫時不會再來。" else "會到下一個港口待命。"))
@@ -6194,7 +6182,6 @@ return function(G, X)
 		{ "投資一個港口", function() for _, v in G.W.level do if v > 0 then return true end end; return false end, function() return if G.W.gold >= D.INVEST[1] then "gov" else nil end },
 		{ "往東找到義大利", function() return G.W.known.i end, fog, "i" },
 		{ make("sloop", "造一艘單桅快船"), function() return bigger("sloop") end, yard("sloop") },
-		{ function() return ("集齊藏寶圖（%d／%d）"):format(X.count(G.W.pieces), D.PIECES) end, function() return G.W.rich end, none },
 		{ "打退一次綠鷹商會", function() return G.W.rival and G.W.rival.beaten > 0 or G.W:owned() > 0 end, none },
 		{ make("brig", "造一艘雙桅橫帆船"), function() return bigger("brig") end, yard("brig") },
 		{ hunt(1, "蓋倫"), beat(1), boss(1) },
@@ -6723,7 +6710,7 @@ return function(G, X)
 		local n = {}
 		for i, g in PORTS[q.p].made do n[i] = D.GOODS[g].name end
 		p:text(x, 79, w, 18, "特產 " .. table.concat(n, "、") .. "　免費拿到 10% 佔有率", 13, { al = "c", c = Color3.fromHex("#7a6240"), a = a })
-		p:text(x, 97, w, 18, if q.k and not G.W.rich then ("找到一片藏寶圖（%d／%d）"):format(X.count(G.W.pieces), D.PIECES) else "開過去就能進港做生意", 13, { al = "c", c = Color3.fromHex("#8a4a14"), a = a })
+		p:text(x, 97, w, 18, "開過去就能進港做生意", 13, { al = "c", c = Color3.fromHex("#8a4a14"), a = a })
 	end
 	function H.hud(p, dt)
 		local W, w, h = G.W, View.w, View.h
@@ -7009,7 +6996,7 @@ local function report()
 	local W = G.W
 	W:settle(w.f)
 	local keep = {}
-	for _, e in W.events do if e.k == "boss" or e.k == "chest" or e.k == "own" or e.k == "duel" then table.insert(keep, e) end end
+	for _, e in W.events do if e.k == "boss" or e.k == "own" or e.k == "duel" then table.insert(keep, e) end end
 	W.events = keep
 	save()
 	sfx(if w.q.won then "win" else "sink")
@@ -7051,7 +7038,7 @@ local function ownScene(p, n)
 	G.talk = { mood = "joy", text = if n >= all then em("從里斯本到伊斯坦堡，海上全是我們的旗！") .. "當初那艘破漁船，你還記得嗎？" else em("整個" .. PORTS[p].name .. "都是我們的了！") .. ("還有 %d 座港口。綠鷹下次會帶更強的船來，我們也要換大船。"):format(all - n), btn = "收下港口", act = function() close() end }
 end
 local enter
-local SAVE = { wreck = true, tow = true, claim = true, boss = true, sold = true, result = true, port = true, found = true, invest = true, chest = true, own = true, rival = true, rush = true }
+local SAVE = { wreck = true, tow = true, claim = true, boss = true, sold = true, result = true, port = true, found = true, invest = true, own = true, rival = true, rush = true }
 local function events()
 	local W = G.W
 	local l = W.events
@@ -7124,7 +7111,7 @@ local function events()
 		elseif e.k == "invest" then H.pop(PORTS[e.p].x, 20, PORTS[e.p].z, if e.got == 25 then "港口變大了！" elseif e.got > 0 then "新獎勵！" else "佔有率上升", "big")
 		elseif e.k == "dock" then
 			if W.known[e.p] and not W:locked(e.t) and not H.bigger(e.t) then sfx("ding"); H.later(function() G.flash(em(PORTS[e.p].name) .. "發展起來了，造船廠現在能造" .. em(X.short(e.t)) .. "！") end) end
-		elseif e.k == "chest" then G.say("joy", "藏寶圖拼起來了，埋的就在里斯本港底下！挖出 " .. em(X.money(D.TREASURE) .. " 金幣") .. "。這下能造更大的船了！", "太棒了") end
+		end
 		if SAVE[e.k] then save() end
 	end
 end
