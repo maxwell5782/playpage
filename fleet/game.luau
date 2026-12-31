@@ -237,16 +237,21 @@ D.HOME = { martha = "W", owen = "V", rocco = "I" } -- 提督在哪個港的旅�
 D.RANKS = { { name = "平民", need = 0, ships = 3 }, { name = "騎士", need = 2, ships = 4 }, { name = "男爵", need = 5, ships = 5 }, { name = "伯爵", need = 9, ships = 6 } }
 D.MERIT = { boss = 2, own = 1 }
 D.RUSHBY = 0.35 -- 空船趕路的時間倍率（照航線跑）
-D.SAIL = .65 -- 自己開船：每開 1 單位要幾秒 ÷ 航速，愈小愈快
+D.SEA = 2 -- 照航線跑的時間倍率，愈大愈慢（自動船隊）
+D.SAIL = 1.3 -- 自己開船：每開 1 單位要幾秒 ÷ 航速，愈小愈快
 D.LIGHT = .55 -- 自己開船：空船的時間倍率
 D.PORTR = 17 -- 離港口多近可以進港
--- 水糧：滿的時候能開多遠；整隊看最小的那艘。離已知港口 REFILL 以內自動補滿
+-- 水糧：全隊的水手一起吃全隊的水糧。每位水手每開 1 單位吃 EAT；單獨一艘能開 RANGE，裝得下的水糧由此算出。離已知港口 REFILL 以內自動補滿
 D.RANGE = { boat = 150, caravel = 260, sloop = 340, brig = 480, galleon = 540, frigate = 600, heavy = 660, liner = 720 }
+D.CREW = { boat = 8, caravel = 20, sloop = 30, brig = 60, galleon = 90, frigate = 160, heavy = 240, liner = 400 }
+D.EAT = .1
+D.FOOD = {}
+for t, n in D.CREW do D.FOOD[t] = math.floor(n * D.RANGE[t] * D.EAT + .5) end
 D.REFILL = 45
 D.TOW = { .05, 20, 3000 } -- 拖船費：金幣的幾成、最少、最多
 D.SIGHT = 62 -- 船看得到多遠：霧散開、發現港口
 -- 海盜：看到貨值錢（≥ 自己船價的 GREED，至少 250）才會追；SEE 以內開始追，CATCH 以內追到，拉開 LOSE 或追 TIRE 秒就放棄
-D.PIRATE = { greed = .05, least = 250, see = 72, catch = 9, lose = 105, tire = 14, rest = 30, full = 75, speed = 1.7, share = .3, most = 3 }
+D.PIRATE = { greed = .05, least = 250, see = 72, catch = 9, lose = 105, tire = 28, rest = 30, full = 75, roam = 2.5, speed = .85, share = .3, most = 3 }
 D.NORTH = 5
 D.SHOT = 62
 D.GRAV = 14
@@ -967,7 +972,7 @@ local function hash(a, b, c) local v = sin(a * 127.1 + b * 311.7 + (c or 0) * 74
 function Npc.one(w, r, n)
 	local R = ROUTES[r]
 	local kind = if n == 1 then "trade" else "cargo"
-	local time = R.dist / 11 * D.NPC[kind].slow + 14
+	local time = R.dist * D.SEA / 11 * D.NPC[kind].slow + 14
 	local t = w.t / time + hash(r, n)
 	local cyc = floor(t)
 	local u = (t - cyc - REST) / (1 - REST * 2)
@@ -1001,7 +1006,7 @@ function Npc.list(w)
 		for n = 1, 2 do
 			local a = math.rad(P.a) + (if n == 1 then .75 else -.8)
 			local d = 24 + n * 7
-			local c = w.t * .16 * (if n == 1 then 1 else -1) + hash(i, n) * 6.28
+			local c = w.t * .08 * (if n == 1 then 1 else -1) + hash(i, n) * 6.28
 			local x, z = P.sx + sin(a) * d + sin(c) * 6, P.sz + cos(a) * d + cos(c) * 6
 			if Nav.wet(x, z) then table.insert(out, { id = 1000 + i * 10 + n, kind = "fish", name = PORTS[p].name .. "漁船", types = D.NPC.fish.types, x = x, z = z, h = c + (if n == 1 then 1.57 else -1.57), from = p, to = p, g = "fish", seed = i * 13 + n + floor(w.t / 60) }) end
 		end
@@ -1249,7 +1254,7 @@ end
 -- 全帆時每秒開多遠：整趟一樣快，空船快一些；只有靠近港口會放慢，才停得下來
 function World:speed()
 	local _, d = self:haven()
-	return min(1 / self:seaTime(1, self.fleets[1].hold ~= nil), 9 + d * .45)
+	return min(1 / self:seaTime(1, self.fleets[1].hold ~= nil), 4.5 + d * .225)
 end
 function World:manual(f, dt)
 	local s = f.sail or 0
@@ -1278,7 +1283,15 @@ function World:haven()
 	return m, math.sqrt(v)
 end
 function World:lit(x, z) for p in self.known do local q = PORTS[p]; if q and (q.sx - x) ^ 2 + (q.sz - z) ^ 2 < D.REFILL ^ 2 then return true end end; return false end -- 這裡補得到水糧
-function World:range() local v = math.huge; for _, t in self:types(self.fleets[1]) do v = min(v, D.RANGE[t]) end; return if v == math.huge then D.RANGE.boat else v end
+-- 全隊的水手和水糧（滿的時候）；types 省略就是主力現在的船
+function World:stores(types)
+	local crew, food = 0, 0
+	for _, t in types or self:types(self.fleets[1]) do crew += D.CREW[t]; food += D.FOOD[t] end
+	return crew, food
+end
+function World:range() local c, n = self:stores(); return if c == 0 then D.RANGE.boat else n / (c * D.EAT) end
+function World:food() local c, n = self:stores(); return max(0, n - (self.fleets[1].used or 0) * c * D.EAT) end -- 現在剩多少水糧
+function World:days() return self:seaTime(self:left1(), self.fleets[1].hold ~= nil) / 2 end -- 還能撐幾天：一個月 60 秒，一天 2 秒
 function World:left1() return max(0, self:range() - (self.fleets[1].used or 0)) end -- 水糧還能開多遠
 function World:moved(f, d)
 	f.used, f.gone = (f.used or 0) + d, (f.gone or 0) + d
@@ -1405,7 +1418,7 @@ function World:pirates(dt)
 		local d = math.sqrt((q.x - x) ^ 2 + (q.z - z) ^ 2)
 		local top = math.huge
 		for _, k in self:foes(r) do top = min(top, FOES[k].speed) end
-		local gx, gz, sp = nil, nil, 5
+		local gx, gz, sp = nil, nil, P.roam
 		if q.on then
 			q.t += dt
 			if safe or d > P.lose or q.t > P.tire then self:tire(r); self:emit("escape", { r = r }) -- 甩掉了
@@ -1418,7 +1431,7 @@ function World:pirates(dt)
 		end
 		if f.prey == r then continue end -- 主力正開過來打：留在原地應戰
 		if not gx then
-			gx, gz = Nav.at(r, .5 + .2 * math.sin(self.t * .025 + r * 1.7))
+			gx, gz = Nav.at(r, .5 + .2 * math.sin(self.t * .0125 + r * 1.7))
 			for n = 1, 2 do -- 路過的商船夠值錢就搶
 				local s = if self.pir[r].lv > 0 and q.rest <= 0 then Npc.one(self, r, n) else nil
 				if s and not s.robbed and (s.x - q.x) ^ 2 + (s.z - q.z) ^ 2 < 18 ^ 2 and self:tempts(r, s.value) then
@@ -1505,7 +1518,7 @@ function World:far(p)
 	if #self:of(1) == 0 or not self.known[p] then return nil end
 	if self:here() == p then return 0 end
 	local x, z = self:where()
-	local k = ("%s %d %d %d %d"):format(p, x // 5, z // 5, self:range() - (f.used or 0) // 20 * 20, count(self.known))
+	local k = ("%s %d %d %d %d"):format(p, x // 5, z // 5, floor(self:range()) - (f.used or 0) // 20 * 20, count(self.known))
 	local d = farMemo[k]
 	if d == nil then
 		local l = self:pathTo(PORTS[p].sx, PORTS[p].sz, 6)
@@ -1637,7 +1650,7 @@ end
 function World:time(r, types, k)
 	local v = math.huge
 	for _, t in types do v = min(v, SHIPS[t].speed) end
-	return ROUTES[r].dist / v / (k or 1)
+	return ROUTES[r].dist * D.SEA / v / (k or 1)
 end
 function World:bestGood(a, b, cap, gold, k)
 	local m, v = nil, 0
@@ -6012,7 +6025,7 @@ return function(G)
 			mid(x, yy + 72, w, short(t), 13)
 			if has[t] then body:text(x, yy + 20, w - 6, 16, "有 " .. has[t], 11, { al = "r", c = C.up }) end
 		end)
-		lab(("<font color=\"#fff3d6\" size=\"16\">%s</font>　%s，長 %d 公尺"):format(s.name, s.role, s.len))
+		lab(("<font color=\"#fff3d6\" size=\"16\">%s</font>　%s　水手 %d　水糧 %s"):format(s.name, s.role, D.CREW[X.yardSel], money(D.FOOD[X.yardSel])))
 		stats(s)
 		if G.studio then body:box(12, y, 200, 26, "pill", { act = "cheat", r = 6 }); body:text(12, y, 200, 26, "測試用：加 50,000 金幣", 12, { al = "c", c = C.dim }) end
 		body:box(IW - 128, y, 140, 26, "pill", { act = "reset", r = 6 })
@@ -6208,7 +6221,7 @@ return function(G, X)
 	-- 解鎖新東西時才出現，每種只說一次
 	local HINTS = {
 		{ "free", function(W) return G.mode == "map" and W.known.w and W.fleets[1].hold ~= nil end, "黑帆船會看你載了什麼，<em>貨夠值錢才搶</em>。被追就往港口開，或把他們甩開。空船他們不理你。", "知道了" },
-		{ "sup", function(W) return G.mode == "map" and (W.fleets[1].used or 0) > W:range() * .3 end, "船舵外圈那排燈是<em>水糧</em>，離港愈遠愈少。經過去過的港口附近就會<em>自動補滿</em>；用完船會進水下沉，得請附近的船救助。", "知道了" },
+		{ "sup", function(W) return G.mode == "map" and (W.fleets[1].used or 0) > W:range() * .3 end, "船舵旁邊是<em>水糧</em>，水手愈多吃得愈快。經過去過的港口附近就會<em>自動補滿</em>；用完船會進水下沉，得請附近的船救助。", "知道了" },
 		{ "town", function() return G.mode == "town" end, "這就是港口！點房子就能進去：<em>交易所</em>買賣貨物，<em>造船廠</em>換船，<em>旅店</em>找人。每個港有的都不一樣喔。", "知道了" },
 		{ "pal", function(W) return W:canTask(1) and own("brig") > 0 and W:ready() end, "<em>王宮</em>在發懸賞單，要抓海盜頭目<em>獨眼鯊</em>！接下委託，打贏能領賞金、升爵位，船隊也能帶更多船。", "去王宮", function() Paint.act("visit", { k = "pal" }) end },
 		{ "credit", function(W) return W:ready() and not W.fleets[1].hold and W.gold < 120 and bigger("caravel") end, "錢花光也別怕！我跟港口說好了，貨可以<em>先賒帳，賣掉再付</em>。照樣出航吧！", "去交易所", function() Paint.act("main") end },
@@ -6572,7 +6585,7 @@ return function(G, X)
 			local x = x0 + (i - 1) * sw
 			p:pic(x, 21, 22, 22, q[1], { c = INKY }); p:text(x + 27, 11, 70, 16, q[2], 12, { c = INKY }); p:text(x + 27, 26, 80, 24, money(q[3]), 18, { c = C.brown })
 		end
-		p:text(x0, 54, bw - 240, 18, ("船 %d / %d 艘"):format(#types, W:maxf()) .. (if f.st ~= "idle" and f.st ~= "dock" then "　到下一個港口才會換" else "　航速看最慢的船，水糧看最小的船"), 12, { c = INKY })
+		p:text(x0, 54, bw - 240, 18, ("船 %d / %d 艘"):format(#types, W:maxf()) .. (if f.st ~= "idle" and f.st ~= "dock" then "　到下一個港口才會換" else (function() local n, m = W:stores(types); return ("　水手 %s 人　水糧 %s"):format(money(n), money(m)) end)()), 12, { c = INKY })
 		for i, q in W.fleets do
 			local x = w - 196 + (i - 1) * 64
 			p:box(x, 6, 58, 58, if i == d.i then "on" else "card", { act = "team", d = { i = i } })
@@ -6613,7 +6626,7 @@ return function(G, X)
 		end
 	end
 	-- 羅盤：箭頭是船頭方向，星星是做了記號的港口
-	-- 船舵：按住往左右推就轉彎；外圈是羅盤和水糧（剩多少就亮多少）
+	-- 船舵：按住往左右推就轉彎；外圈是羅盤，右邊是水糧
 	local turn = 0
 	function H.wheelAt() return 66, View.h - 68, 58 end
 	local function compass(p, dt)
@@ -6621,17 +6634,21 @@ return function(G, X)
 		local cx, cy, R = H.wheelAt()
 		local on = f.st == "sea" or f.st == "sail" and W:able()
 		p:box(cx - R, cy - R, R * 2, R * 2, "dim", { r = R, a = .3 })
-		local left = W:left1() / W:range()
-		local low = left < .3
-		for i = 0, 23 do
-			local a = i / 24 * math.pi * 2
-			local lit = i / 24 < left
-			p:box(cx + math.sin(a) * (R - 6) - 2.5, cy - math.cos(a) * (R - 6) - 2.5, 5, 5, "line", { r = 2.5, c1 = if not lit then C.black elseif low then Color3.fromHex("#ff9a3c") else Color3.fromHex("#7fdc96"), a = if lit then 0 else .55 })
-		end
 		turn += ((if f.st == "sea" then f.rud or 0 else 0) * 75 - turn) * min(1, dt * 9)
 		p:pic(cx - 42, cy - 42, 84, 84, "i-wheel", { rot = turn, a = if on then 0 else .5 })
 		if G.helm then p:pic(cx - 8, cy - 8, 16, 16, if (f.rud or 0) < 0 then "i-l" else "i-r", { c = C.brown, a = if (f.rud or 0) == 0 then 1 else 0 }) end
-		if low then p:text(cx - 60, cy - R - 21, 120, 18, if left <= 0 then "水糧用完了" else "水糧快用完了", 12, { al = "c", c = Color3.fromHex("#ffb867"), out = Color3.fromRGB(10, 50, 66) }) end
+		-- 水糧：全隊一起吃，剩多少、還能撐幾天
+		local crew, full = W:stores()
+		local now = W:food()
+		local k = if full > 0 then now / full else 0
+		local col = if k < .15 then Color3.fromHex("#ff7a5c") elseif k < .3 then Color3.fromHex("#ffb867") else Color3.fromHex("#7fdc96")
+		local fx, fy = cx + R + 6, cy - 46
+		p:box(fx, fy, 178, 54, "dim", { r = 10, a = .3 })
+		p:pic(fx + 4, fy + 5, 34, 34, "a-food")
+		p:text(fx + 40, fy + 3, 132, 18, "水糧 " .. money(math.ceil(now)) .. " / " .. money(full), 14, { c = if k < .3 then col else nil })
+		p:box(fx + 40, fy + 23, 130, 8, "pill", { r = 4 })
+		if k > 0 then p:box(fx + 40, fy + 23, max(4, 130 * k), 8, "line", { r = 4, c1 = col }) end
+		p:text(fx + 40, fy + 33, 134, 18, if now <= 0 then "水糧用完了" else ("水手 %s 人　撐 %d 天"):format(money(crew), max(1, W:days())), 12, { c = if k < .3 then col else nil })
 		if W.mark then
 			local b, n = W:bearing(W.mark), X.place(W.mark)
 			local x = cx + R + 6
