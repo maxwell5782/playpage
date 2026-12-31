@@ -242,6 +242,7 @@ D.MERIT = { boss = 2, own = 1 }
 D.TIP = { cost = 500, gap = 150 } -- 在旅店花錢打聽急單
 D.RUSHBY = 0.35 -- 空船趕路的時間倍率
 D.NEAR = 0.45 -- 很近的地方不會開得太快，看得到船在走
+D.PORTR = 17 -- 離港口多近可以進港
 D.SPOT = { 20, 45 } -- 載貨時離海盜多近會被攔；打完離多遠才會再被攔
 D.NORTH = 5
 D.PIECES = 6
@@ -274,6 +275,12 @@ D.BOSSES = {
 	{ name = "黑帆夫人", sea = "西西里海峽", r = 10, at = .36, foes = { "b2", "p3", "flag" }, plan = "frigate", gold = 20000, safe = { 10, 11, 13, 14, 20 }, say = "「看到黑色的帆，就把貨準備好。」" },
 	{ name = "鐵錨老大", sea = "克里特海", r = 17, foes = { "b3", "p4", "p4", "p3" }, plan = "heavy", gold = 60000, safe = { 15, 17, 18, 19, 21, 28 }, say = "「你的船很漂亮，沉下去也會很漂亮。」" },
 	{ name = "黑潮船長", sea = "北大西洋", r = 22, foes = { "b4", "p4", "p4", "p4" }, plan = "liner", gold = 150000, safe = { 22, 25, 26, 27, 29 }, say = "「北邊的浪，只聽我的。」" },
+}
+-- 海上來往的別人的船：每段（週期）換一批貨；types 是船，n 是每條航線幾組，slow 是走完一趟的秒數倍率
+D.NPC = {
+	trade = { name = "商船隊", types = { "caravel", "caravel", "sloop" }, slow = 1.5 },
+	cargo = { name = "貨船", types = { "galleon" }, slow = 2.1 },
+	fish = { name = "漁船", types = { "boat" } },
 }
 return D
 
@@ -783,6 +790,7 @@ local function cell(x, z) return math.clamp(floor((x - G.x0) / C), 0, W - 1), ma
 local function mid(k) local i, j = (k - 1) % W, (k - 1) // W; return G.x0 + (i + .5) * C, G.z0 + (j + .5) * C end
 local function key(x, z) local i, j = cell(x, z); return j * W + i + 1 end
 
+function Nav.wet(x, z) return sea[key(x, z)] end
 -- 這個點被哪一片霧蓋住；"none" 是地圖外面的雲
 function Nav.fog(known, x, z)
 	local m = nil
@@ -928,6 +936,81 @@ function Nav.join(a, b) local l = table.clone(a); for i = 1, #b do table.insert(
 return Nav
 
 end
+MODS.Npc=function(script,require)
+
+-- 海上來往的別人的船隊：位置只由時間算出來，不用存檔，也不影響規則。
+local D = require(script and script.Parent.Data or "./Data")
+local Nav = require(script and script.Parent.Nav or "./Nav")
+local PORTS, ROUTES, GOODS = D.PORTS, D.ROUTES, D.GOODS
+local sin, cos, floor = math.sin, math.cos, math.floor
+local Npc = {}
+local REST = .06 -- 每趟有多少時間停在港裡（看不到）
+local function hash(a, b, c) local v = sin(a * 127.1 + b * 311.7 + (c or 0) * 74.7) * 43758.5453; return v - floor(v) end
+
+-- 現在在海上的船隊：{ id, kind, name, types, x, z, h, from, to, g }
+function Npc.list(w)
+	local out = {}
+	for r, R in ROUTES do
+		if not w:open(r) then continue end
+		for n = 1, 2 do
+			local kind = if n == 1 then "trade" else "cargo"
+			local time = R.dist / 11 * D.NPC[kind].slow + 14
+			local t = w.t / time + hash(r, n)
+			local cyc = floor(t)
+			local u = (t - cyc - REST) / (1 - REST * 2)
+			if u <= 0 or u >= 1 then continue end
+			local back = (cyc + n) % 2 == 0
+			local v = if back then 1 - u else u
+			local x, z = Nav.at(r, v)
+			local a, b = Nav.at(r, v + (if back then -.012 else .012))
+			local h = math.atan2(a - x, b - z)
+			local side = 5 + n * 2 -- 靠右走，來回的船不會撞在一起
+			local sx, sz = x - cos(h) * side, z + sin(h) * side
+			if Nav.wet(sx, sz) then x, z = sx, sz end
+			local from, to = if back then R.b else R.a, if back then R.a else R.b
+			local made = PORTS[from].made
+			table.insert(out, { id = r * 10 + n, kind = kind, name = PORTS[from].name .. D.NPC[kind].name, types = D.NPC[kind].types, x = x, z = z, h = h, from = from, to = to, g = made[floor(hash(r, n, cyc) * #made) + 1], seed = r * 31 + n * 7 + cyc })
+		end
+	end
+	for i, p in D.PORT_ORDER do -- 港外的漁船，繞著小圈撒網
+		if not w.known[p] then continue end
+		local P = PORTS[p]
+		for n = 1, 2 do
+			local a = math.rad(P.a) + (if n == 1 then .75 else -.8)
+			local d = 24 + n * 7
+			local c = w.t * .16 * (if n == 1 then 1 else -1) + hash(i, n) * 6.28
+			local x, z = P.sx + sin(a) * d + sin(c) * 6, P.sz + cos(a) * d + cos(c) * 6
+			if Nav.wet(x, z) then table.insert(out, { id = 1000 + i * 10 + n, kind = "fish", name = PORTS[p].name .. "漁船", types = D.NPC.fish.types, x = x, z = z, h = c + (if n == 1 then 1.57 else -1.57), from = p, to = p, g = "fish", seed = i * 13 + n + floor(w.t / 60) }) end
+		end
+	end
+	return out
+end
+
+-- 打招呼聽到的消息：現在哪裡的什麼貨特別貴、特別便宜，或哪條航線有海盜
+function Npc.tip(w, q)
+	local l = {}
+	for _, g in w:goods() do
+		for _, p in D.PORT_ORDER do
+			if not w.known[p] then continue end
+			local k = w.push[p][g] + w.wave[p][g]
+			local v = floor(w:price(p, g) + .5)
+			if w:made(p, g) then if k < -.04 then table.insert(l, { -k, ("%s的%s正便宜，一箱才 %d。"):format(PORTS[p].name, GOODS[g].name, v) }) end
+			elseif k > .04 then table.insert(l, { k + .02, ("%s最近很缺%s，一箱賣到 %d！"):format(PORTS[p].name, GOODS[g].name, v) }) end
+		end
+	end
+	table.sort(l, function(a, b) return a[1] > b[1] end)
+	local bad = {}
+	for r in ROUTES do if w:open(r) and #w:foes(r) > 0 then table.insert(bad, r) end end
+	if #bad > 0 and hash(q.seed, 3) < .3 then
+		local R = ROUTES[bad[floor(hash(q.seed, 4) * #bad) + 1]]
+		return ("%s和%s中間有海盜，載著貨要繞開。"):format(PORTS[R.a].name, PORTS[R.b].name)
+	end
+	if #l == 0 then return "今天風平浪靜，是個航海的好日子。" end
+	return l[floor(hash(q.seed, 5) * math.min(8, #l)) + 1][2]
+end
+return Npc
+
+end
 MODS.World=function(script,require)
 
 -- 船隊經營的規則（不含畫面）。船隊 1 是玩家親自帶的主力；2、3 要有提督，會自己來回買賣。
@@ -969,7 +1052,7 @@ function World.new()
 end
 
 -- ---------- 存檔：只存資料，讀回來時補上新版本多出來的欄位 ----------
-local KEEP = { "t", "gold", "nid", "earned", "nextRush", "wins", "trips", "ships", "own", "hired", "pieces", "share", "level", "dev", "fund", "pend", "wave", "tick", "push", "pir", "fleets", "known", "seed", "rich", "rush", "rival", "beatFlag", "beat", "task", "paid", "merit", "rank", "ownPaid", "tipT" }
+local KEEP = { "t", "gold", "nid", "earned", "nextRush", "wins", "trips", "ships", "own", "hired", "pieces", "share", "level", "dev", "fund", "pend", "wave", "tick", "push", "pir", "fleets", "known", "seed", "rich", "rush", "rival", "beatFlag", "beat", "task", "paid", "merit", "rank", "ownPaid", "tipT", "mark" }
 function World:save()
 	local o = {}
 	for _, k in KEEP do o[k] = self[k] end
@@ -990,6 +1073,9 @@ function World.load(o)
 		for _, s in w.ships do for i, b in D.BOSSES do if SHIPS[s.type].price >= SHIPS[b.plan].price then w.beat[i] = true end end end
 	end
 	for i, b in D.BOSSES do if w.beat[i] then w:calm(b) end end
+	-- 舊存檔的主力一趟只載一種貨
+	local h = w.fleets[1].hold
+	if h and h.g then w.fleets[1].hold = { l = { { g = h.g, n = h.n, cost = h.cost } }, debt = h.debt or 0 } end
 	-- 舊存檔沒有爵位：照打贏的頭目和獨佔的港口補功績，船隊原本多大就保留多大
 	if o.rank == nil then
 		for i in D.BOSSES do if w.beat[i] then w.task[i], w.paid[i] = true, true; w.merit += D.MERIT.boss end end
@@ -1034,17 +1120,26 @@ function World:able()
 	return #self:of(1) > 0 and (f.st == "idle" or f.st == "sea" or f.st == "sail" and f.pts ~= nil and not f.quest and not f.duty)
 end
 function World:pathTo(x, z, snap) local a, b = self:where(); return Nav.path(self, a, b, x, z, snap) end
--- 開 len 遠要幾秒；空船快很多
-function World:seaTime(len, full) return (96 * min(1, len / 120) + .5 * len) * self:time1() * (if full then 1 else D.RUSHBY + D.NEAR * max(0, 1 - len / 200)) end
+-- 再開 len 遠要幾秒：離港愈遠開得愈快，分幾次點也一樣快；空船快很多
+local function pace(d) return 96 * min(1, d / 120) + .5 * d end
+function World:run() local f = self.fleets[1]; return if f.st == "idle" then 0 elseif f.pts then (f.run or 0) + f.p * f.len else f.run or 0 end
+function World:seaTime(len, full)
+	local a = self:run()
+	return (pace(a + len) - pace(a)) * self:time1() * (if full then 1 else D.RUSHBY + D.NEAR * max(0, 1 - (a + len) / 200))
+end
 function World:time1() local f, v = self.fleets[1], math.huge; for _, t in self:types(f) do v = min(v, SHIPS[t].speed) end; return 1 / v / self:perk(f, "speed") end
 function World:cruise(p, o)
 	local f = self.fleets[1]
 	for i, v in p do p[i] = round(v * 10) / 10 end
+	local len, run = max(.1, Nav.len(p)), self:run()
+	local dur = max(.5, o.dur or self:seaTime(len, f.hold ~= nil))
+	if f.st == "idle" and f.hold then self.trips += 1 end
+	f.run = run
 	f.pts, f.len, f.p, f.st = p, max(.1, Nav.len(p)), 0, "sail"
 	f.from, f.to, f.r, f.foes, f.legs, f.loop = f.port, o.to, o.r, o.foes, nil, false
 	f.met, f.meet = false, if o.meet then min(.999, o.meet / f.len) else nil
 	f.hunt, f.prey, f.turn, f.lane = nil, nil, o.turn, o.lane
-	f.dur = max(.5, o.dur or self:seaTime(f.len, f.hold ~= nil))
+	f.dur = dur
 	self:emit("depart", { f = f })
 end
 function World:sail(x, z) -- 開到海面上的一點，停在那裡
@@ -1084,8 +1179,43 @@ function World:sailing(f, dt)
 	local x, z, h = self:where()
 	f.pts, f.meet, f.prey, f.turn, f.skip = nil, nil, nil, nil, nil
 	if f.to then self:arrive(f); return end
-	f.st, f.x, f.z, f.h = "sea", x, z, h
+	f.st, f.x, f.z, f.h, f.run = "sea", x, z, h, (f.run or 0) + f.len
 	self:emit("anchor", { f = f })
+end
+
+-- 出航：離開碼頭，停在港外，接下來由玩家自己開
+function World:leave()
+	local f = self.fleets[1]
+	if not self:ready() then return false end
+	local P = PORTS[f.port]
+	f.st, f.x, f.z, f.h, f.run = "sea", P.sx, P.sz, math.rad(P.a), 0
+	if f.hold then self.trips += 1 end
+	self:emit("leave", { f = f })
+	return true
+end
+-- 主力旁邊有沒有港口可以進
+function World:near()
+	local f = self.fleets[1]
+	if f.st ~= "sea" and not (f.st == "sail" and f.pts and not f.quest and not f.duty) then return nil end
+	local x, z = self:where()
+	local m, v = nil, D.PORTR ^ 2
+	for _, p in D.PORT_ORDER do if self.known[p] then local d = (PORTS[p].sx - x) ^ 2 + (PORTS[p].sz - z) ^ 2; if d < v then m, v = p, d end end end
+	return m
+end
+function World:dock(p)
+	local f = self.fleets[1]
+	if self:near() ~= p then return false end
+	f.pts, f.meet, f.prey, f.turn, f.skip, f.hunt = nil, nil, nil, nil, nil, nil
+	f.to = p
+	if self.mark == p then self.mark = nil end
+	self:arrive(f)
+	return true
+end
+-- 記號到主力的方向和距離
+function World:bearing(p)
+	local x, z = self:where()
+	local a, b = PORTS[p].sx - x, PORTS[p].sz - z
+	return math.atan2(a, b), math.sqrt(a * a + b * b)
 end
 
 -- ---------- 港口設施：主力停在那裡才能用 ----------
@@ -1134,6 +1264,7 @@ function World:nearest(ok)
 	end
 	return if v < 1e9 then m else nil
 end
+-- 自動開到港口裡；畫面上沒有這個指令，給模擬和測試用
 function World:goto(p) -- 開到某個港；空船很快，也不會被海盜攔
 	if not self:able() or self:here() == p or not self.known[p] then return false end
 	local l = self:pathTo(PORTS[p].sx, PORTS[p].sz, 6)
@@ -1327,6 +1458,76 @@ function World:loadUp(f, g)
 		f.hold = { g = g, n = n, cost = c, debt = c - pay }
 	end
 end
+-- 主力買貨：可以混裝。lot 是 { 貨 = 箱數 }
+function World:held(g) local h, n = self.fleets[1].hold, 0; if h then for _, q in h.l do if not g or q.g == g then n += q.n end end end; return n end
+function World:purse() local h = self.fleets[1].hold; return max(self.gold, D.CREDIT - (h and h.debt or 0)) end
+function World:lotCost(lot)
+	local f, c = self.fleets[1], 0
+	for g, n in lot do if n > 0 then c += self:buyCost(f.port, g, n, self:perk(f, "buy")) end end
+	return c
+end
+-- 其他貨都照 lot 買的時候，g 最多還能買幾箱
+function World:room(lot, g)
+	local f = self.fleets[1]
+	local cap, spend = self:cap(self:types(f)) - self:held(), self:purse()
+	for k, n in lot do if k ~= g and n > 0 then cap -= n; spend -= self:buyCost(f.port, k, n, self:perk(f, "buy")) end end
+	if not self:made(f.port, g) or spend <= 0 then return 0 end
+	local n = max(0, floor(min(cap, self:lim(f.port) - self:held(g))))
+	while n > 0 and self:buyCost(f.port, g, n, self:perk(f, "buy")) > spend do n -= 1 end
+	return n
+end
+function World:buyLot(lot)
+	local f = self.fleets[1]
+	if not self:ready() then return 0 end
+	local got = 0
+	for _, g in D.GOOD_ORDER do
+		local n = min(lot[g] or 0, self:room({}, g))
+		if n <= 0 then continue end
+		local c = self:buyCost(f.port, g, n, self:perk(f, "buy"))
+		local pay = min(c, max(0, self.gold))
+		self.gold -= pay
+		self.pend[f.port][g] += D.UP * self:deep(f.port) * n
+		local h = f.hold or { l = {}, debt = 0 }
+		f.hold = h
+		h.debt += c - pay
+		local q = nil
+		for _, k in h.l do if k.g == g then q = k end end
+		if q then q.n += n; q.cost += c else table.insert(h.l, { g = g, n = n, cost = c }) end
+		got += n
+	end
+	return got
+end
+-- 船上的貨在 p 賣 n 箱值多少；產地只肯照原價收回
+function World:worthOf(p, q, n)
+	local v = self:sellMain(p, q.g, n)
+	return if self:made(p, q.g) then min(v, round(q.cost * n / q.n)) else v
+end
+function World:sellLot(lot) -- lot 是 nil 就全部賣掉
+	local f = self.fleets[1]
+	local h = f.hold
+	if f.st ~= "idle" or not h then return 0 end
+	local sum = 0
+	for i = #h.l, 1, -1 do
+		local q, r = h.l[i], self.rush
+		local n = min(q.n, if lot then lot[q.g] or 0 else q.n)
+		if n <= 0 then continue end
+		local m = if r and r.p == f.port and r.g == q.g then min(n, r.n) else 0
+		local v, c = self:worthOf(f.port, q, n), round(q.cost * n / q.n)
+		self.gold += v
+		self.pend[f.port][q.g] -= D.DOWN * self:deep(f.port) * (n - m)
+		self.earned += v - c
+		f.gain += v - c
+		q.n -= n; q.cost -= c
+		if q.n <= 0 then table.remove(h.l, i) end
+		sum += v
+		self:emit("sold", { f = f, inc = v - c, v = v, g = q.g, n = n, p = f.port, rush = m })
+		if m > 0 then r.n -= m; if r.n <= 0 then self:endRush(true) end end
+	end
+	local pay = min(h.debt, max(0, self.gold))
+	self.gold -= pay; h.debt -= pay
+	if #h.l == 0 then f.hold = nil end
+	return sum
+end
 function World:go(f, r, to, foes, dur)
 	f.st, f.p, f.loop, f.r, f.from, f.to, f.met, f.foes = "sail", 0, false, r, f.port, to, false, foes
 	f.dur = if dur and dur > 0 then dur else self:time(r, self:types(f), self:perk(f, "speed"))
@@ -1343,16 +1544,17 @@ end
 
 -- ---------- 主力船隊：每一趟都由玩家下令 ----------
 function World:ready() return self.fleets[1].st == "idle" and #self:of(1) > 0 end
-function World:voyage(to, g)
+-- 買好貨、照航線開到鄰港；和 goto 一樣給模擬和測試用
+function World:voyage(to, lot)
 	local f = self.fleets[1]
 	local r = self:link(f.port, to)
 	if not self:ready() or f.hold or not r or not self:open(r) then return false end
-	self:loadUp(f, g)
+	if type(lot) == "string" then lot = { [lot] = self:room({}, lot) } end
+	if lot then self:buyLot(lot) end
 	self:cruise(Nav.lane(r, ROUTES[r].a ~= f.port), { to = to, lane = r, dur = self:time(r, self:types(f), self:perk(f, "speed")) * (if f.hold then 1 else D.RUSHBY) })
-	self.trips += 1
 	return true
 end
-function World:unload() local f = self.fleets[1]; if f.st ~= "idle" or not f.hold then return 0 end; return self:cash(f) end
+function World:unload() return self:sellLot(nil) end
 function World:north() local n = 0; for p in self.own do if not PORTS[p].north then n += 1 end end; return n >= D.NORTH end
 function World:can(k)
 	local q = FOGS[k]
@@ -1397,20 +1599,18 @@ end
 function World:chest()
 	if not self.rich and count(self.pieces) >= D.PIECES then self.rich = true; self.gold += D.TREASURE; self:emit("chest") end
 end
-function World:cash(f)
-	local h, q, main = f.hold, self.rush, f.i == 1
-	local m = if main and q and q.p == f.port and q.g == h.g then min(h.n, q.n) else 0
-	local v = if main then self:sellMain(f.port, h.g, h.n) else self:sellFor(f.port, h.g, h.n)
+function World:cash(f) -- 自動船隊到港賣貨
+	local h = f.hold
+	local v = self:sellFor(f.port, h.g, h.n)
 	local inc = v - h.cost
 	self.gold = max(0, self.gold + v - (h.debt or 0))
-	self.pend[f.port][h.g] -= D.DOWN * self:deep(f.port) * (h.n - m)
+	self.pend[f.port][h.g] -= D.DOWN * self:deep(f.port) * h.n
 	self.earned += inc
 	f.gain += inc
 	table.insert(f.hist, { self.t, inc })
 	if #f.hist > 30 then table.remove(f.hist, 1) end
 	f.hold = nil
-	self:emit("sold", { f = f, inc = inc, v = v, g = h.g, n = h.n, p = f.port, rush = m })
-	if m > 0 then q.n -= m; if q.n <= 0 then self:endRush(true) end end
+	self:emit("sold", { f = f, inc = inc, v = v, g = h.g, n = h.n, p = f.port, rush = 0 })
 	return v
 end
 function World:endRush(ok) self.rush = nil; self.nextRush = self.t + D.RUSH.gap; self:emit("rushEnd", { ok = ok }) end
@@ -1524,7 +1724,7 @@ function World:budget(f)
 	local h = f.hold
 	if not h then return self.gold end
 	local p = f.st == "sail" and f.to or f.port
-	return self.gold + (if f.i > 1 then self:sellFor(p, h.g, h.n) else self:sellMain(p, h.g, h.n)) - (h.debt or 0)
+	return self.gold + self:sellFor(p, h.g, h.n) - (h.debt or 0)
 end
 function World:rate(f)
 	local s, first = 0, nil
@@ -1641,6 +1841,15 @@ function World:settle(f)
 		end
 		self.wins += 1
 		if table.find(q.foes, "flag") and not self.pieces.flag then self.beatFlag = true; self.pieces.flag = true; q.piece = true end
+	elseif f.hold and f.i == 1 then
+		local h, keep = f.hold, 1 - D.LOSS
+		for i = #h.l, 1, -1 do
+			local g = h.l[i]
+			local n, c = round(g.n * keep), round(g.cost * (1 - keep))
+			q.lost += c
+			if n > 0 then g.n, g.cost = n, g.cost - c else table.remove(h.l, i) end
+		end
+		if #h.l == 0 then self.gold = max(0, self.gold - h.debt); f.hold = nil end
 	elseif f.hold then
 		local h, keep = f.hold, 1 - D.LOSS
 		q.lost = round(h.cost * (1 - keep))
@@ -3933,6 +4142,7 @@ local Lighting = game:GetService("Lighting")
 local Assets = require(script.Parent.Assets)
 local Map = require(script.Parent.MapData)
 local Nav = require(script.Parent.Nav)
+local Npc = require(script.Parent.Npc)
 local D = require(script.Parent.Data)
 local Fight = require(script.Parent.Fight)
 local SHIPS, FOES, PORTS, ROUTES, FOGS = D.SHIPS, D.FOES, D.PORTS, D.ROUTES, D.FOGS
@@ -4135,7 +4345,8 @@ local function unit(key, type, team)
 	local fine = View.fine and Assets.fine[type] or false
 	if o and o.type == type and o.fine == fine then return o end
 	if o then for _, p in o.parts do p:Destroy() end end
-	o = Assets.ship(type, team, fine)
+	o = Assets.ship(type, if team == "n" then nil else team, fine)
+	o.team = team -- n 是路過的船，和自己的船用同一套帆
 	o.fine = fine
 	o.type, o.roll, o.sm, o.k = type, 0, 0, 0
 	local hull = o.parts[o.hull]
@@ -4366,6 +4577,20 @@ function View.mapShips(dt, pick)
 			end
 		end
 	end
+	-- 來往的商船和漁船：只畫鏡頭附近的
+	View.npcs = {}
+	if View.at > 1.15 then
+		local far = View.w / View.at * .75 + 30
+		for _, q in Npc.list(W) do
+			if (q.x - View.x) ^ 2 + (q.z - View.z) ^ 2 > far * far then continue end
+			table.insert(View.npcs, q)
+			local c, n = SHIPS[q.types[1]].len * SC[q.types[1]] * MS * .85, #q.types
+			for i, t in q.types do
+				local back, side = (i - 1) * c * .95, if n > 1 then ((i % 2) - .5) * c * .8 else 0
+				put("n" .. q.id .. "_" .. i, t, "n", q.x - sin(q.h) * back + cos(q.h) * side, q.z - cos(q.h) * back - sin(q.h) * side, q.h, if q.kind == "fish" then 2 else 6, q.id + i, .85)
+			end
+		end
+	end
 	for _, q in View.bosses() do
 		for i, k in q.foes do
 			local t = FOES[k].type
@@ -4419,60 +4644,54 @@ function View.wayTo(f)
 	for i = n + 1, #way do if way[i].Parent then way[i].Parent = nil end end
 end
 
--- ---------- 編隊：選中的船排成隊形往前航行 ----------
+-- ---------- 編隊：船在海上排成兩排，往右航行 ----------
 local ms = nil
 function View.resetMuster() ms = nil end
 function View.muster(dt, ids)
-	if not ms then ms = { z = 0, at = {}, R = 0, cx = 0, cz = 0, fresh = true } end
+	if not ms then ms = { z = 0, at = {}, R = 0, fresh = true } end
 	local m = ms
 	View.fine = true
 	m.z += dt * 7
 	local l = {}
 	for _, id in ids do local s = W:ship(id); if s then table.insert(l, s) end end
 	l = bigFirst(l)
-	local side, back, tgt = { 0, 0 }, { 0, 0 }, {}
-	for n, s in l do
-		local q = SHIPS[s.type]
-		if n == 1 then tgt[s.id] = { 0, 0 }; side = { q.beam / 2 + 4, q.beam / 2 + 4 }; back = { q.len * .3, q.len * .2 }; continue end
-		local i = (n - 1) % 2 + 1
-		local odd = i == 2
-		local x = side[i] + q.beam / 2 + 2
-		tgt[s.id] = { x * (if odd then 1 else -1), -(back[i] + q.len * .3) }
-		side[i] = x + q.beam / 2
-		back[i] += q.len * .55
+	local L = if #l > 0 then SHIPS[l[1].type].len else 10
+	local tgt, back = {}, if #l > 3 then math.ceil(#l / 2) else 0
+	for n, s in l do -- 大船在後排，小船在前排；兩排錯開
+		local far = n <= back
+		local k, i = if far then back else #l - back, if far then n else n - back
+		tgt[s.id] = { ((k + 1) / 2 - i) * L * 1.3 + (if back == 0 then 0 elseif far then -.22 else .22) * L, if back > 0 then (if far then -.5 else .5) * L * 1.05 elseif #l > 1 then (i % 2 - .5) * L * .5 else 0 }
 	end
-	local x0, x1, z0, z1, top = 0, 0, 0, 0, 8
-	for _, s in l do
-		local t, q = tgt[s.id], SHIPS[s.type]
-		x0, x1 = min(x0, t[1] - q.beam), max(x1, t[1] + q.beam)
-		z0, z1 = min(z0, t[2] - q.len / 2), max(z1, t[2] + q.len / 2)
-		top = max(top, q.len * .8)
-		if not m.at[s.id] then m.at[s.id] = { x = t[1] * (if m.fresh then 1 else 1.6), z = if m.fresh then t[2] - 8 else t[2] - 55 - q.len, type = s.type } end
-	end
+	local R0 = max(L * 1.5, L * 1.3 * (if back > 0 then back else #l))
+	m.R = if m.fresh then R0 else m.R + (R0 - m.R) * (1 - math.exp(-dt * 1.9))
+	m.L = L
+	for _, s in l do local t = tgt[s.id]; if not m.at[s.id] then m.at[s.id] = { x = t[1] - (if m.fresh then L * .4 else R0 * 1.2), z = t[2], type = s.type } end end
 	local e, live = 1 - math.exp(-dt * 1.9), {}
-	m.cx += ((x0 + x1) / 2 - m.cx) * (if m.fresh then 1 else e)
-	m.cz += ((z0 + z1) / 2 - m.cz) * (if m.fresh then 1 else e)
-	local R0 = if #l > 0 then math.sqrt((x1 - x0) ^ 2 + (z1 - z0) ^ 2) / 2 else 12
-	m.R = if m.fresh then R0 else m.R + (R0 - m.R) * e
-	m.top, m.fresh = top, false
+	m.fresh = false
 	for id, a in m.at do
 		local t, q, v = tgt[id], SHIPS[a.type], 8
 		if t then
-			local dz = t[2] - a.z
-			v += clamp(dz * .5, 0, 9)
-			a.x += (t[1] - a.x) * e; a.z += dz * e
+			local dx = t[1] - a.x
+			v += clamp(dx * .5, 0, 9)
+			a.x += dx * e; a.z += (t[2] - a.z) * e
 		else
-			a.z -= dt * 26
-			a.x += (if a.x < 0 then -1 else 1) * dt * 7
-			if a.z < -140 then m.at[id] = nil; continue end
+			a.x -= dt * L * 1.5
+			if a.x < -R0 * 1.6 then m.at[id] = nil; continue end
 		end
 		local key = "m" .. id
 		live[key] = true
-		pose(unit(key, a.type, nil), { x = WAR.X + a.x, z = WAR.Z + a.z + m.z - 400, h = 0, v = v, w = 0, len = q.len, beam = q.beam, id = id, hp = 1, max = 1, dead = 0 }, 1, dt)
+		pose(unit(key, a.type, nil), { x = WAR.X + a.x + m.z - 400, z = WAR.Z + a.z, h = pi / 2, v = v, w = 0, len = q.len, beam = q.beam, id = id, hp = 1, max = 1, dead = 0 }, 1, dt)
 	end
 	if m.z > 900 then m.z = 0; for _, o in units do o.trail:Clear(); o.trail2:Clear() end end
 	for k in units do if not live[k] then drop(k) end end
 	flush()
+end
+-- 編隊裡的一艘船在畫面上的位置：水面上的中心、左右半寬
+function View.musterAt(id)
+	local a = ms and ms.at[id]
+	if not a then return nil end
+	local x, q = a.x + ms.z - 400, SHIPS[a.type]
+	return cam:WorldToViewportPoint(WAR + V3(x, 1, a.z)), cam:WorldToViewportPoint(WAR + V3(x + q.len * .62, 1, a.z)), cam:WorldToViewportPoint(WAR + V3(x, q.len * .7, a.z))
 end
 -- ---------- 船塢 ----------
 local yard = nil
@@ -4579,6 +4798,8 @@ end
 
 -- ---------- 鏡頭 ----------
 local TILT, PMAX, FOV = { map = 1.05, war = 1.1 }, 7, 48
+-- 拉近就放低：看全圖時幾乎往正下方看，航行時斜斜地看海
+local function tilt() return TILT.map - .27 * clamp((View.at - 1.8) / 1.6, 0, 1) end
 local tan = math.tan(math.rad(FOV / 2))
 local pos, look, snap, lastMode, shake = V3(), V3(), true, "", 0
 function View.snap() snap = true end
@@ -4599,7 +4820,7 @@ function View.drag(dx, dy, free)
 	View.follow = false
 	local a, b, c, d = View.known(free)
 	View.x = clamp(View.x - dx / View.at, a, b)
-	View.z = clamp(View.z - dy / View.at / sin(TILT.map), c, d)
+	View.z = clamp(View.z - dy / View.at / sin(tilt()), c, d)
 end
 function View.spin(x, y, dx, dy)
 	local s = sin(TILT.war)
@@ -4617,9 +4838,12 @@ function View.camera(dt, mode, o)
 		local a, r = .8 + sin(t * .22) * .22, (len * 1.45 + 5) * 1.12
 		P, L = WAR + V3(sin(a) * r, len * .5 + 1.5, cos(a) * r), WAR + V3(0, len * .3, 0)
 	elseif mode == "muster" and ms then
-		local a, r = .62 + sin(View.T * .16) * .16, (ms.R * 1.55 + ms.top * .75 + 7) * 1.12
-		local c = WAR + V3(ms.cx, 0, ms.z + ms.cz - 400)
-		P, L = c + V3(sin(a) * r, ms.top * .36 + r * .14 + 1, cos(a) * r), c + V3(0, ms.top * .32, 0)
+		-- 從側面斜斜看下去；上面留給人物和數值
+		local e, r = .56, ms.R / (2 * tan * asp * .66)
+		r = max(r, ms.L * 2.3 / (2 * tan * .62))
+		local c = WAR + V3(ms.z - 400, 0, 0)
+		L = c + V3(0, r * tan * .2, 0)
+		P = L + V3(0, sin(e) * r, cos(e) * r)
 		snap = true
 	elseif mode == "war" then
 		local F, e = o.F, TILT.war
@@ -4644,11 +4868,11 @@ function View.camera(dt, mode, o)
 		P = L + V3(sy * cos(e) * r, sin(e) * r, cy * cos(e) * r)
 	else
 		mode = "map"
-		local e = TILT.map
+		local e = tilt()
 		local se = sin(e)
 		if View.follow then local q = View.whereIs(W.fleets[1]); View.x, View.z = q.X, q.Y end
 		View.p = clamp(View.p, View.pmin(o.free), PMAX)
-		local p, x, z, sy = View.p, View.x, View.z, 22
+		local p, x, z, sy = View.p, View.x, View.z, 0
 		if o.focus and #o.focus > 0 then
 			local x0, x1, z0, z1 = 1e9, -1e9, 1e9, -1e9
 			for _, q in o.focus do x0, x1, z0, z1 = min(x0, q.X), max(x1, q.X), min(z0, q.Y), max(z1, q.Y) end
@@ -4716,6 +4940,7 @@ MODS.Sheets=function(script,require)
 local D = require(script.Parent.Data)
 local Fight = require(script.Parent.Fight)
 local Paint = require(script.Parent.Paint)
+local View = require(script.Parent.View)
 local SHIPS, FOES, GOODS, PORTS, ROUTES, FOGS, ADMS, RIVAL = D.SHIPS, D.FOES, D.GOODS, D.PORTS, D.ROUTES, D.FOGS, D.ADMS, D.RIVAL
 local C, max, min, floor, ceil = Paint.C, math.max, math.min, math.floor, math.ceil
 local FC = { Color3.fromHex("#e2572f"), Color3.fromHex("#1f8fae"), Color3.fromHex("#8a55b0") }
@@ -4759,10 +4984,20 @@ return function(G)
 	local function goText(p)
 		local W = G.W
 		if W:here() == p then return "就在這裡，進去" end
-		local v = W:far(p)
-		return if v then ("開到%s，約 %d 秒"):format(PORTS[p].name, max(1, ceil(v))) else "先把船編進主力"
+		return if #W:of(1) > 0 then ("在羅盤標出%s，開過去"):format(PORTS[p].name) else "先把船編進主力"
 	end
 	X.goText = goText
+	-- 店裡的面板排在中間，左邊是米洛、右邊是指令；編隊整片都是海，只有挑船時才有面板
+	local SHOP = { buy = true, sell = true, rush = true, market = true }
+	function X.shop() return SHOP[G.sheet] == true end
+	function X.bare() return G.sheet == "team" and not (G.draft and G.draft.pick) end
+	function X.gapR() return if X.shop() or G.sheet == "team" then 92 else 0 end
+	-- 多遠、哪個方向
+	local WAY = { "往南", "往東南", "往東", "往東北", "往北", "往西北", "往西", "往西南" }
+	function X.away(p)
+		local a, d = G.W:bearing(p)
+		return if d < 17 then "就在這裡" else (if d < 160 then "近" elseif d < 340 then "中" elseif d < 580 then "遠" else "很遠") .. "，" .. WAY[floor((a % (math.pi * 2)) / (math.pi / 4) + .5) % 8 + 1]
+	end
 	-- 主力正要去哪裡
 	function X.whither(f)
 		if f.quest then return "霧裡" end
@@ -4807,18 +5042,17 @@ return function(G)
 		head:box(0, 0, PW, 44, "bar")
 		head:text(16, 0, 300, 44, t, 19, { c = C.title })
 		if right then head:box(PW - 118, 8, 62, 28, "alt", { act = right[2] }); head:text(PW - 118, 8, 62, 28, right[1], 13, { al = "c" }) end
+		if X.shop() then return end
 		head:box(PW - 46, 6, 36, 32, "alt", { act = "close" })
 		head:text(PW - 46, 6, 36, 32, "×", 17, { al = "c" })
 	end
 	local function tabs(l)
 		head:box(0, 0, PW, 44, "bar")
-		local x = if #l > 2 then 66 else 12
-		if #l > 2 then head:text(16, 0, 60, 44, "編隊", 19, { c = C.title }) end
+		local x = 12
 		local w = (PW - 56 - x) / #l - 6
 		for _, t in l do
 			head:box(x, 6, w, 32, if t.on then "go" else "alt", { act = t.act, d = t.d })
-			if t.c then head:box(x + 8, 15, 8, 14, "red", { c1 = t.c, r = 2 }) end
-			head:text(x + (if t.c then 10 else 0), 6, w - (if t.c then 10 else 0), 32, t.t, 14, { al = "c", c = if t.on then C.brown else C.ink })
+			head:text(x, 6, w, 32, t.t, 14, { al = "c", c = if t.on then C.brown else C.ink })
 			x += w + 6
 		end
 		head:box(PW - 46, 6, 36, 32, "alt", { act = "close" })
@@ -4918,9 +5152,9 @@ return function(G)
 	-- ---------- 買賣 ----------
 	local function rushRow(q, here)
 		local W = G.W
-		local from = nil
+		local from, tip = nil, "多載的照行情賣"
 		for _, p in W:dests(q.p) do if W:made(p, q.g) and (not from or PORTS[p].price[q.g] < PORTS[from].price[q.g]) then from = p end end
-		local tip = if here == q.p and from then "先去" .. PORTS[from].name .. "買" elseif from and (not here or not W:link(here, q.p)) then "從" .. PORTS[from].name .. "送過去" else "多載的照行情賣"
+		if from then tip = PORTS[from].name .. "買得到" end
 		body:box(12, y, IW, 44, "card", { stroke = C.gold, sw = 2 })
 		body:pic(16, y + 3, 38, 38, "a-" .. q.g)
 		body:text(60, y + 4, 300, 17, PORTS[q.p].name .. "急單・" .. tip, 12, { c = C.dim })
@@ -4928,88 +5162,122 @@ return function(G)
 		body:text(12, y, IW - 12, 44, clock(q.t1 - W.t), 18, { al = "r" })
 		y += 52
 	end
-	function X.trade()
+	local TINT = { salt = "#efe6d0", oil = "#a8b545", wine = "#8b4f9a", food = "#d9b45a", wool = "#cfc4b4", cloth = "#4f86b8", coral = "#e2705a", glass = "#7fd0d6", silk = "#d57fae", carpet = "#b5452f", spice = "#d8862a", sugar = "#f6f3ea", fish = "#7f9db5", wood = "#8a5f38" }
+	-- 一種貨一列：左邊名字和說明，中間價錢，右邊減、數量、加
+	local function lotRow(g, price, note, nc, n, full)
+		body:box(12, y, IW, 58, if n > 0 then "on" else "card", { act = "fill", d = { g = g } })
+		body:pic(18, y + 6, 46, 46, "a-" .. g)
+		body:text(72, y + 7, 120, 22, GOODS[g].name, 17)
+		body:text(72, y + 31, 170, 18, note, 12, { c = nc })
+		body:text(200, y + 7, 70, 22, tostring(price), 18, { al = "r", c = C.gold })
+		local x = 12 + IW - 146
+		for i, q in { { "−", -1, n <= 0 }, { "＋", 1, n >= full } } do
+			local bx = x + (i - 1) * 100
+			body:box(bx, y + 9, 40, 40, if q[3] then "off" else "alt", { act = "lot", d = { g = g, v = q[2] }, off = q[3] }); body:text(bx, y + 9, 40, 40, q[1], 19, { al = "c" })
+		end
+		body:text(x + 40, y + 9, 60, 40, tostring(n), 18, { al = "c", c = if n > 0 then C.gold else C.dim })
+		y += 64
+	end
+	-- 船艙：一條長條，每種貨一段顏色，準備買的也算進去
+	local function holdBar(lot, tail)
+		local W = G.W
+		local cap, used, x, l = W:cap(W:types(W.fleets[1])), 0, 12 + 12, {}
+		local w = IW - 24
+		body:box(12, y, IW, 74, "card")
+		body:box(x, y + 31, w, 13, "pill", { r = 6 })
+		local sum = {}
+		for _, g in D.GOOD_ORDER do local n = W:held(g) + (lot[g] or 0); if n > 0 then sum[g] = n; used += n end end
+		for _, g in D.GOOD_ORDER do
+			local n = sum[g]
+			if not n then continue end
+			local k = w * n / max(1, cap)
+			body:box(x, y + 31, max(2, k), 13, "line", { c1 = Color3.fromHex(TINT[g]), r = 2 })
+			x += k
+			table.insert(l, GOODS[g].name .. " " .. n)
+		end
+		body:text(24, y + 6, 120, 20, "船艙", 13, { c = C.dim })
+		body:text(12, y + 5, IW - 12, 22, ("%d / %d 箱"):format(used, cap), 16, { al = "r", c = C.gold })
+		body:text(24, y + 49, w, 18, if #l > 0 then table.concat(l, "　") else "還是空的", 12, { c = C.dim })
+		if tail then body:text(12, y + 49, IW - 12, 18, tail, 12, { al = "r", c = C.dim }) end
+		y += 82
+	end
+	-- 已找到的港口裡，哪裡收購價最高
+	local function best(g)
+		local W, m = G.W, nil
+		for _, p in D.PORT_ORDER do if W.known[p] and not W:made(p, g) and (not m or W:price(p, g) > W:price(m, g)) then m = p end end
+		return m
+	end
+	X.best = best
+	function X.buy()
 		local W, d = G.W, G.draft
 		local f = W.fleets[1]
-		local p, types = f.port, W:types(f)
-		local kb, cap, hold, gold, foes = W:perk(f, "buy"), W:cap(types), f.hold, W:budget(f), W:foes(d.r)
-		local lim, only, tut = min(cap, W:lim(p)), if G.tut == 1 then "salt" elseif G.tut == 5 then "oil" else nil, G.tut
-		local n = if d.g then W:afford(p, d.g, cap, gold, kb) else 0
-		local cost = if d.g then W:buyCost(p, d.g, n, kb) else 0
-		local Q = W.rush
-		local function urgent(g) return Q and Q.p == d.to and Q.g == g end
-		title(PORTS[p].name .. "交易所・" .. (if hold then "賣貨" else "買貨"), if tut > 7 then { "行情", "market" } else nil)
-		if f.adm then
-			head:pic(222, 4, 36, 36, "f-" .. f.adm)
-			head:text(260, 0, 96, 44, ADMS[f.adm].perk, 12, { c = C.up })
+		local p, lot, n = f.port, d.lot, 0
+		title(PORTS[p].name .. "交易所・買貨")
+		head:text(PW - 160, 0, 146, 44, clock(W.tick) .. " 後變價", 12, { al = "r", c = C.dim })
+		for g in lot do lot[g] = min(lot[g], W:room(lot, g)); n += lot[g] end
+		for _, g in PORTS[p].made do
+			local b, full = best(g), W:room(lot, g)
+			lotRow(g, floor(W:price(p, g) * W:perk(f, "buy") + .5), if full == 0 and W:held() < W:cap(W:types(f)) and W:held(g) < W:lim(p) and n == 0 then "金幣不夠" elseif b then ("%s賣 %d"):format(PORTS[b].name, floor(W:price(b, g) + .5)) else "特產", C.up, lot[g] or 0, full)
 		end
-		if hold then
-			local v = W:sellMain(p, hold.g, hold.n)
-			local q = v - hold.cost
-			body:box(12, y, IW, 78, "card")
-			body:pic(18, y + 7, 64, 64, "a-" .. hold.g)
-			body:text(92, y + 6, 340, 18, ("%s %d 箱%s"):format(GOODS[hold.g].name, hold.n, if Q and Q.p == p and Q.g == hold.g then "・急單三倍價" else ""), 14)
-			body:text(92, y + 25, 340, 26, "賣得 " .. money(v), 22, { c = cls(q) })
-			body:text(92, y + 53, 340, 18, ("買時花 %s，%s %s"):format(money(hold.cost), if q >= 0 then "賺" else "虧", money(q)), 13, { c = C.dim })
-			y += 86
-		end
-		if not hold or tut > 7 then
-			if Q and not hold then rushRow(Q, p)
-			else lab(if hold then "賣完買這裡的貨走" else "買哪種貨去賣", if lim < cap then ("一次最多買 %d 箱（發展度 %d）"):format(lim, floor(W.dev[p])) else ("船上能放 %d 箱"):format(cap)) end
-			goodGrid(PORTS[p].made, function(g)
-				local b = W:price(p, g) * kb
-				local v = if urgent(g) then PORTS[d.to].price[g] * D.RUSH.k else W:price(d.to, g)
-				local no = W:afford(p, g, 1, gold, kb) == 0
-				return { v = tostring(floor(b + .5)), vc = if no then C.dn else C.ink, small = ("%s賣 %d"):format(two(d.to), floor(v + .5)), sc = if v < b then C.dn elseif urgent(g) then C.up else C.dim, on = d.g == g, hot = only == g and d.g ~= g, dim = only ~= nil and only ~= g, act = "cargo", d = { g = g } }
-			end)
-			if tut > 7 then body:text(12, y - 4, IW, 18, clock(W.tick) .. " 後變價", 12, { c = C.dim, al = "r" }); y += 16 end
-			if not hold then
-				lab("開去哪裡", if d.g then "載" .. GOODS[d.g].name .. "去能賺多少" else "載最好賣的貨能賺多少")
-				local ds = W:dests(p)
-				grid(ds, if #ds < 3 or #ds == 4 then 2 else 3, 46, function(q, x, yy, w)
-					local r, best = W:link(p, q), -math.huge
-					for _, g in (if d.g then { d.g } else PORTS[p].made) do
-						local k = W:afford(p, g, cap, gold, kb)
-						best = max(best, W:sellMain(q, g, k) - W:buyCost(p, g, k, kb))
-					end
-					body:box(x, yy, w, 46, if d.to == q then "on" else "card", { act = "to", d = { p = q } })
-					mid(x, yy + 4, w, PORTS[q].name, 14)
-					body:text(x + 8, yy + 25, w - 16, 16, sign(best), 13, { c = cls(best) })
-					body:text(x + 8, yy + 25, w - 16, 16, floor(W:time(r, types, W:perk(f, "speed")) + .5) .. " 秒", 12, { c = C.dim, al = "r" })
-					skulls(x + 6, yy + 5, #W:foes(r))
-				end)
-				if #foes > 0 then warRow(W:arm(types, f), foes) end
-			end
-		end
-		if hold then
-			local debt = hold.debt or 0
-			buttons({ { t = ("賣掉，得 %s 金幣"):format(money(max(0, W:sellMain(p, hold.g, hold.n) - debt))), act = "unload", st = "gohot" } }, if debt >= 1 then { "還賒帳", money(debt), C.dn } else nil)
-		elseif d.g then
-			local gain = W:sellMain(d.to, d.g, n) - cost
-			buttons({ { t = if n > 0 then ("買 %d 箱，出航"):format(n) else "金幣不夠", act = "voyage", off = n == 0, st = if tut < 8 then "gohot" else "go" } }, { "預計賺", sign(gain), cls(gain), if cost > gold then "賒帳 " .. money(cost - gold) else "買貨 " .. money(cost) })
-		else buttons({ { t = if tut < 8 then "先選要買的貨" else "空船出航", act = "voyage", off = tut < 8, st = "alt" } }, { "還沒選貨", "—", C.ink, if tut < 8 then "" else "空船也能走" }) end
+		holdBar(lot, ("發展度 %d，每種最多 %d 箱"):format(floor(W.dev[p]), W:lim(p)))
+		local cost = W:lotCost(lot)
+		buttons({ { t = if n > 0 then ("買下 %d 箱，裝船"):format(n) elseif W:held() > 0 then "已經裝好了" else "點貨物就會裝滿", act = "load", off = n == 0, st = if G.tut < 8 then "gohot" else "go" } }, { "貨款", money(cost), C.ink, if cost > W.gold then "賒帳 " .. money(cost - W.gold) else "金幣 " .. money(W.gold) })
 	end
-	function X.openTrade()
+	function X.sell()
+		local W, d = G.W, G.draft
+		local f = W.fleets[1]
+		local h, p, Q = f.hold, f.port, W.rush
+		title(PORTS[p].name .. "交易所・賣貨")
+		head:text(PW - 160, 0, 146, 44, clock(W.tick) .. " 後變價", 12, { al = "r", c = C.dim })
+		if not h then
+			para("船上沒有貨。先買這裡的特產，載去別的港口賣。")
+			return buttons({ { t = "去買貨", act = "deal", d = { k = "buy" } } })
+		end
+		local v, c, n = 0, 0, 0
+		for _, q in h.l do
+			local k = min(q.n, d.lot[q.g] or 0)
+			d.lot[q.g] = k
+			local full = W:worthOf(p, q, max(1, k))
+			local gain = full - q.cost * max(1, k) / q.n
+			if k > 0 then v += full; c += q.cost * k / q.n; n += k end
+			lotRow(q.g, floor(W:price(p, q.g) + .5), if Q and Q.p == p and Q.g == q.g then "急單三倍價！" elseif W:made(p, q.g) then "這裡是產地，只退原價" else ("這樣賣%s %s"):format(if gain >= 0 then "賺" else "虧", money(gain)), if gain >= 0 then C.up else C.dn, k, q.n)
+		end
+		holdBar({}, nil)
+		buttons({ { t = if n > 0 then ("賣掉，得 %s 金幣"):format(money(v)) else "先選要賣幾箱", act = "unload", off = n == 0, st = if G.tut < 8 then "gohot" else "go" } }, { "賺賠", sign(v - c), cls(v - c), if h.debt >= 1 then "還賒帳 " .. money(h.debt) else ("賣 %d 箱"):format(n) })
+	end
+	function X.rush()
+		title("急單")
+		if G.W.rush then
+			rushRow(G.W.rush, G.W:here())
+			para("用主力船隊送到，要的箱數算三倍價，多載的照行情賣。時間到就沒了，不送也不會扣錢。")
+			buttons({ { t = if G.W.mark == G.W.rush.p then "羅盤已經指著" .. PORTS[G.W.rush.p].name else "在羅盤標出" .. PORTS[G.W.rush.p].name, act = "mark", d = { p = G.W.rush.p, on = true } } })
+		else para("現在沒有急單。有港口急著要貨時，會寫在這裡；到旅店也能打聽。") end
+	end
+	function X.openTrade(k)
 		G.setMode("town")
 		local W = G.W
-		local f = W.fleets[1]
+		local h = W.fleets[1].hold
 		if #W:crew(1) == 0 then return X.openTeam(1) end
-		if not W:ready() then return G.flash(("船還在海上，大約 %d 秒後到。"):format(max(1, ceil((f.dur or 0) * (1 - f.p))))) end
-		local ds, cap = W:dests(f.port), W:cap(W:types(f))
-		local function worth(q)
-			local v = -math.huge
-			for _, g in PORTS[f.port].made do v = max(v, W:leg(f.port, q, g, cap, W:budget(f))) end
-			return v / W:time(W:link(f.port, q), W:types(f))
+		if not k then
+			k = "buy"
+			if h then for _, q in h.l do if not W:made(W.fleets[1].port, q.g) then k = "sell" end end end
 		end
-		local to = f.from
-		if G.tut >= 8 and not table.find(ds, to) or not to then
-			to = ds[1]
-			if G.tut >= 8 then for _, q in ds do if worth(q) > worth(to) then to = q end end end
-		end
-		if not table.find(ds, to) then to = ds[1] end
-		local g = G.memo[f.port .. to]
-		G.draft = { to = to, g = if G.tut > 7 then g else nil, r = W:link(f.port, to) }
-		G.open("trade")
+		local lot = {}
+		if k == "sell" and h then for _, q in h.l do lot[q.g] = q.n end end
+		G.draft = { lot = lot }
+		G.open(k)
+	end
+	-- 米洛在店裡說的話
+	function X.hint()
+		local W = G.W
+		local p, h, s = W.fleets[1].port, W.fleets[1].hold, G.sheet
+		if s == "market" then return "去過的港口，價錢我都記在帳上。點一個港口做<em>記號</em>，出航後羅盤會指著它。" end
+		if s == "rush" then return "急單要自己送，提督不會幫忙喔。" end
+		if s == "sell" then return if h then "點貨物可以全賣或不賣，也能用加減留一些去別的港口。" else "船艙空了，再買點貨吧！" end
+		if h then return "貨裝好了！按<em>離開</em>，再到碼頭按<em>出航</em>。" end
+		local m, v = nil, 0
+		for _, g in PORTS[p].made do local b = best(g); if b then local k = W:price(b, g) / W:price(p, g); if k > v then m, v = g, k end end end
+		return if m then ("%s在<em>%s</em>能賣 <em>%d</em>。可以混著裝，幾種貨一起載！"):format(GOODS[m].name, PORTS[best(m)].name, floor(W:price(best(m), m) + .5)) else "可以混著裝，幾種貨一起載！"
 	end
 
 	-- ---------- 編隊 ----------
@@ -5020,30 +5288,24 @@ return function(G)
 		G.setMode("muster")
 		G.open("team")
 	end
+	-- 挑船的面板；平常的編隊畫面由 Hud 直接畫在海上
 	function X.team()
 		local W, d = G.W, G.draft
-		local f, pick, l = W.fleets[d.i], {}, {}
-		for _, s in W.ships do if table.find(d.ids, s.id) then table.insert(pick, s) end end
-		for _, s in W:spare() do if not table.find(d.ids, s.id) then table.insert(pick, s) end end
-		for i, q in W.fleets do l[i] = { t = ("%s %d/%d"):format(if i == 1 then "主力" else i .. "隊", #W:crew(i), W:maxf()), on = i == d.i, act = "team", d = { i = i }, c = FC[i] } end
-		tabs(l)
-		lab(("點船加入或移出，%s最多帶 %d 艘"):format(D.RANKS[W.rank].name, W:maxf()), if f.st == "sail" or f.st == "fight" then "到下一個港口生效" else nil)
-		grid(pick, 4, 86, function(s, x, yy, w)
-			local on = table.find(d.ids, s.id)
-			body:box(x, yy, w, 86, if on then "on" else "card", { act = "ship", d = { id = s.id } })
-			body:pic(x + w / 2 - 40, yy + 2, 80, 62, "a-" .. s.type)
-			mid(x, yy + 63, w, nm(s), 13)
-			if on then body:box(x + w - 23, yy + 4, 19, 19, "go", { r = 10 }); body:text(x + w - 23, yy + 4, 19, 19, "●", 13, { al = "c", c = C.brown }) end
+		if not d.pick then return end
+		local l, old = {}, d.sel and W:ship(d.sel)
+		for _, s in W:spare() do if not table.find(d.ids, s.id) then table.insert(l, s) end end
+		table.sort(l, function(a, b) if SHIPS[a.type].price ~= SHIPS[b.type].price then return SHIPS[a.type].price > SHIPS[b.type].price end; return a.id < b.id end)
+		title(if old then "把" .. nm(old) .. "換成哪一艘" else "加哪一艘船進來")
+		grid(l, 3, 112, function(s, x, yy, w)
+			local q = SHIPS[s.type]
+			body:box(x, yy, w, 112, "card", { act = "ship", d = { id = s.id } })
+			body:pic(x + w / 2 - 44, yy + 1, 88, 68, "a-" .. s.type)
+			mid(x, yy + 67, w, nm(s), 14)
+			mid(x, yy + 89, w, ("砲 %d　貨 %d"):format(q.guns, q.cargo), 12, C.dim)
 		end)
-		if #pick == 0 then para("沒有空閒的船，先去造船廠造一艘。") end
-		local types = W:typesOf(d.ids)
-		local g, c, h, v = 0, 0, 0, if #types > 0 then 99 else 0
-		for _, t in types do local s = SHIPS[t]; g += s.guns; c += s.cargo; h += s.hp; v = min(v, s.speed) end
-		local b = if #pick == 0 then { t = "去造船廠", act = "visit", d = { k = "dock", t = "boat" } } elseif d.i == 1 then { t = "好了", act = "fleets" } elseif not f.adm then { t = "雇提督", act = "adm" } else { t = if W:plan(d.i) then "看航線" else "設定航線", act = "route0", d = { i = d.i }, off = #types == 0 }
-		buttons({ b }, { "", "", C.ink })
-		for i, q in { { "i-gun", g }, { "i-box", c }, { "i-fast", v }, { "i-shield", h } } do
-			local x, yy = 12 + (i - 1) % 2 * 62, 9 + (i - 1) // 2 * 23
-			foot:pic(x, yy + 2, 16, 16, q[1], { c = C.gold }); foot:text(x + 20, yy, 44, 20, tostring(q[2]), 14)
+		if #l == 0 then
+			para("沒有空閒的船，先去造船廠造一艘。")
+			buttons({ { t = goText(W:nearest(function(p) return W:builds(p, "boat") end) or "W"), act = "visit", d = { k = "dock", t = "boat" } } })
 		end
 	end
 
@@ -5233,7 +5495,7 @@ return function(G)
 				bs = { { "編隊", if #l == 0 then "gohot" else "alt", "team" } }
 				if i == 1 then
 					if count(W.hired) > 2 then table.insert(bs, { "副官", "alt", "adm" }) end
-					table.insert(bs, if W:here() then { "進港", "gohot", "town" } elseif f.st == "fight" then { "觀戰", "gohot", "watch" } else { "看位置", "alt", "zfollow" })
+					table.insert(bs, if W:here() then { "回港口", "gohot", "town" } elseif f.st == "fight" then { "觀戰", "gohot", "watch" } else { "看位置", "alt", "zfollow" })
 				else
 					table.insert(bs, { "航線", if stop or #l > 0 and not f.order then "gohot" else "alt", "route0" })
 					table.insert(bs, { "換提督", "alt", "adm" })
@@ -5489,27 +5751,32 @@ return function(G)
 		buttons({ { t = "收下港口", act = "ok" } })
 	end
 	function X.market()
-		local W = G.W
-		title("行情")
-		lab("貨物　　　　　　　　哪裡買", "哪裡賣最貴")
-		
-		for _, g in W:goods() do
-			local a, b = nil, nil
-			for _, p in D.PORT_ORDER do
-				if not W.known[p] then continue end
-				if W:made(p, g) and (not a or W:price(p, g) < W:price(a, g)) then a = p end
-				if not b or W:price(p, g) > W:price(b, g) then b = p end
+		local W, l, ps = G.W, {}, {}
+		local here = W.fleets[1].port
+		local function add(g) if #l < 4 and not table.find(l, g) then table.insert(l, g) end end
+		if W.fleets[1].hold then for _, q in W.fleets[1].hold.l do add(q.g) end end
+		for _, g in PORTS[here].made do add(g) end
+		title("各港收購價")
+		head:text(PW - 160, 0, 146, 44, clock(W.tick) .. " 後變價", 12, { al = "r", c = C.dim })
+		local cw = min(70, 196 / #l)
+		body:text(24, y, 80, 20, "港口", 12, { c = C.dim })
+		for i, g in l do body:text(116 + (i - 1) * cw, y, cw, 20, GOODS[g].name, 12, { al = "r", c = C.dim }) end
+		body:text(12, y, IW - 12, 20, "多遠", 12, { al = "r", c = C.dim })
+		y += 24
+		for _, p in D.PORT_ORDER do if W.known[p] and p ~= here then table.insert(ps, p) end end
+		table.sort(ps, function(a, b) return W:price(a, l[1]) > W:price(b, l[1]) end)
+		for _, p in ps do
+			local on = W.mark == p
+			body:box(12, y, IW, 38, if on then "on" else "card", { act = "mark", d = { p = p } })
+			body:text(24, y, 100, 38, PORTS[p].name, 14, { c = if on then C.gold else nil })
+			if on then body:pic(24 + Paint.width(PORTS[p].name, 14) + 4, y + 12, 14, 14, "i-star", { c = C.gold }) end
+			for i, g in l do
+				local v = W:price(p, g)
+				body:text(116 + (i - 1) * cw, y, cw, 38, tostring(floor(v + .5)), 15, { al = "r", c = if W:made(p, g) then C.dim elseif v > W:price(here, g) * 1.5 then C.up else C.ink })
 			end
-			local function mk(p) local k = W:price(p, g) / PORTS[p].price[g]; return if k > 1.06 then " ▲" elseif k < .94 then " ▼" else "" end
-			body:box(12, y, IW, 38, "card")
-			body:pic(18, y + 2, 34, 34, "a-" .. g)
-			body:text(58, y, 90, 38, GOODS[g].name, 14)
-			body:text(152, y, 140, 38, ("%d%s　<font size=\"12\">%s</font>"):format(floor(W:price(a, g) + .5), mk(a), PORTS[a].name), 16, { c = C.up })
-			body:text(270, y, IW - 268, 38, ("<font size=\"12\">%s</font>　%d%s"):format(PORTS[b].name, floor(W:price(b, g) + .5), mk(b)), 16, { c = C.gold, al = "r" })
+			body:text(12, y, IW - 12, 38, X.away(p), 12, { al = "r", c = C.dim })
 			y += 43
 		end
-		if W.rush then y += 4; rushRow(W.rush, nil) end
-		buttons({ { t = "回去買賣", act = "enter", d = { k = "mkt" } } }, { "下次變價", clock(W.tick), C.ink, "一分鐘變一次" })
 	end
 
 	-- ---------- 船塢 ----------
@@ -5641,6 +5908,7 @@ local Paint = require(script.Parent.Paint)
 local View = require(script.Parent.View)
 local World = require(script.Parent.World)
 local Town = require(script.Parent.Town)
+local Npc = require(script.Parent.Npc)
 local PORTS, FOGS, ADMS, SHIPS, FOES, ROUTES, RIVAL = D.PORTS, D.FOGS, D.ADMS, D.SHIPS, D.FOES, D.ROUTES, D.RIVAL
 local C, max, min, clamp, floor = Paint.C, math.max, math.min, math.clamp, math.floor
 local K, X0, Z0 = 22, 8, 43
@@ -5729,22 +5997,36 @@ return function(G, X)
 	-- ---------- 米洛 ----------
 	local function rich2(t) return (t:gsub("<em>", "<font color=\"#b5451c\">"):gsub("</em>", "</font>")) end
 	local function coach()
-		local st, tr = G.W.fleets[1].st, G.sheet == "trade"
-		local tut, sea = G.tut, st == "sail" and not G.sheet
-		if (tut == 1 or tut == 5) and G.mode == "town" and not G.sheet then return "這就是港口。買賣都在<em>交易所</em>，點進去吧！" end
-		if tut == 4 and G.mode == "town" and not G.sheet then return "到塞維亞了！進<em>交易所</em>把海鹽賣掉。" end
-		if tut == 1 and tr then return "這裡買 <em>10</em>，那邊賣 <em>21</em>。點發亮的海鹽就對了！" end
-		if tut == 2 and tr then return "就是這個。船上能放 5 箱，<em>按下面出航！</em>" end
-		if tut == 3 and sea then return "大概十幾秒就到。別急，好好看這片海，以後都是我們的。" end
-		if tut == 4 and tr then return "<em>按下去</em>，把海鹽換成金幣。" end
-		if tut == 5 and tr then return "賺到了！別空船回去，<em>橄欖油</em>在這裡便宜，里斯本卻搶著要。" end
-		if tut == 6 and tr then return "來回都載貨，才是好商人。<em>出航！</em>" end
-		if tut == 7 and sea then return ("接下來看你的了。多跑幾趟，存到 <em>%d 金幣</em>就能換大船。"):format(SHIPS.caravel.price) end
+		local s, at, open = G.tut, G.mode == "town" and not G.sheet, G.mode == "map" and not G.sheet
+		if s == 1 then
+			if at then return "這就是港口。買賣都在<em>交易所</em>，點進去吧！" end
+			if G.sheet == "buy" then return "鹽在這裡只要 <em>10</em>，塞維亞賣 <em>21</em>。點一下<em>海鹽</em>，就會裝滿。" end
+		elseif s == 2 then
+			if at then return "還沒買貨呢，再進<em>交易所</em>一次。" end
+			if G.sheet == "buy" then return "就是這樣！按下面<em>買下裝船</em>。" end
+		elseif s == 3 then
+			if at then return "貨上船了，按右下的<em>出航</em>！" end
+			if G.sheet then return "買好了！按右邊的<em>離開</em>，我們去碼頭。" end
+		elseif s == 4 then
+			if at then return "按<em>出航</em>，把鹽載去塞維亞賣掉。" end
+			if open then return if G.W:near() == "O" then "塞維亞到了！按下面<em>進塞維亞港</em>。" else "<em>點海面</em>，船就開過去。左下羅盤的<em>星星</em>，就是塞維亞的方向。" end
+		elseif s == 5 then
+			if at then return "到塞維亞了！進<em>交易所</em>把海鹽賣掉。" end
+			if G.sheet == "sell" then return "按下面<em>賣掉</em>，海鹽就換成金幣。" end
+		elseif s == 6 then
+			if at then return "別空船回去！進<em>交易所</em>買橄欖油。" end
+			if G.sheet == "buy" then return "賺到了！<em>橄欖油</em>在這裡便宜，里斯本卻搶著要。裝滿帶回去。" end
+			if G.sheet == "sell" then return "賺到了！別空船回去，按右邊<em>買貨</em>。" end
+		elseif s == 7 then
+			if at then return "來回都載貨，才是好商人。<em>出航</em>！" end
+			if G.sheet then return "裝好了，<em>離開</em>交易所，開回里斯本吧。" end
+			if open then return ("開回里斯本。路上的船也可以<em>點點看</em>，會告訴你哪裡缺貨。") end
+		end
 		return nil
 	end
 	-- 解鎖新東西時才出現，每種只說一次
 	local HINTS = {
-		{ "free", function(W) return G.mode == "map" and W:here() ~= nil and W.trips > 2 end, "主力可以<em>自己開</em>！點海面任何地方，船就開過去，開到一半也能改方向。<em>載著貨時</em>靠近黑帆船會被搶，記得繞開。", "知道了" },
+		{ "free", function(W) return G.mode == "map" and W.known.w and W.fleets[1].hold ~= nil end, "<em>載著貨時</em>靠近黑帆船會被搶，看到就繞開。空船他們不理你。", "知道了" },
 		{ "town", function() return G.mode == "town" end, "這就是港口！點房子就能進去：<em>交易所</em>買賣貨物，<em>造船廠</em>換船，<em>旅店</em>找人。每個港有的都不一樣喔。", "知道了" },
 		{ "pal", function(W) return W:canTask(1) and own("brig") > 0 and W:ready() end, "<em>王宮</em>在發懸賞單，要抓海盜頭目<em>獨眼鯊</em>！接下委託，打贏能領賞金、升爵位，船隊也能帶更多船。", "去王宮", function() Paint.act("visit", { k = "pal" }) end },
 		{ "credit", function(W) return W:ready() and not W.fleets[1].hold and W.gold < 120 and bigger("caravel") end, "錢花光也別怕！我跟港口說好了，貨可以<em>先賒帳，賣掉再付</em>。照樣出航吧！", "去交易所", function() Paint.act("main") end },
@@ -5771,15 +6053,27 @@ return function(G, X)
 	local function drawMilo(p)
 		if G.watch or G.sheet == "report" then return end
 		local t = G.talk or { text = coach() }
+		if X.shop() then -- 店裡：米洛站在左邊，下面是他說的話
+			local wl = View.w - X.PW - 8 - X.gapR() - 14
+			local fh = View.h - 142 -- 上面留給金幣
+			local fw = min(wl - 10, fh * 380 / 508)
+			p:pic((wl - fw) / 2 + 4, View.h - 92 - fw * 508 / 380, fw, fw * 508 / 380, "s-milo")
+			local say = t.text or X.hint()
+			p:box(8, View.h - 104, wl, 96, "bub")
+			p:text(22, View.h - 98, 160, 18, "米洛", 13, { c = Color3.fromHex("#8a5a24") })
+			p:text(22, View.h - 80, wl - 28, 70, rich2(say), 14, { c = C.brown, wrap = true, va = "t" })
+			return
+		end
 		if not t.text then return end
-		local w0 = View.w - (if G.sheet then X.PW + 16 else 0)
+		local wide = not G.sheet or X.bare()
+		local w0 = View.w - (if wide then 0 else X.PW + 16)
 		local big = t.btn and not (G.sheet == "found" or G.sheet == "own")
 		local fw = if big then 150 else 74
 		local bw = min(w0 - fw - 24, if big then 420 else 330)
 		local th = Paint.height(t.text, 15, bw - 28)
 		local bh = th + (if big then 82 else 36)
 		local x = if big and not G.sheet then (View.w - fw - bw) / 2 else 10
-		local yb = View.h - (if G.sheet or big then 12 else 90)
+		local yb = View.h - (if not wide or big then 12 else 84)
 		if big then p:pic(x, View.h - fw * 508 / 380, fw, fw * 508 / 380, "s-milo") -- 立繪貼著畫面下緣
 		else p:pic(x, yb - fw, fw, fw, "f-milo") end
 		x += fw + 4
@@ -5819,6 +6113,9 @@ return function(G, X)
 		local W = G.W
 		local lim = View.w - (if G.sheet then X.PW + 16 else 0)
 		local mini = View.at < 1.6
+		local calm = View.at >= 2.1 and not G.sheet
+		local me = View.whereIs(W.fleets[1])
+		local function by(q, d) return (q.X - me.X) ^ 2 + (q.Y - me.Y) ^ 2 < d * d end
 		for _, k in D.PORT_ORDER do
 			if not W.known[k] then continue end
 			local q = PORTS[k]
@@ -5832,10 +6129,18 @@ return function(G, X)
 			local w, h = tw + (if own1 then 34 else 18) + #fs * 16, size + (if W.rival and not own1 then 17 else 11)
 			x = x - w / 2 + (if mini then TAGX[k] or 0 else 0)
 			y -= if mini then 12 else 16
-			local r = if not G.sheet and W.rush and W.rush.p == k then W.rush else nil
+			local r = if not calm and not G.sheet and W.rush and W.rush.p == k then W.rush else nil
 			if r then x, y = clamp(x, 6, lim - w - 6), clamp(y, 66, View.h - 190)
-			elseif y < 56 or y > View.h - 60 or x < -w * .5 or x > lim - w * .5 then continue end
-			p:box(x, y, w, h, if H.hotPort == k or G.card == k or W:here() == k then "woodhot" else "wood", { act = "port", d = { p = k }, r = 6 })
+			elseif y < (if calm then 8 else 56) or y > View.h - 60 or x < -w * .5 or x > lim - w * .5 then continue end
+			if calm then -- 航行時只浮出名字，不擋海
+				local nx = clamp(q.x and x + w / 2 or x, 50, lim - 50)
+				p:box(nx - tw / 2 - 12, y - 4, tw + 24, 32, "none", { act = "port", d = { p = k } })
+				p:text(nx - 90, y, 180, 24, name, 15, { al = "c", c = if W.mark == k or H.hotPort == k then C.gold else C.ink, out = Color3.fromRGB(10, 50, 66) })
+				if own1 then p:pic(nx - tw / 2 - 24, y + 5, 18, 13, "i-crown") end
+				if W.rush and W.rush.p == k then p:pic(nx + tw / 2 + 6, y + 5, 15, 15, "i-star", { c = C.gold }) end
+				continue
+			end
+			p:box(x, y, w, h, if H.hotPort == k or G.card == k or W.mark == k then "woodhot" else "wood", { act = "port", d = { p = k }, r = 6 })
 			p:text(x + 9, y + 1, w - 18, size + 8, name, size)
 			for n, q2 in fs do p:pic(x + 11 + tw + (n - 1) * 16, y + (size + 9) / 2 - 7, 14, 14, "i-" .. q2, { c = C.gold }) end
 			if own1 then p:pic(x + w - 24, y + h / 2 - 7, 18, 13, "i-crown")
@@ -5873,6 +6178,7 @@ return function(G, X)
 		for _, q in View.raiders() do
 			local x, y, ok = at(q.at.X, 10, q.at.Y)
 			if not ok or G.sheet and not inside(x, y) then continue end
+			if calm and (x < 0 or x > lim or y < 0 or y > View.h or not q.duel and not by(q.at, 75)) then continue end
 			local t = if q.duel then "會長來決戰" else ("%s・%d 艘"):format(RIVAL.name, #q.foes)
 			local w = Paint.width(t, 13) + 18
 			x, y = clamp(x - w / 2, 6, max(6, lim - w - 66)), clamp(y - 46, 74, View.h - 130)
@@ -5886,12 +6192,22 @@ return function(G, X)
 				if not ok or G.sheet and G.sheet ~= "boss" and not inside(x, y) then continue end
 				local b = D.BOSSES[q.i]
 				local w = Paint.width(b.name, 14) + 42
+				if calm and not by(q.at, 110) then continue end
 				if x < -w or x > lim + w or y < 30 or y > View.h - 60 then continue end
 				x, y = clamp(x - w / 2, 6, max(6, lim - w - 66)), clamp(y - (if mini then 30 else 52), 60, View.h - 130)
 				p:box(x, y, w, 28, "red", { act = "boss", d = { i = q.i }, stroke = if hot == "boss" .. q.i then Color3.fromHex("#ffe98a") else nil, sw = 3 })
 				p:pic(x + 8, y + 5, 18, 18, "i-skull", { c = C.gold })
 				p:text(x + 29, y, w - 34, 28, b.name, 14)
 			end
+		end
+		-- 靠近的船才浮出名字
+		if calm then
+			local function nm(x, y, z, t, c)
+				local a, b, ok = at(x, y, z)
+				if ok and a > 40 and a < lim - 40 and b > 30 and b < View.h - 20 then p:text(a - 90, b - 34, 180, 20, t, 13, { al = "c", c = c, out = Color3.fromRGB(10, 50, 66) }) end
+			end
+			for _, q in View.npcs or {} do if (q.x - me.X) ^ 2 + (q.z - me.Y) ^ 2 < 48 ^ 2 or G.npc and G.npc.id == q.id then nm(q.x, 6, q.z, q.name) end end
+			for r in ROUTES do if W:open(r) and #W:foes(r) > 0 then local a, b = W:pirateAt(r); if by(Vector2.new(a, b), 75) then nm(a, 8, b, "海盜", C.dn) end end end
 		end
 		if W.known.w and not W:north() then
 			local x, y, ok = at(LOCKX, 6, LOCKZ)
@@ -5975,9 +6291,9 @@ return function(G, X)
 			by += 44
 		end
 		local here = W:here() == k
-		local t = if here then "進港" elseif not W:able() then "主力正在忙" else X.goText(k)
+		local t = if here then "回港口" elseif not W:able() then "主力正在忙" else ("往%s開（%s）"):format(PORTS[k].name, X.away(k))
 		local off = not here and not W:able()
-		p:box(x + 14, by, w - 28, 42, if off then "off" else "gohot", { act = if here then "town" else "goto", d = { p = k }, off = off })
+		p:box(x + 14, by, w - 28, 42, if off then "off" else "gohot", { act = if here then "town" else "toport", d = { p = k }, off = off })
 		p:text(x + 14, by, w - 28, 42, t, 16, { al = "c", c = if off then nil else C.brown })
 	end
 	-- 點海盜跳出的小卡：先看勝算，再決定要不要打
@@ -5999,6 +6315,24 @@ return function(G, X)
 		local off = not W:able()
 		p:box(x + 12, y + 78, w - 24, 38, if off then "off" else "gohot", { act = "prey", off = off })
 		p:text(x + 12, y + 78, w - 24, 38, if off then "主力正在忙" else "開過去打", 16, { al = "c", c = if off then nil else C.brown })
+	end
+	-- 點路過的船：打招呼，聽聽行情
+	local function npcCard(p)
+		local q0, q = G.npc, nil
+		for _, k in View.npcs or {} do if k.id == q0.id then q = k end end
+		if not q or View.T > q0.t then G.npc = nil; return end
+		local x, y = at(q.x, 6, q.z)
+		local a = if q.kind == "fish" then "在這附近捕魚" else ("%s → %s，載著%s"):format(PORTS[q.from].name, PORTS[q.to].name, D.GOODS[q.g].name)
+		local w = max(200, Paint.width(q.name, 15), Paint.width(a, 13), Paint.width(q0.tip, 13) + 26) + 32
+		w = min(w, 340)
+		local th = Paint.height(q0.tip, 13, w - 30)
+		local h = 58 + th
+		x, y = clamp(x - w / 2, 8, View.w - w - 8), y + 16
+		if y + h > View.h - 70 then y = max(44, y - h - 60) end
+		p:box(x, y, w, h, "bub", { act = "uncard" })
+		p:text(x + 15, y + 7, w - 30, 20, q.name, 15, { c = C.brown })
+		p:text(x + 15, y + 27, w - 30, 18, a, 13, { c = Color3.fromHex("#7a6240") })
+		p:text(x + 15, y + 47, w - 30, th + 4, "「" .. q0.tip .. "」", 13, { c = Color3.fromHex("#8a4a14"), wrap = true, va = "t" })
 	end
 	-- 目標在哪個港口的哪棟房子（找路比較花時間，半秒算一次）
 	local seek, seekT = nil, -1
@@ -6022,22 +6356,118 @@ return function(G, X)
 		local tw = Paint.width(PORTS[k].name, 22) + 40
 		p:box(w - tw - 10, 8, tw, 42, "wood"); p:text(w - tw - 10, 8, tw, 42, PORTS[k].name, 22, { al = "c", c = C.gold })
 		if G.talk and G.talk.btn then return end
+		local made = true -- 船上只有這裡買的貨，就不用催著去賣
+		if W.fleets[1].hold then for _, q in W.fleets[1].hold.l do if not W:made(k, q.g) then made = false end end end
 		for n, q in SPOT do
 			if not World.has(k, n) or G.tut < 8 and n ~= "mkt" then continue end
 			local sx, sy = Town.at(q[1], q[2])
 			local x, y = (sx - G.ox) / G.scale, (sy - G.oy) / G.scale
 			local bw = Paint.width(D.FACNAME[n], 16) + 44
 			x, y = clamp(x - bw / 2, 4, w - bw - 4), clamp(y - 17, 56, h - 130)
-			local on = H.hotPort == k and H.hotKind == n or n == "mkt" and (W.fleets[1].hold ~= nil or G.tut < 8)
+			local on = if G.tut < 8 then G.tut < 3 or G.tut == 5 or G.tut == 6 else H.hotPort == k and H.hotKind == n or n == "mkt" and W:held() > 0 and not made
 			p:box(x, y, bw, 34, if on then "woodhot" else "wood", { act = "enter", d = { k = n } })
 			p:pic(x + 9, y + 8, 18, 18, "i-" .. n, { c = C.gold }); p:text(x + 31, y, bw - 34, 34, D.FACNAME[n], 16)
 		end
-		if G.tut < 8 then return end -- 教學：只能走進交易所
-		local hold, some = W.fleets[1].hold, #W:of(1) > 0
-		p:box(w - 180, h - 66, 170, 54, if some then "gohot" else "off", { act = "enter", d = { k = "mkt" }, off = not some })
-		p:text(w - 180, h - 66, 170, 54, if not some then "主力沒有船" else "進交易所", 19, { al = "c", c = if some then C.brown else nil })
-		p:box(w - 292, h - 60, 104, 44, "alt", { act = "map" }); p:text(w - 292, h - 60, 104, 44, "看海圖", 16, { al = "c" })
-		p:box(w - 404, h - 60, 104, 44, "alt", { act = "fleets" }); p:text(w - 404, h - 60, 104, 44, "船隊", 16, { al = "c" })
+		local some = #W:of(1) > 0
+		local names = {}
+		for i, g in PORTS[k].made do names[i] = D.GOODS[g].name end
+		local t = ("發展度 %d　%s　特產 %s"):format(W.dev[k] // 1, if W.own[k] then "你獨佔" else ("占有率 %d%%"):format(W.share[k]), table.concat(names, "、"))
+		if G.tut >= 8 then
+			p:box(12, h - 42, Paint.width(t, 13) + 26, 30, "dim", { r = 10 }); p:text(25, h - 42, 460, 30, t, 13)
+			p:box(w - 274, h - 58, 92, 46, "alt", { act = "fleets" }); p:text(w - 274, h - 58, 92, 46, "船隊", 16, { al = "c" })
+			local bad = not some
+			for n = 2, 3 do local q = W.fleets[n]; if q.stopped and q.st == "idle" and q.adm then bad = true end end
+			if bad then p:box(w - 200, h - 68, 22, 22, "red", { r = 11 }); p:text(w - 200, h - 68, 22, 22, "!", 14, { al = "c" }) end
+		end
+		if G.tut ~= 3 and G.tut ~= 4 and G.tut < 7 then return end -- 教學：貨買好了才出航
+		p:box(w - 172, h - 58, 160, 46, if some then (if W:held() > 0 then "gohot" else "go") else "off", { act = "leave", off = not some })
+		p:pic(w - 142, h - 47, 24, 24, "i-yard", { c = if some then C.brown else nil }); p:text(w - 112, h - 58, 96, 46, if some then "出航" else "沒有船", 19, { c = if some then C.brown else nil })
+	end
+	-- 店裡右邊的指令
+	local function shopBar(p)
+		local l = { { "買貨", "deal", "i-box", "buy" }, { "賣貨", "deal", "i-coin", "sell" } }
+		if G.tut >= 8 then for _, q in { { "急單", "deal", "i-star", "rush" }, { "行情", "deal", "i-scale", "market" } } do table.insert(l, q) end end
+		table.insert(l, { "離開", "close", "i-l" })
+		local ch = min(76, (View.h - 16) / 5)
+		for i, q in l do
+			local x, y = View.w - 86, 8 + (i - 1) * ch
+			local hint = G.tut == 3 and i == #l or G.tut == 6 and G.sheet == "sell" and i == 1
+			p:box(x, y, 78, ch - 6, if G.sheet == q[4] then "on" elseif hint then "gohot" else "alt", { act = q[2], d = { k = q[4] } })
+			p:pic(x + 27, y + ch * .1, 24, 24, q[3], { c = if hint then C.brown elseif q[3] == "i-coin" then nil else C.gold })
+			p:text(x, y + ch * .1 + 26, 78, 20, q[1], 15, { al = "c", c = if hint then C.brown elseif G.sheet == q[4] then C.gold else nil })
+			if q[4] == "rush" and G.W.rush then p:box(x + 60, y - 3, 20, 20, "red", { r = 10 }); p:text(x + 60, y - 3, 20, 20, "1", 13, { al = "c" }) end
+		end
+	end
+	-- 編隊：上面是人物和船隊數值，下面整片海是船
+	local INKY = Color3.fromHex("#7a5a30")
+	local function team(p)
+		local W, d, w, h = G.W, G.draft, View.w, View.h
+		local f, types = W.fleets[d.i], W:typesOf(d.ids)
+		local a, g, c, hp, v = if f.adm then ADMS[f.adm] else nil, 0, 0, 0, if #types > 0 then 99 else 0
+		for _, t in types do local q = SHIPS[t]; g += q.guns; c += q.cargo; hp += q.hp; v = min(v, q.speed) end
+		local bw = w - 210
+		p:box(8, 6, bw, 74, "bub")
+		if d.i == 1 or f.adm then p:pic(16, 11, 62, 62, "f-" .. (if d.i == 1 then "milo" else f.adm)) else p:pic(26, 21, 42, 42, "i-adm", { c = INKY }) end
+		p:text(88, 12, 140, 26, NAME[d.i], 19, { c = C.brown })
+		p:text(88, 42, 150, 20, if d.i == 1 then D.RANKS[W.rank].name .. (if a then "　副官 " .. a.name else "") else (if a then "提督 " .. a.name else "還沒有提督"), 13, { c = INKY })
+		local x0, sw = 236, (bw - 240) / 4
+		for i, q in { { "i-fast", "航速", v }, { "i-gun", "大砲", g }, { "i-box", "載貨", c }, { "i-shield", "耐久", hp } } do
+			local x = x0 + (i - 1) * sw
+			p:pic(x, 21, 22, 22, q[1], { c = INKY }); p:text(x + 27, 11, 70, 16, q[2], 12, { c = INKY }); p:text(x + 27, 26, 80, 24, money(q[3]), 18, { c = C.brown })
+		end
+		p:text(x0, 54, bw - 240, 18, ("船 %d / %d 艘"):format(#types, W:maxf()) .. (if f.st ~= "idle" and f.st ~= "dock" then "　到下一個港口才會換" else "　航速看最慢的那艘"), 12, { c = INKY })
+		for i, q in W.fleets do
+			local x = w - 196 + (i - 1) * 64
+			p:box(x, 6, 58, 58, if i == d.i then "on" else "card", { act = "team", d = { i = i } })
+			if i == 1 or q.adm then p:pic(x + 4, 10, 50, 50, "f-" .. (if i == 1 then "milo" else q.adm), { a = if i == d.i then 0 else .3 }) else p:pic(x + 15, 20, 28, 28, "i-adm", { c = C.dim }) end
+			p:text(x, 64, 58, 18, ({ "主力", "二隊", "三隊" })[i], 12, { al = "c", c = if i == d.i then C.gold else C.ink })
+		end
+		if d.pick then return end
+		-- 船：點了選起來
+		for _, id in d.ids do
+			local q, e, top = View.musterAt(id)
+			if not q then continue end
+			local x, y, u, t = (q.X - G.ox) / G.scale, (q.Y - G.oy) / G.scale, math.abs(e.X - q.X) / G.scale, (top.Y - G.oy) / G.scale
+			local s = W:ship(id)
+			if d.sel == id then p:box(x - u, y - u * .22, u * 2, u * .44, "dim", { r = 60, c1 = C.gold, a = .72, stroke = C.gold, sw = 3 }) end
+			p:box(x - u * .8, t, u * 1.6, y - t + u * .2, "none", { act = "sel", d = { id = id } })
+			if s then p:text(x - 60, y + u * .2 + 2, 120, 18, X.nm(s), 13, { al = "c", c = if d.sel == id then C.gold else C.ink, out = Color3.fromRGB(10, 50, 66) }) end
+		end
+		if #d.ids == 0 then p:text(0, h * .5, w - 90, 30, "這支船隊還沒有船，按右邊「加船」", 17, { al = "c", out = Color3.fromRGB(10, 50, 66) }) end
+		local s = d.sel and W:ship(d.sel)
+		if s then
+			local q = SHIPS[s.type]
+			p:box(12, h - 68, 228, 56, "dim", { r = 10 })
+			p:text(24, h - 65, 210, 24, if s.old then "破漁船" else q.name, 15, { c = C.gold })
+			p:text(24, h - 40, 214, 20, ("砲 %d　貨 %d　耐久 %s　航速 %d"):format(q.guns, q.cargo, money(q.hp), q.speed), 12)
+		end
+		local l = { { if s then "換船" else "加船", "pickship", if s then "i-team" else "i-yard", not s and #d.ids >= W:maxf() }, { "移出", "out", "i-r", not s } }
+		if d.i == 1 then if X.count(W.hired) > 2 then table.insert(l, { "副官", "adm", "i-adm" }) end
+		else
+			if f.adm then table.insert(l, { "航線", "route0", "i-scale", #types == 0 }) end
+			table.insert(l, { "提督", "adm", "i-adm" })
+		end
+		table.insert(l, { "關閉", "close", "i-l" })
+		local ch = min(70, (h - 96) / 5)
+		for i, q in l do
+			local x, y = w - 86, if i == #l then h - ch - 2 else 90 + (i - 1) * ch
+			p:box(x, y, 78, ch - 6, if q[4] then "off" else "alt", { act = q[2], d = { i = d.i, a = f.adm }, off = q[4] })
+			p:pic(x + 28, y + 5, 22, 22, q[3], { c = if q[4] then C.dim else C.gold }); p:text(x, y + 28, 78, ch - 36, q[1], 14, { al = "c", c = if q[4] then C.dim else nil })
+		end
+	end
+	-- 羅盤：箭頭是船頭方向，星星是做了記號的港口
+	local function compass(p)
+		local W, h = G.W, View.h
+		local _, _, a = W:where()
+		p:box(14, h - 76, 62, 62, "wood", { act = "zfollow", r = 21 })
+		p:pic(29, h - 61, 32, 32, "i-r", { c = C.gold, rot = 90 - math.deg(a or 0) })
+		if W.mark then
+			local b = W:bearing(W.mark)
+			p:box(79, h - 63, 14 + max(Paint.width(PORTS[W.mark].name, 14), Paint.width(X.away(W.mark), 12)), 42, "dim", { r = 10, a = .45 })
+			p:pic(45 + math.sin(b) * 31 - 9, h - 45 + math.cos(b) * 31 - 9, 18, 18, "i-star", { c = Color3.fromHex("#ffe98a") })
+			p:text(84, h - 60, 200, 20, PORTS[W.mark].name, 14, { c = C.gold, out = Color3.fromRGB(10, 50, 66) })
+			p:text(84, h - 40, 200, 18, X.away(W.mark), 12, { out = Color3.fromRGB(10, 50, 66) })
+		end
 	end
 	function H.hud(p, dt)
 		local W, w, h = G.W, View.w, View.h
@@ -6078,58 +6508,55 @@ return function(G, X)
 			return
 		end
 		if G.mode == "map" then tags(p, dt) elseif G.mode == "town" then town(p) end
-		-- 金幣
-		local gt, per = money(H.shown), W:income()
-		local gw = max(120, Paint.width(gt, 20) + 62)
-		p:box(G.gx, 6, gw, 46, if H.bump > 0 then "woodhot" else "wood", { r = 23 })
-		p:pic(G.gx + 6, 12, 34, 34, "i-coin")
-		p:text(G.gx + 46, 8, gw, 24, gt, 20, { c = C.gold })
-		p:text(G.gx + 46, 30, gw, 16, if per > 0 or free() then sign(per) .. "/分" else "金幣", 12, { c = if per ~= 0 then cls(per) else C.dim })
-		if not G.sheet and G.mode == "map" then
+		if X.shop() then shopBar(p) elseif G.sheet == "team" and G.draft then team(p) end
+		-- 左上角：金幣和日期；點一下叫出快轉、聲音、縮放
+		local gt, per, m = money(H.shown), W:income(), floor(W.t / 60)
+		local date = ("%d 年 %d 月"):format(1502 + m // 12, m % 12 + 1)
+		local inc = if per ~= 0 and G.mode ~= "map" then sign(per) .. "/月" else ""
+		if G.sheet ~= "team" and G.sheet ~= "found" then
+			local a, b = Paint.width(gt, 15), if inc ~= "" then Paint.width(inc, 12) + 10 else 0
+			p:box(G.gx, 8, a + b + 142, 30, "dim", { act = "tools", r = 15, a = if H.bump > 0 then .1 else .45 })
+			p:pic(G.gx + 6, 12, 22, 22, "i-coin")
+			p:text(G.gx + 33, 8, a + 6, 30, gt, 15, { c = C.gold })
+			if b > 0 then p:text(G.gx + 39 + a, 8, b, 30, inc, 12, { c = cls(per) }) end
+			p:text(G.gx + a + b + 32, 8, 98, 30, date, 12, { al = "r" })
+			if G.tools and not G.sheet then
+				for i, q in { { G.fast .. "×", "fast" }, { "", "mute" }, { "＋", "zin" }, { "－", "zout" } } do
+					if i > 2 and G.mode ~= "map" then continue end
+					local x = G.gx + (i - 1) * 48
+					p:box(x, 44, 42, 42, "wood", { act = q[2], r = 21 }); p:text(x, 44, 42, 42, q[1], 16, { al = "c" })
+					if i == 2 then p:pic(x + 11, 55, 20, 20, if G.mute then "i-mut" else "i-snd", { c = C.gold }) end
+				end
+			end
+		end
+		-- 目標：在港口一直看得到，出航後幾秒就收起來
+		if not G.sheet and not (G.talk and G.talk.btn) and G.tut >= 8 and (G.mode == "town" or G.mode == "map" and View.T < (G.goalT or 0)) then
 			local tw = Paint.width(g, 14) + 46
-			p:box(w / 2 - tw / 2 - 8, 8, tw + 16, 32, "ribbon")
-			p:pic(w / 2 - tw / 2 + 10, 16, 16, 16, "i-star", { c = C.gold }); p:text(w / 2 - tw / 2 + 32, 8, tw, 32, g, 14)
-			p:box(w - 98, 8, 42, 42, "wood", { act = "fast", r = 21 }); p:text(w - 98, 8, 42, 42, G.fast .. "×", 15, { al = "c" })
-			p:box(w - 50, 8, 42, 42, "wood", { act = "mute", r = 21 }); p:pic(w - 39, 19, 20, 20, if G.mute then "i-mut" else "i-snd", { c = C.gold })
+			local x = clamp(w / 2 - tw / 2, G.gx + 250, max(G.gx + 250, w - tw - 150))
+			p:box(x - 8, 8, tw + 16, 32, "ribbon")
+			p:pic(x + 10, 16, 16, 16, "i-star", { c = C.gold }); p:text(x + 32, 8, tw, 32, g, 14)
+		end
+		if not G.sheet and G.mode == "map" then
+			local f = W.fleets[1]
 			if not (G.talk and G.talk.btn) then
-				for i, q in { { "＋", "zin" }, { "－", "zout" } } do p:box(w - 50, 12 + i * 48, 42, 42, "wood", { act = q[2] }); p:text(w - 50, 12 + i * 48, 42, 42, q[1], 20, { al = "c" }) end
-				if not View.follow then p:box(w - 50, 156, 42, 42, "wood", { act = "zfollow" }); p:pic(w - 40, 166, 22, 22, "i-yard", { c = C.gold }) end
-				local f, bad = W.fleets[1], #W:crew(1) == 0
+				if f.st ~= "idle" then compass(p) end
+				local bad = #W:crew(1) == 0
 				for n = 2, 3 do local q = W.fleets[n]; if q.stopped and q.st == "idle" and q.adm then bad = true end end
-				for i, q in { { "船隊", "fleets", "i-team" } } do
-					local x = w - 80
-					p:box(x, h - 74, 72, 66, if i == 1 and #W:crew(1) == 0 then "woodhot" else "wood", { act = q[2] })
-					p:pic(x + 22, h - 68, 28, 28, q[3], { c = C.gold }); p:text(x, h - 36, 72, 22, q[1], 14, { al = "c" })
-					if i == 1 and bad then p:box(x + 52, h - 84, 24, 24, "red", { r = 12 }); p:text(x + 52, h - 84, 24, 24, "!", 15, { al = "c" }) end
+				if G.tut >= 8 then
+					p:box(w - 62, h - 62, 50, 50, "wood", { act = "fleets", r = 21 }); p:pic(w - 49, h - 49, 24, 24, "i-team", { c = C.gold })
+					if bad then p:box(w - 28, h - 70, 22, 22, "red", { r = 11 }); p:text(w - 28, h - 70, 22, 22, "!", 14, { al = "c" }) end
 				end
-				if W:here() and G.tut > 0 then
-					local t = "進" .. PORTS[f.port].name .. "港"
-					local bw = Paint.width(t, 19) + 44
-					p:box(w - 92 - bw, h - 68, bw, 54, if hot == "f1" or H.hotPort == f.port or f.hold then "gohot" else "go", { act = "town" })
-					p:text(w - 92 - bw, h - 68, bw, 54, t, 19, { al = "c", c = C.brown })
-				elseif f.st == "sail" then
-					-- 終點和秒數跟著船走
-					local q = View.whereIs(f)
-					local x, y, ok = at(q.X, 8, q.Y)
-					if ok and inside(x, y) then
-						local far = f.dur * (1 - f.p)
-						for _, l in f.legs or {} do far += l.dur or 0 end
-						local t = ("%s %d 秒"):format(X.whither(f), math.ceil(far))
-						if f.prey then t = "去打海盜" end
-						if f.hunt and not W.beat[f.hunt] then t = "討伐" .. D.BOSSES[f.hunt].name end
-						local tw = Paint.width(t, 13) + 22
-						p:box(clamp(x - tw / 2, 6, w - tw - 60), max(58, y - 46), tw, 25, "woodhot", { r = 6 }); p:text(clamp(x - tw / 2, 6, w - tw - 60), max(58, y - 46), tw, 25, t, 13, { al = "c" })
-					end
-				end
-				if f.st == "sea" then
-					-- 停在海上：再點海面繼續開，或按這裡回最近的港
-					local k = W:base()
-					local t = "進" .. PORTS[k].name .. "港"
-					local bw = Paint.width(t, 19) + 44
-					p:box(w - 92 - bw, h - 68, bw, 54, "go", { act = "goto", d = { p = k } }); p:text(w - 92 - bw, h - 68, bw, 54, t, 19, { al = "c", c = C.brown })
+				local k = W:here() or W:near()
+				if k and f.st == "sail" and k == f.port and W:run() < 30 then k = nil end -- 剛出航，不催人回港
+				if k then
+					local t = (if W:here() then "回到" else "進") .. PORTS[k].name .. "港"
+					local bw = Paint.width(t, 19) + 52
+					p:box(w / 2 - bw / 2, h - 60, bw, 48, "gohot", { act = if W:here() then "town" else "dock", d = { p = k } })
+					p:text(w / 2 - bw / 2, h - 60, bw, 48, t, 19, { al = "c", c = C.brown })
 				end
 				if G.card then portCard(p) end
 				if G.foe then foeCard(p) end
+				if G.npc then npcCard(p) end
 				if f.st == "fight" and f.fight then
 					p:box(w / 2 - 150, h - 134, 300, 50, "wood", { stroke = C.dn, sw = 3 })
 					for i, k in f.fight.foes do if i <= 3 then p:pic(w / 2 - 146 + (i - 1) * 26, h - 130, 44, 40, X.foePic(k)) end end
@@ -6163,6 +6590,7 @@ local Players, RS, Run, UIS, Http, Gui = game:GetService("Players"), game:GetSer
 local StarterGui, SoundService = game:GetService("StarterGui"), game:GetService("SoundService")
 local M = RS:WaitForChild("Game")
 local D, World, Fight = require(M:WaitForChild("Data")), require(M:WaitForChild("World")), require(M:WaitForChild("Fight"))
+local Npc = require(M:WaitForChild("Npc"))
 local Assets, Paint, View, Town = require(M:WaitForChild("Assets")), require(M:WaitForChild("Paint")), require(M:WaitForChild("View")), require(M:WaitForChild("Town"))
 local SHIPS, FOES, GOODS, PORTS, FOGS, ADMS, RIVAL = D.SHIPS, D.FOES, D.GOODS, D.PORTS, D.FOGS, D.ADMS, D.RIVAL
 local C, max, min, clamp, floor = Paint.C, math.max, math.min, math.clamp, math.floor
@@ -6267,8 +6695,10 @@ bodyF.Parent = panel
 local pHead, pBody, pFoot = Paint.new(headF), Paint.new(bodyF), Paint.new(footF)
 local function draw()
 	if not G.sheet then return end
-	local PW, h = X.PW, View.h - 16
-	panel.Position, panel.Size = UDim2.fromOffset(View.w - PW - 8, 8), UDim2.fromOffset(PW, h)
+	panel.Visible = not X.bare()
+	if not panel.Visible then return end
+	local PW, h = X.PW, View.h - (if G.sheet == "team" then 96 else 16)
+	panel.Position, panel.Size = UDim2.fromOffset(View.w - PW - 8 - X.gapR(), if G.sheet == "team" then 88 else 8), UDim2.fromOffset(PW, h)
 	headF.Size = UDim2.fromOffset(PW, 45)
 	bodyF.Position, bodyF.Size = UDim2.fromOffset(0, 45), UDim2.fromOffset(PW, h - 45 - 62)
 	footF.Position, footF.Size = UDim2.fromOffset(0, h - 62), UDim2.fromOffset(PW, 62)
@@ -6287,7 +6717,6 @@ function G.open(name)
 	if G.talk and G.talk.btn and G.tut >= 8 then G.talk = nil end
 	if G.sheet ~= name then bodyF.CanvasPosition = Vector2.zero end
 	G.sheet, G.card = name, nil
-	panel.Visible = true
 	draw()
 end
 local function close()
@@ -6297,7 +6726,7 @@ local function close()
 	G.place = "street"
 	G.setMode(if G.watch then "war" elseif G.inTown then "town" else "map")
 end
-local function openTown() G.inTown, G.card, G.foe, G.after = true, nil, nil, nil; close() end
+local function openTown() G.inTown, G.card, G.foe, G.npc, G.after = true, nil, nil, nil, nil; close() end
 function G.say(mood, text, btn, act) G.talk = { mood = mood, text = text, btn = btn, act = act } end
 function G.flash(text) G.talk = { mood = "", text = text }; G.flashT = View.T + 3.2 end
 local function em(s) return "<em>" .. s .. "</em>" end
@@ -6410,12 +6839,11 @@ local function events()
 				sfx(if e.q.won then "win" else "sink")
 			end
 		elseif e.k == "port" then
-			if G.tut == 3 then G.tut = 4 elseif G.tut == 7 then G.tut = 8 end
+			if G.tut == 4 and W:here() == "O" then G.tut = 5 elseif G.tut == 7 and W:here() == "W" then G.tut = 8 end
 			if onMap and not G.sheet and not (G.talk and G.talk.btn) then
 				sfx("ding")
 				local q = G.after
-				G.after = nil
-				openTown(); if q and (q.p == nil or q.p == W:here()) and W:at(q.k) then enter(q.k, q.t) end
+				openTown(); if q then if q.p == W:here() and W:at(q.k) then enter(q.k, q.t) else G.after = q end end
 			end
 		elseif e.k == "claim" then
 			sfx("win"); H.bump = .3
@@ -6435,11 +6863,12 @@ local A = {}
 local function intro()
 	G.say("", "你來啦！我是管帳的" .. em("米洛") .. "。先說壞消息：我們只剩" .. em(("這艘破漁船和 %d 金幣"):format(G.W.gold)) .. "。好消息是，塞維亞正缺海鹽，載過去就能賺一倍！", "好，出發", function() G.tut = 1; openTown() end)
 end
-local function go() G.card, G.foe = nil, nil; View.follow = true; G.inTown = false; G.started = true; sfx("horn"); save(); close() end
+local function go(quiet) G.card, G.foe, G.npc = nil, nil, nil; View.follow = true; G.inTown = false; G.started = true; if not quiet then sfx("horn") end; save(); close() end
 local function sell1(W) for _, s in W.ships do if W:canSell(s) then return s end end; return W.ships[1] end
 A.close = function()
 	if G.sheet == "report" then return A.back() end
 	if (G.sheet == "found" or G.sheet == "own") and G.talk and G.talk.act then return A.ok() end
+	if G.sheet == "team" and G.draft.pick then G.draft.pick = false; return draw() end
 	close()
 end
 A.ok = function() local t = G.talk; G.talk = nil; if t and t.act then t.act() end end
@@ -6462,26 +6891,52 @@ end
 A.enter = function(d) enter(d.k, d.t) end
 A.town = function() if not G.W:here() then return end; openTown() end
 A.map = function() G.inTown = false; close(); View.follow = true end
-A.uncard = function() G.card, G.foe = nil, nil end
+A.uncard = function() G.card, G.foe, G.npc = nil, nil, nil end
+A.tools = function() G.tools = not G.tools end
 A.prey = function() local r = G.foe; G.foe = nil; if r and G.W:attack(r) then go() end end
 A.fleets = function() if G.sheet then close() end; G.open("fleets") end
-A["goto"] = function(d) if G.W["goto"](G.W, d.p) then go() end end
--- 去辦一件事：在當地就直接進去，不在就空船趕過去，到了自動打開
+-- 出航：離開碼頭，之後點海面自己開
+A.leave = function()
+	local W = G.W
+	if not W:leave() then return end
+	if G.tut == 3 then G.tut = 4 end
+	if G.tut == 4 then W.mark = "O" elseif G.tut == 7 then W.mark = "W" end
+	View.p, G.goalT = (if G.tut < 8 then 3.6 else 4.6), View.T + 6
+	go()
+end
+A.dock = function(d) if G.W:dock(d.p) then G.card, G.foe, G.npc = nil, nil, nil; events() end end
+-- 開到某個港口外面，靠近了再按進港
+local function toPort(p)
+	local W, P = G.W, PORTS[p]
+	if W:near() == p then return end
+	if W:sail(P.sx, P.sz) then go(true); H.pop(P.sx, 4, P.sz, "開過去", "") else G.flash("現在開不過去。") end
+end
+A.toport = function(d) toPort(d.p) end
+A.mark = function(d)
+	local W = G.W
+	W.mark = if W.mark == d.p and not d.on then nil else d.p
+	sfx("ding"); save(); draw()
+end
+-- 去辦一件事：在當地就直接進去；不在就在羅盤標出來，自己開過去，進港後自動打開
 A.visit = function(d)
 	local W = G.W
 	local p = d.p or W:nearest(function(q) return if d.k == "dock" and d.t then W:builds(q, d.t) else World.has(q, d.k) end)
 	if not p then return end
 	if W:here() == p then return enter(d.k, d.t) end
-	if #W:of(1) == 0 then if G.sheet then close() end; X.openTeam(1); return G.flash("主力還沒有船，先編一艘進來。") end
-	if not W:able() then if G.sheet then close() end; return G.flash("主力正在忙，等一下再去" .. em(PORTS[p].name) .. "。") end
-	if W.fleets[1].hold and W:here() then A.main(); return G.flash("船上還有貨，" .. em("先賣掉") .. "再空船趕過去，比較快。") end
-	if W["goto"](W, p) then go(); G.after = { k = d.k, p = p, t = d.t } end
+	if #W:of(1) == 0 then X.openTeam(1); return G.flash("主力還沒有船，先編一艘進來。") end
+	if G.sheet then close() end
+	if W:here() then openTown() end
+	W.mark = p
+	G.after = { k = d.k, p = p, t = d.t }
+	save()
+	G.flash("羅盤的星星指著" .. em(PORTS[p].name) .. "。" .. (if W:here() then "按" .. em("出航") .. "開過去吧！" else "點海面開過去吧！"))
 end
 A.gossip = function() X.gossip(); draw() end
 A.tip = function() if G.W:tip() then sfx("coin"); local q = G.W.rush; X.said = ("%s急著要%s，付三倍價！快用主力送過去。"):format(PORTS[q.p].name, GOODS[q.g].name); G.saw.rush = true; save(); draw() end end
 A.accept = function(d) if G.W:accept(d.i) then sfx("ding"); save(); draw() end end
 A.claim = function(d) if G.W:claim(d.i) then draw() end end
-A.market = function() if not G.W:here() then return end; G.setMode("town"); G.draft = nil; G.open("market") end
+-- 交易所裡的指令：買貨、賣貨、急單、行情
+A.deal = function(d) if G.W:at("mkt") then X.openTrade(d.k) end end
 A.team = function(d) if G.sheet then close() end; X.openTeam(d.i or 1) end
 A.route0 = function(d) if G.sheet then close() end; X.openRoute(d.i) end
 A.adm = function(d) if G.sheet then close() end; X.openAdm(d.a) end
@@ -6510,7 +6965,7 @@ A.hire = function(d)
 end
 A.port = function(d)
 	local W = G.W
-	if G.tut < 8 then if W:ready() and W.fleets[1].port == d.p then A.main() end; return end
+	if G.tut < 8 then if W:able() and not W:here() then toPort(d.p) end; return end
 	if G.sheet then return end
 	G.card = if G.card == d.p then nil else d.p
 end
@@ -6521,35 +6976,28 @@ A.fog = function(d) if G.sheet then close() end; X.openFog(d.k) end
 A.boss = function(d) if G.sheet then close() end; G.inTown = false; G.setMode("map"); X.openBoss(d.i) end
 A.hunt = function() if G.W:hunt(G.draft.boss) then go() end end
 A.explore = function() if G.W:explore(G.draft.fog) then go() end end
-A.cargo = function(d)
-	local q = G.draft
-	q.g = if q.g == d.g and G.tut > 7 then nil else d.g
-	if G.tut == 1 then G.tut = 2 elseif G.tut == 5 then G.tut = 6 end
-	draw()
+local function lotMax(g) if G.sheet == "sell" then return G.W:held(g) end; return G.W:room(G.draft.lot, g) end
+local function picked() if G.tut == 1 then G.tut = 2 end; draw() end
+A.fill = function(d) local l, m = G.draft.lot, lotMax(d.g); l[d.g] = if (l[d.g] or 0) >= m then 0 else m; picked() end
+A.lot = function(d) -- 船愈大，一次加減愈多
+	local l, W = G.draft.lot, G.W
+	local cap = W:cap(W:types(W.fleets[1]))
+	l[d.g] = clamp((l[d.g] or 0) + d.v * max(1, floor(cap / 100 + .5) * 5), 0, lotMax(d.g))
+	picked()
 end
-A.to = function(d)
-	local q, p = G.draft, G.W.fleets[1].port
-	q.to, q.r = d.p, G.W:link(p, d.p)
-	if not q.g and G.tut > 7 then q.g = G.memo[p .. d.p] end
-	draw()
-end
-A.voyage = function()
-	local q, f = G.draft, G.W.fleets[1]
-	G.memo[f.port .. q.to] = q.g
-	if not G.W:voyage(q.to, q.g) then return end
-	if G.tut == 2 then G.tut = 3 elseif G.tut == 6 then G.tut = 7 end
-	go()
+A.load = function()
+	if G.W:buyLot(G.draft.lot) == 0 then return end
+	if G.tut == 2 or G.tut == 1 then G.tut = 3 elseif G.tut == 6 then G.tut = 7 end
+	G.draft.lot = {}
+	sfx("coin"); save(); draw()
 end
 A.unload = function()
-	local p = G.W.fleets[1].port
-	if G.W:unload() == 0 then return end
-	if G.tut == 4 then G.tut = 5 end
-	events(); save()
-	if G.sheet == "trade" then
-		local q = G.draft
-		q.g = q.g or (if G.tut > 7 then G.memo[p .. q.to] else nil)
-		draw()
-	end
+	local g0 = G.W.gold
+	if G.W:sellLot(G.draft.lot) == 0 then return end
+	if G.tut == 5 then G.tut = 6 end
+	if G.W.gold > g0 then H.bump = .3 end
+	sfx("coin"); events(); save()
+	if G.W:held() == 0 then X.openTrade("buy") else draw() end
 end
 A.yard = function(d)
 	if not G.W:at("dock") then return A.visit({ k = "dock", t = d and d.t }) end
@@ -6615,12 +7063,23 @@ A.assign = function(d)
 	if out then G.flash(("船隊滿 %d 艘了，我把"):format(W:maxf()) .. em(X.nm(out)) .. "換下來停在港口，不要的話可以賣掉。") end
 	save()
 end
+-- 編隊：點海上的船選起來，再換船或移出
+A.sel = function(d) local q = G.draft; q.sel = if q.sel == d.id then nil else d.id end
+A.pickship = function() G.draft.pick = true; G.open("team") end
+A.out = function()
+	local q = G.draft
+	local i = table.find(q.ids, q.sel)
+	if not i then return end
+	table.remove(q.ids, i); q.sel = nil
+	G.W:setShips(q.i, table.clone(q.ids))
+	save()
+end
 A.ship = function(d)
-	local l = G.draft.ids
-	local i = table.find(l, d.id)
-	if not i and #l >= G.W:maxf() then return G.flash(em(D.RANKS[G.W.rank].name) .. "的船隊最多 " .. em(G.W:maxf() .. " 艘") .. "。先移一艘出去，或到王宮升爵位。") end
-	if i then table.remove(l, i) else table.insert(l, d.id) end
-	G.W:setShips(G.draft.i, table.clone(l))
+	local q = G.draft
+	local l, i = q.ids, if q.sel then table.find(q.ids, q.sel) else nil
+	if i then l[i] = d.id elseif #l < G.W:maxf() then table.insert(l, d.id) else return G.flash(em(D.RANKS[G.W.rank].name) .. "的船隊最多 " .. em(G.W:maxf() .. " 艘") .. "。先移一艘出去，或到王宮升爵位。") end
+	q.sel, q.pick = if i then d.id else nil, false
+	G.W:setShips(q.i, table.clone(l))
 	save(); draw()
 end
 A.more = function() G.draft.more = not G.draft.more; draw() end
@@ -6642,7 +7101,7 @@ A.fast = function() G.fast = if G.fast == 1 then 2 elseif G.fast == 2 then 5 els
 A.mute = function() G.mute = not G.mute end
 A.zin = function() View.zoom(1.6, X.free()) end
 A.zout = function() View.zoom(1 / 1.6, X.free()) end
-A.zfollow = function() if G.sheet then G.inTown = false; close() end; View.follow = true; View.p = max(View.p, 2.6) end
+A.zfollow = function() if G.sheet then G.inTown = false; close() end; View.follow = true; View.p = max(View.p, 3.6) end
 Paint.act = function(name, d) sfx("click"); A[name](d) end
 WEB = { G = G, X = X, Paint = Paint, View = View, save = function() if G.loaded and G.started then sendSaveNow() end end }
 
@@ -6661,17 +7120,18 @@ local function gap() local l = {}; for _, p in touch do table.insert(l, p) end; 
 local tapAt, tapT, moved = nil, 0, 0
 local function tapMap(px, py)
 	local W = G.W
-	if G.watch or G.sheet or G.mode ~= "map" or G.tut < 8 or G.talk and G.talk.btn then return end
+	if G.watch or G.sheet or G.mode ~= "map" or G.tut < 8 and G.tut ~= 4 and G.tut ~= 7 or G.talk and G.talk.btn then return end
 	local inset = game:GetService("GuiService"):GetGuiInset()
 	local x, z = View.toMap(px + inset.X, py + inset.Y)
 	if not x then return end
-	if G.card or G.foe then G.card, G.foe = nil, nil; return end
+	if G.card or G.foe or G.npc then G.card, G.foe, G.npc = nil, nil, nil; return end
 	local MS = View.MS
 	local function by(a, b, d) return (a - x) ^ 2 + (b - z) ^ 2 < (d * MS) ^ 2 end
 	for _, q in View.bosses() do if X.free() and by(q.at.X, q.at.Y, 20) then return A.boss({ i = q.i }) end end
 	for _, q in View.raiders() do if by(q.at.X, q.at.Y, 17) then return A.gov({ p = q.p }) end end
 	for r in D.ROUTES do if W:open(r) and #W:foes(r) > 0 then local a, b = W:pirateAt(r); if by(a, b, 15) then G.foe = r; sfx("click"); return end end end
-	for _, k in D.PORT_ORDER do local q = PORTS[k]; if W.known[k] and (by(q.x, q.z, 9) or by(q.sx, q.sz, 9)) then sfx("click"); return A.port({ p = k }) end end
+	for _, k in D.PORT_ORDER do local q = PORTS[k]; if W.known[k] and (by(q.x, q.z, 9) or by(q.sx, q.sz, 9)) then sfx("click"); if W:able() and W:here() ~= k then return toPort(k) end; return A.port({ p = k }) end end
+	for _, q in View.npcs or {} do if by(q.x, q.z, if q.kind == "fish" then 6 else 9) then sfx("ding", .7); G.npc = { id = q.id, tip = Npc.tip(W, q), t = View.T + 7 }; return end end
 	local k = W:fogAt(x, z)
 	if k then
 		local q = FOGS[k]
@@ -6679,7 +7139,7 @@ local function tapMap(px, py)
 		return G.flash("那邊霧太濃，還過不去。先從有<em>？</em>的地方探索吧。")
 	end
 	if not W:able() then return G.flash(if #W:of(1) == 0 then "主力還沒有船，先編一艘進來。" elseif W.fleets[1].st == "fight" then "正在交戰，打完再走！" else "這趟要先走完，才能改去別的地方。") end
-	if W:sail(x, z) then G.after = nil; go(); local a, b = W:ends(); H.pop(a, 4, b, "開過去", "") else G.flash("那裡是陸地，船開不過去。") end
+	if W:sail(x, z) then go(true); sfx("splash") else G.flash("那裡是陸地，船開不過去。") end
 end
 UIS.InputBegan:Connect(function(io, busy)
 	begin(io, busy)
@@ -6707,6 +7167,7 @@ UIS.InputChanged:Connect(function(io, busy)
 	if G.watch then if not G.sheet then View.spin((io.Position.X - G.ox) / G.scale, io.Position.Y / G.scale, d.X, d.Y) end
 	elseif G.mode == "map" and not G.sheet then
 		if g0 > 20 then View.zoom(gap() / g0, X.free()) end
+		G.dragT = View.T
 		if fingers == 1 then View.drag(d.X, d.Y, X.free()) elseif fingers == 2 then local f = View.follow; View.drag(d.X / 2, d.Y / 2, X.free()); View.follow = f end
 	end
 end)
@@ -6740,7 +7201,7 @@ local function focus()
 	local l = {}
 	local function add(q) table.insert(l, Vector2.new(q.x, q.z)) end
 	local function lane(r) local R = D.ROUTES[r]; for i = 0, 6 do table.insert(l, View.curves[r](i / 6)) end; if PORTS[R.a] then add(PORTS[R.a]) end; if PORTS[R.b] then add(PORTS[R.b]) end end
-	if (s == "trade" or s == "route") and d.r then lane(d.r)
+	if s == "route" and d.r then lane(d.r)
 	elseif s == "boss" or s == "plan" then lane(d.r)
 	elseif s == "fog" then lane(d.r); add(FOGS[d.fog])
 	elseif s == "invest" then add(PORTS[d.port]); table.insert(l, Vector2.new(PORTS[d.port].sx, PORTS[d.port].sz))
@@ -6785,10 +7246,14 @@ resize()
 Town.build(full)
 task.spawn(function() local ok, e = pcall(Town.load); if not ok then warn("港口圖載入失敗", e) end end)
 -- 教學做到一半離開的，回來接著教
-if G.tut == 0 then intro() elseif G.tut < 8 and G.W:ready() then
-	if not G.W.fleets[1].hold then G.tut = if G.W.fleets[1].port == "W" then 1 else 5 else G.tut = 4 end
-	openTown()
+if G.tut == 0 then intro() elseif G.tut < 8 then
+	local W = G.W
+	local f, goods = W.fleets[1], W:held() > 0
+	local second = goods and f.hold.l[1].g == "oil" or not goods and W.earned > 0
+	if W:here() then G.tut = if W:here() == "W" then (if second then 8 elseif goods then 3 else 1) elseif goods then (if second then 7 else 5) else 6 else G.tut = if second then 7 else 4 end
+	W.mark = if second then "W" else "O"
 end
+if G.tut > 0 and G.W:ready() then openTown() end
 cover:Destroy()
 
 local acc, redraw, wait = 0, 0, 0
@@ -6801,16 +7266,18 @@ Run.RenderStepped:Connect(function(dt)
 		while acc > .05 do acc -= .05; W:step(.05) end
 	end
 	events()
+	-- 拖開看別處，放手幾秒後鏡頭回到船上
+	if not View.follow and G.mode == "map" and not G.sheet and fingers == 0 and W.fleets[1].st == "sail" and View.T - (G.dragT or 0) > 4 then View.follow = true end
 	H.think()
 	if G.watch then fightTick(dt)
 	elseif G.mode == "muster" then View.muster(dt, if G.draft and G.draft.ids then G.draft.ids else {})
 	elseif G.mode == "yard" then View.yard(dt)
-	else View.mapShips(dt * (if G.started then G.fast else 1), if (G.sheet == "trade" or G.sheet == "route" or G.sheet == "fog" or G.sheet == "boss") and G.draft then G.draft.r else nil); View.reveal(dt) end
+	else View.mapShips(dt * (if G.started then G.fast else 1), if (G.sheet == "route" or G.sheet == "fog" or G.sheet == "boss") and G.draft then G.draft.r else nil); View.reveal(dt) end
 	if G.mode == "town" and not G.watch then
 		local s = full.AbsoluteSize
-		Town.show(G.place, W:here() or W.fleets[1].port, s.X, s.Y, G.ox + (View.w - X.PW - 6) * G.scale)
+		Town.show(G.place, W:here() or W.fleets[1].port, s.X, s.Y, G.ox + (if X.shop() then View.w + 200 else View.w - X.PW - 6) * G.scale)
 	else Town.hide() end
-	View.camera(dt, if G.watch then "war" elseif G.mode == "town" then "map" else G.mode, { F = G.watch and G.watch.F, panel = if G.sheet then X.PW + 8 else 0, focus = focus(), free = X.free(), touch = fingers > 0 })
+	View.camera(dt, if G.watch then "war" elseif G.mode == "town" then "map" else G.mode, { F = G.watch and G.watch.F, panel = if X.bare() then 86 elseif G.sheet and G.mode ~= "town" then X.PW + 8 + X.gapR() else 0, focus = focus(), free = X.free(), touch = fingers > 0 })
 	H.hud(hud, dt)
 	redraw += dt
 	if redraw > .3 then redraw = 0; draw() end
@@ -6853,7 +7320,7 @@ return function(cmd,a,b,c,d,e,f)
 		if G then
 			local W=G.W local kn={} for k,v in W.known do if v then table.insert(kn,k) end end table.sort(kn)
 			local q=if W.fleets[1].quest and W.fleets[1].st~="idle" then WEB.View.whereIs(W.fleets[1]) else nil
-			OUT("G",G.sheet or "",G.mode,G.scale,G.ox,G.oy,WEB.View.w,WEB.View.h,WEB.X.PW,if WEB.Paint.all[4] and WEB.Paint.all[4].n>0 then 1 else 0,table.concat(kn,","),if q then q.X else "",if q then q.Y else "",W.t,if G.watch then 1 else 0)
+			OUT("G",G.sheet or "",G.mode,G.scale,G.ox,G.oy,WEB.View.w,WEB.View.h,WEB.X.PW,if WEB.Paint.all[4] and WEB.Paint.all[4].n>0 then 1 else 0,table.concat(kn,","),if q then q.X else "",if q then q.Y else "",W.t,if G.watch then 1 else 0,WEB.X.gapR(),if WEB.X.bare() then 1 else 0,if G.sheet=="team" then 88 else 8,if G.tools then 1 else 0)
 		end
 	elseif cmd=="size" then size(a,b,c,d,e,f)
 	elseif cmd=="act" then local p=WEB.Paint.all[a] local q=p and p.cmds[b] if q and q.act then WEB.Paint.act(q.act,q.d or {}) end
