@@ -1458,8 +1458,18 @@ function World:near()
 	local f = self.fleets[1]
 	if f.st ~= "sea" and not (f.st == "sail" and f.pts and not f.duty) then return nil end
 	local x, z = self:where()
-	local m, v = nil, D.PORTR ^ 2
-	for _, p in D.PORT_ORDER do if self.known[p] then local d = (PORTS[p].sx - x) ^ 2 + (PORTS[p].sz - z) ^ 2; if d < v then m, v = p, d end end end
+	return self:portAt(x, z, 0)
+end
+-- 這個海面點屬於哪座港口：離停船點 PORTR 以內，或就在城的旁邊；pad 再放寬多少
+function World:portAt(x, z, pad)
+	local m, v = nil, 1
+	for _, p in D.PORT_ORDER do
+		if not self.known[p] then continue end
+		local q = PORTS[p]
+		local gap = math.sqrt((q.x - q.sx) ^ 2 + (q.z - q.sz) ^ 2)
+		local d = min(math.sqrt((q.sx - x) ^ 2 + (q.sz - z) ^ 2) / (D.PORTR + pad), math.sqrt((q.x - x) ^ 2 + (q.z - z) ^ 2) / (gap + 8 + pad))
+		if d < v then m, v = p, d end
+	end
 	return m
 end
 function World:dock(p)
@@ -4525,10 +4535,10 @@ local fogN = -1
 function View.reveal(dt)
 	if W.fogN ~= fogN then
 		fogN = W.fogN
-		for k, l in clouds do if k ~= "none" then l.quiet = false; for _, c in l do if type(c) == "table" then c.to = if W:seen(c.at.X / S, c.at.Z / S) then 1 else 0 end end end end
+		for _, l in clouds do l.quiet = false; for _, c in l do if type(c) == "table" then c.to = if W:seen(c.at.X / S, c.at.Z / S) then 1 else 0 end end end
 	end
-	for k, l in clouds do
-		if l.quiet or k == "none" then continue end
+	for _, l in clouds do
+		if l.quiet then continue end
 		l.quiet = true
 		for _, c in l do
 			if type(c) ~= "table" or c.a == (c.to or 0) then continue end
@@ -6330,7 +6340,7 @@ return function(G, X)
 			local x, y, ok = at(q.at.X, 10, q.at.Y)
 			if not ok or G.sheet and not inside(x, y) then continue end
 			if calm and (x < 0 or x > lim or y < 0 or y > View.h or not q.duel and not by(q.at, 75)) then continue end
-			local t = if q.duel then "會長來決戰" else ("%s・%d 艘"):format(RIVAL.name, #q.foes)
+			local t = if q.duel then "會長來決戰" else RIVAL.name
 			local w = Paint.width(t, 13) + 18
 			x, y = clamp(x - w / 2, 6, max(6, lim - w - 66)), clamp(y - 46, 74, View.h - 130)
 			p:box(x, y, w, 26, if q.duel then "red" else "green", { act = "gov", d = { p = q.p }, r = 6 })
@@ -6794,6 +6804,7 @@ local C, max, min, clamp, floor = Paint.C, math.max, math.min, math.clamp, math.
 local remotes = RS:WaitForChild("Remotes")
 
 pcall(function() StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.All, false) end)
+pcall(function() Gui.TouchControlsEnabled = false end) -- 關掉 Roblox 內建的移動搖桿，不然會擋住左下的船舵
 task.spawn(function() for _ = 1, 20 do if pcall(function() StarterGui:SetCore("ResetButtonCallback", false) end) then break end; task.wait(.5) end end)
 
 -- ---------- 畫面 ----------
@@ -7364,6 +7375,9 @@ local function tapMap(px, py)
 	for _, k in D.PORT_ORDER do local q = PORTS[k]; if W.known[k] and (by(q.x, q.z, 9) or by(q.sx, q.sz, 9)) then sfx("click"); if W:able() and W:here() ~= k then return toPort(k) end; return A.port({ p = k }) end end
 	if ship() then return end
 	if not W:able() then return G.flash(if #W:of(1) == 0 then "主力還沒有船，先編一艘進來。" elseif W.fleets[1].st == "fight" then "正在交戰，打完再走！" else "這趟要先走完，才能改去別的地方。") end
+	-- 點在港口旁邊的海，就是要進港：開到能進港的地方停
+	local k = W:portAt(x, z, 6)
+	if k and Nav.free(x, z) and W:near() ~= k and W:here() ~= k then return toPort(k) end
 	local f = W.fleets[1]
 	local bx, bz = W:ends()
 	local b = if f.st == "sail" and bx then { x = bx, z = bz, hunt = f.hunt, prey = f.prey, t = View.T + 6 } else nil
