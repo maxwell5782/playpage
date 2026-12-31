@@ -34,8 +34,8 @@ HANDLERS={}
 Instance={new=function(c) return setmetatable({_i=1,_p={ClassName=c,Name=c}},I) end}
 local svc={}
 game={GetService=function(_,n) if not svc[n] then svc[n]=Instance.new(n) end return svc[n] end}
-workspace=game:GetService("Workspace") workspace.Terrain=Instance.new("Terrain") workspace.CurrentCamera=Instance.new("Camera")
-game:GetService("GuiService").TopbarInset={Min=V3(60,0)}
+workspace=game:GetService("Workspace") workspace.Terrain=Instance.new("Terrain") workspace.CurrentCamera=Instance.new("Camera") rawset(workspace.CurrentCamera,"ViewportSize",setmetatable({},{__index=function(_,k) return if k=="X" then VW else VH end}))
+game:GetService("GuiService").TopbarInset={Min=V3(60,0)} rawset(game:GetService("GuiService"),"GetGuiInset",function() return V3(0,0),V3(0,0) end)
 local lp=Instance.new("Player") game:GetService("Players").LocalPlayer=lp local pg=Instance.new("PlayerGui") pg.Name="PlayerGui" pg.Parent=lp
 local TS=game:GetService("TextService") rawset(TS,"GetTextSize",function(_,t,s,f,b) local w,l,x=0,1,0 for _,c in utf8.codes(t) do local a=c>255 and s or s*.58 if x+a>b.X then l+=1 x=0 end x+=a w=math.max(w,x) end return V3(w,l*s*1.18) end)
 rawset(TS,"GetTextBoundsAsync",function(_,p) local v=TS:GetTextSize(p.Text,p.Size,nil,V3(p.Width,1)) if p.Font[1]=="rbxassetid://12187368093" then return V3(v.X*.7,v.Y) end return v end)
@@ -241,6 +241,8 @@ D.RANKS = { { name = "平民", need = 0, ships = 3 }, { name = "騎士", need = 
 D.MERIT = { boss = 2, own = 1 }
 D.TIP = { cost = 500, gap = 150 } -- 在旅店花錢打聽急單
 D.RUSHBY = 0.35 -- 空船趕路的時間倍率
+D.NEAR = 0.45 -- 很近的地方不會開得太快，看得到船在走
+D.SPOT = { 20, 45 } -- 載貨時離海盜多近會被攔；打完離多遠才會再被攔
 D.NORTH = 5
 D.PIECES = 6
 D.TREASURE = 10000
@@ -530,11 +532,408 @@ end
 return Fight
 
 end
+MODS.NavData=function(script,require)
+-- 自動產生（navgrid.py）：海面格子，每個 16 進位字代表 4 格，1 是海
+return { x0 = -670, z0 = -690, c = 5, w = 258, h = 218, rows = {
+"ffffffffffffffffffffffffffffff00000000000000ffff80000000000000000",
+"fffffffffffffffff7ffffffffffff80000000000001ffff80000000000000000",
+"fffffffffffffffff3ffffffffffff80000000000001ffff80000000000000000",
+"ffffffffffffffffffffffffffffff80000000000001ffff80000000000000000",
+"ffffffffffffffffffffffffffffff80000000000001ffff80000000000000000",
+"ffffffffffffffffffffffffffffff00000000000001ffff80000000000000000",
+"ffffffffffffffffffffffffffffff00000000000001ffff80000000000000000",
+"ffffffffffffffffffffffffffffff80000000000001ffff00000000000000000",
+"ffffffffffffffffffffffffffffff80000000000001ffff80000000000000000",
+"fffffffffffffffffffffffdffffff80000000000001ffff80000000000000000",
+"fffffffffffffffffffffff9ffffff80000000000000ffff00000000000000000",
+"fffffffffffffffffffffff7ffffff800000000000003fff60000027000000000",
+"fffffffffffffffffffffff3ffffff000000000000001fdfe00001ff800000000",
+"ffffffffffffffffffffffe3ffffff000000000000000f8ff4000fffc00000000",
+"fffffffffffffffffffffff3ffffffc0000000000000079fd8007fffe00000000",
+"fffffffffffffffffffffffbffffff8000000000000003fff901fffffc0000000",
+"fffffffffffffffffffffffbffffff8000000000000003ffff3fffffc20000000",
+"ffffffffffffffffffffffffffffff9000000000000001ffff7fffff000000000",
+"ffffffffffffffffffffffffffffff8000000000000003fffffffffc000000000",
+"ffffffffffffffffffffffffffffffc000000000000007ffffffe1fc000000000",
+"ffffffffffffffffffffffffffffff800000000000000ffffffc001c000000000",
+"ffffffffffffffffffffffffffffff8000004000000007fffff80000000000000",
+"fffffffffffffffffffffcffffffff980000400000000fffffe00000000000000",
+"fffffffffffffffffffff7fffffffff80000e00000000fffffc00000000000000",
+"fffffffffffffffffffff3ffffffffe80000f00000003ffffdc00000000000000",
+"fffffffffffffffffffff5ffffffffe00007f00000007ffff0c00000000000000",
+"fffffffffffffffffffff7ffffffffe0000ff0000001fffff8c00000000000000",
+"fffffffffffffffffffff7ffffffffe0001ff0000003ffffff400000000000000",
+"fffffffffffffffffff003fffffffff0003ff0000007fffff0000000000000000",
+"fffffffffffffffffcf007fffffffff8007ff0000007ffffe0600000000000000",
+"fffffffffffffffff8f007fffffffffc007ff8000007ffffe0f00000000000000",
+"ffffffffffffffffe1e00fffffffffff01fff8000007fffff7fc0000000000000",
+"ffffffffffffffffe1e01fffffffffff83fff8000007fffff7fc0000000000000",
+"fffffffffffffffff3e03ffffffffffffffffc00000ffcffeffc0000000000000",
+"fffffffffffffffff7c03ffffffffffffffffc00000ff1fffffc0000000000000",
+"ffffffffffffffffff80603ffffffffffffffc00000fe3fffbfc0000000000000",
+"ffffffffffffffffccc0001ffffffffffffc7e00000fe3ffc1fc0000000000000",
+"fffffffffffffffff880001ffffffffffffc7e00000fc3ffc0fc0000000000000",
+"ffffffffffffffffdcc0001ffffffffffff86f00000fc3ff807c0000000000000",
+"ffffffffffffffffde00003ffffffffffff07f00000bc7ff807c0000000000000",
+"ffffffffffffffffff40003fffffffffff007f00000befff80380000000000000",
+"ffffffffffffffffff80007fffffffffff20ff800007efff00000000000000000",
+"ffffffffffffffffff80007ffffffffffe20ffc00007fffe00000000000000000",
+"ffffffffffffffffff0000fffffffffffe00ffc00007fffe00000000000000000",
+"fffffffffffffffffe0000fffffffffffe807fe0002ffffe00000000000000000",
+"fffffffffffffffffe2001fffffffffffc001fe0002ffffe00000000000000000",
+"fffffffffffffffffe4001fffffffffffc001fe0002ffffe00000000000000000",
+"ffffffffffffffffffc001fffffffffffc003fc0007ffffe00000000000000000",
+"ffffffffffffffffff8007fffffffffffc00ff000ffffffe00000000000000000",
+"ffffffffffffffffff44007ffffffffffe00ba203ffffffe00000000000000000",
+"fffffffffffffffffc58003ffffffffffe01b8203ffffffe00000000000000000",
+"fffffffffffffffffec8001ffffffffffc01e0303ffffffe00000000000000000",
+"ffffffffffffffffffc4000ffffffffffe0220703fffffff00000000000000000",
+"ffffffffffffffffff8c000fffffffffff0430603ffffffe00000000000000000",
+"ffffffffffffffffcff8000fffffffffff80103bffffffff00000000000000000",
+"fffffffffffffffe00f80007ffffffffff84107fe7fffffd00000000000000000",
+"fffffffffffffffc00700007ffffffffff871cfff3fffffb00000000000000000",
+"fffffffffffffffc00700007fffffffffe81c43fffffffe000000000000000000",
+"fffffffffffffff800302007ffffffffff83a0ffffff0fc000000000000000000",
+"fffffffffffffff0003fe003ffffffffff81f1fbfffc07c000000000000000000",
+"fffffffffffffffc001fe000ffffffffffc1eff9ffe0078000000000000000000",
+"fffffffffffffff8003fe0007fffffffff806f81ffc0030000000000000000000",
+"fffffffffffffe00003cf0007fffffffff800f83ff00000000000000000000000",
+"fffffffffffffe00007df0003fffffffffc01c00fc00000000000000000000000",
+"fffffffffffffc0000fffc003fffffffffc008006000000000000000000000000",
+"fffffffffffffe0001fff8001fffffffff8000000000000000000000000000000",
+"fffffffffffffe0000fff8001fffffffff0000002000000000000000000000000",
+"fffffffffffffe0000fff8001fffffffc10000000000000000000000000000000",
+"fffffffffffffc0000fff8000fffffff400000000000000000000000000000000",
+"fffffffffffffe0000fc40000ffffff0000000000000000000000000000000000",
+"ffffffffffffffe000fe000007ffffc0000000000000000000000000000000000",
+"ffffffffffffff80007e00000ffffec0000000000000000000000000000000000",
+"ffffffffffffff8000fc0000087fff00000000000000000000000000000000000",
+"ffffffffffffff8000ff8000003ffe00000000000000000000000000000000000",
+"ffffffffffffff0000ff8000001ffe00000000000000000000000000000000000",
+"ffffffffffffff0000ff8000001ffe00000000000000000000000000000000000",
+"fffffffffffffe0001ff0000001ffc00000000000000000000000000000000000",
+"fffffffffffff80001fe0000003ffc00000000000000000000000000000000000",
+"fffffffffffff8003ffc0000003ff800000000000000000000000000000000000",
+"fffffffffffff8007ff00000007ff000000000000000000000000000000000000",
+"fffffffffffff800fff0000000fff000000000000000000000000000000000000",
+"fffffffffffffc03fff3000001ffe000000000000000000000000000000000000",
+"ffffffffffffff0fffffc00001ffc000000000000000000000000000000000000",
+"ffffffffffffffffffffe400007f8000000000000000000000000000000000000",
+"ffffffffffffffffffff9800007e0000000000000000000000000000000000000",
+"ffffffffffffffffffff000000780000000000000000000000000000000000000",
+"fffffffffffffffffffe000001e00000000000000000000000000000000000000",
+"fffffffffffffffffffc000007c00000000000000000000000000000000000000",
+"fffffffffffffffffffc0033ff800000000000000000000000000000000000000",
+"fffffffffffffffffff80fffff800000000000000000000000000000000000000",
+"fffffffffffffffffff01fffff800000000000000000000000000000000000000",
+"ffffffffffffffffffe3dfffff800000000000000000000000000000000000000",
+"ffffffffffffffffffc7ffffff800000000000000000000000000000000000000",
+"fffffffffffffffffffffffffe000000000000000000000000000000000000000",
+"fffffffffffffffffffffffff8000000000000000000000000000000000000000",
+"ffffffffffffffffffffffc7e0000000000000000000000000000000000000000",
+"ffffffffffffffffffffffe3e0000000000000000000000000000000000000000",
+"ffffffffffffffffffffffe060000000000000000000000000000000000000000",
+"ffffffffffffffffffffffa000000000000000000000000000000000000000000",
+"fffffffffffffffffffffff000000000000000000000000000000000000000000",
+"fffffffffffffffffffffff000000000000000000000000000000000000000000",
+"ffffffffffffffffffffe3f000000000000000000000000000000000000000000",
+"fffffffffffffffffffc000000000000000000000000000000000000000000000",
+"fffffffffffffffffffc000000000000000000000000000000000000000000000",
+"fffffffffffffffffffc000000000000000000000000000000000000000000000",
+"fffffffffffffffffffe000000000000000000000000000000000000000000000",
+"fffffffffffffffffffc000000000000000000000000000000000000000000000",
+"fffffffffffffffffffe000000000000000000000000000000000000000000000",
+"ffffffffffffffffffffe00000000000000000000000000000000000000000000",
+"fffffffffffffffffffffc0000000000000000000000000000000000000000000",
+"ffffffffffffffffffffff0000000000000000000000000000000000000000000",
+"ffffffffffffffffffffff0000000000000000000000000000000000000000000",
+"ffffffffffffffffffffff8000000000000000000000000000000000000000000",
+"ffffffffffffffffffffff8000000000000000000000000000000000000000000",
+"ffffffffffffffffffffffc000000000000000000000000000000000000000000",
+"ffffffffffffffffffffffc000000000000000000000000000000000000100000",
+"ffffffffffffffffffffffe000000000000000000000000000000000003c0000c",
+"fffffffffffffffffffffff800000000000000000000000000000000003e0001c",
+"fffffffffffffffffffffffc00000000000000000000000000000000003f0003c",
+"fffffffffffffffffffffff800000000000000000000000000000000007ffe0fc",
+"fffffffffffffffffffffff80000000000000000000000000000000000fffc07c",
+"fffffffffffffffffffffff80000000000000006000000000000000007fff007c",
+"fffffffffffffffffffffffc000000000000001c000000000000000003ffc003c",
+"fffffffffffffffffffffffc000000000000007c000000000000000003ffc0000",
+"fffffffffffffffffffffff8000000000000007c200000000000000003fff0000",
+"fffffffffffffffffffffff8000000000000003e000000000000000007fffc010",
+"fffffffffffffffffffffff8000000000000003e500000000000000007fffc03c",
+"fffffffffffffffffffffff8000000000000007fd0000000000000003ffffc1fc",
+"fffffffffffffffffffffff8000000000000007ff0000000000000003ffffc3fc",
+"fffffffffffffffffffffff8000000000000007ff8000000000000007ffffe7fc",
+"fffffffffffffffffffffff80000000000f0003ff8000000000000007fffffffc",
+"fffffffffffffffffffffff80000000001fc003ffc000000000000007fffffffc",
+"fffffffffffffffffffffff00000000001fe000ffe000000000000007fffffffc",
+"ffffffffffffffff3ffffff0000000000fff0007ff000000000000007fffffffc",
+"fffffffffffffffc000ffff0000000003fff0001ff800000000000007fffffffc",
+"fffffffffffffffc000000c000001c007fff0001ffe0000000000000ffffffffc",
+"ffffffffffffffe00000000000003fc0ffff8000ffe4000000000003ffffffffc",
+"ffffffffffffffc00000000000007ff3ffff8000fff6000000000003ffffffffc",
+"ffffffffffffffc00000000000007ffffff78000fff2000000000003ffffffffc",
+"ffffffffffffffe00000000000007fffffe760007fff800000000003ffffffffc",
+"ffffffffffffffe00000000000007fffff87e0007fffe00000000007ffffffffc",
+"fffffffffffffff00000000000007fffff07f0003ffff00000000007ffffffffc",
+"fffffffffffffff00000000000007fffff07fc001ffffc0000000007ffffffffc",
+"fffffffffffffff00000000000007fffff87fe000ffffe0000000003ffffffffc",
+"fffffffffffffff00000000000007fffff8fff00003ffe0000000003ffffe003c",
+"fffffffffffffff0000000000000ffffff8fff80003fff8000000001ffff8001c",
+"fffffffffffffff0000000000003ffffff8fffc0007fff0000000001fffe00000",
+"fffffffffffffff0000000000007ffffffefffe0003fff00000000007ffc00000",
+"fffffffffffffff000000000000fffffffeffff4000fff0000000000077800000",
+"fffffffffffffff00000000000ffffffffc7ffff0001ff0000000000000000000",
+"fffffffffffffff00000000001fffffffe07ffff0000ff000000400fe00000000",
+"fffffffffffffff00000000001fffffffe03ffffc0003f000006f81fe00000000",
+"fffffffffffffff00000000003fffffffe03fffff0001f00000fff7bc00000000",
+"fffffffffffffff00000000007ffffffff03fffff0060f000107ffc8000000000",
+"fffffffffffffff0000000000fffffffff03fffff8078f0003abfe00000000000",
+"ffffffffffffffe0000000001ffff3ffff03fffffc0fcfc00187bc00000000000",
+"ffffffffffffffe0000000001ffe7bffff03ffffff0fefc001ffbc00000000000",
+"ffffffffffffffe0000000003ff83fffff03ffffff0fff8000fffc00000000000",
+"ffffffffffffffc0000000003ff83fffff03ffffff83ffc0007ffc80000000000",
+"ffffffffffffff80000000003ffe7fffff07ffffff83fff0007ff900000000000",
+"ffffffffffffff80000000003fffffffff17ffffff83fff8007ff880000000000",
+"ffffffffffffff80000000001f3fffffff1fffffffc3fffc003ffc80000000000",
+"ffffffffffffff80000000001fffffffffffffffffcffff8009fff80000000000",
+"ffffffffffffffc0000000003fffffffffffffffff0ffffa0007fe00000000000",
+"ffffffffffffffd0000000003fffffffffffffffff0ffffe0003fa80000000000",
+"fffffffffffffff0000000007ffffffffffffffffc1ffff3ce03f800000000000",
+"fffffffffffffff000000000ffffffffffffffc1c03ffffb0101ff80000000000",
+"fffffffffffffff000000000ffffffffffffff80017fffff00677fc0000000000",
+"fffffffffffffff000000000ffffffffffffffc003fffffd00777f00000000000",
+"fffffffffffffff000000001ffffffffffffffe003ffffff803fbbc0000000000",
+"fffffffffffffff00000000ffffffffffffbfff803ffffffc13fffe0000000000",
+"ffffffffffffffe00000001fffffffffffe0fffe03ffffffc0ffffe0000000000",
+"fffffffffffffffe7c00001ffffffffc4780cfffc3ffffffc0ff9fe0000000000",
+"fffffffffffffffffc00003fffff007000000fffc3ffffffc87fffd0000000004",
+"fffffffffffffffffe01fffffff8000000001ffffffffffffa7ffffdc03c0038c",
+"fffffffffffffffffe03fffffe00000000003fffffffffffff7fffffe07f007f8",
+"ffffffffffffffffff0ffffff800000000007ffffffffffffefffff9e07f80ff0",
+"ffffffffffffffffff9fffffe000000000007ffffffffffffffffff9ffffc7ff8",
+"ffffffffffffffffffffffffe000000000003fffdfffffffffffffffffffffff0",
+"ffffffffffffffffff0ffffe0000000000001fffffffffffffffffffffffffff0",
+"ffffffffffffffffff0ffff80000000000000fffffffffffffe7ffffffffffbf0",
+"ffffffffffffffffff07fbf00000000000000fffffffffffffc00ffffffff07f8",
+"fffffffffffffffffe0000e00000000000000ffffffffffffff801ffffffc0ff8",
+"fffffffffffffffffe0000000000000000001ffffffffffffffe03ffffff807f0",
+"fffffffffffffffffe0000000000000000001fffffffffffffffffffffff83ff8",
+"fffffffffffffffffc0000000000000000003fffffffffffffffffffffffefff8",
+"fffffffffffffffffc0000000000000000007fffffffffffffffffffffffffff0",
+"fffffffffffffffff8000000000000000001fffffffffffffffffffffffffffe0",
+"fffffffffffffffff0000000000000000001fffffffffffffffffffffffffffe0",
+"ffffffffffffffffe0000000000000000000dffffffffffffffffffffffffffe0",
+"ffffffffffffffff800000000000000000001ffffffffffffffffffffffffffc0",
+"fffffffffffffffe000000000000000000000ffffffffffffffffffffffffffc0",
+"fffffffffffffff80000000000000000000007fffffffffffffffffffffffff80",
+"fffffffffffffff00000000000000000000001fffffffffffffffffffffffff80",
+"fffffffffffffff0000000000000000000000073ffffffff87fffffffffffff80",
+"fffffe7fffffffe00000000000000000000000003ffffffc00fffffffffffff00",
+"ffffffffffffffc00000000000000000000000000ffffff8007ffffffffffff00",
+"ffffffffffffffc000000000000000000000000003fffff0007ffffffffffff00",
+"ffffffffffffff8000000000000000000000000001ffffe0000ffffffffffff00",
+"ffffffffffffff8000000000000000000000000001ffffc000007fffffffffe00",
+"ffffffffffffff0000000000000000000000000001ffffc000003fffffffffe00",
+"ffffffffffffff0000000000000000000000000000ffffc0000001ffffe7ffc00",
+"fffffffffffffe00000000000000000000000000007fffe00000001fff01ff800",
+"fffffffffffffe000000000000000000000000000003ffe000000003fc0034000",
+"fffffffffffffe0000000000000000000000000000007fe000000000300000000",
+"fffffffffffffe0000000000000000000000000000001fe000000000000000000",
+"ffffffffffffff0000000000000000000000000000000fc000000000000000000",
+"ffffffffffffff000000000000000000000000000000030000000000000000000",
+"ffffffffffffff000000000000000000000000000000000000000000000000000",
+"ffffffffffffff000000000000000000000000000000000000000000000000000",
+"fffffffffffffe000000000000000000000000000000000000000000000000000",
+"fffffffffffffc000000000000000000000000000000000000000000000000000",
+"fffffffffffffc000000000000000000000000000000000000000000000020000",
+"fffffffffefff8000000000000000000000000000000000000000000000010000",
+"fffffffffcfff0000000000000000000000000000000000000000000000010000",
+"fffff7ffffffc0000000000000000000000000000000000000000000000018100",
+"fffff7effbff80000000000000000000000000000000000000000000000008100",
+"ffffff9ff3ff00000000000000000000000000000000000000000000000008000",
+} }
+
+end
+MODS.Nav=function(script,require)
+
+-- 海上找路：主力船隊可以開到海面任何地方，自動繞開陸地和還沒找到的海域
+local Map = require(script and script.Parent.MapData or "./MapData")
+local G = require(script and script.Parent.NavData or "./NavData")
+local max, min, floor, abs, sqrt = math.max, math.min, math.floor, math.abs, math.sqrt
+local C, W, H = G.c, G.w, G.h
+local Nav = {}
+local sea = table.create(W * H, false) -- 是不是海
+for j, r in G.rows do
+	for i = 0, W - 1 do
+		local v = tonumber(r:sub(i // 4 + 1, i // 4 + 1), 16)
+		sea[(j - 1) * W + i + 1] = v // 2 ^ (3 - i % 4) % 2 == 1
+	end
+end
+-- 航線上的點：u 是 0–1
+function Nav.at(r, u)
+	local c, v = Map.curves[r], math.clamp(u, 0, 1) * 48
+	local i = min(47, floor(v))
+	local f, o = v - i, 2 + i * 2
+	return c[o] + (c[o + 2] - c[o]) * f, c[o + 1] + (c[o + 3] - c[o + 1]) * f
+end
+function Nav.lane(r, back) local l = {}; for i = 0, 48 do local x, z = Nav.at(r, (if back then 48 - i else i) / 48); table.insert(l, x); table.insert(l, z) end; return l end
+local function cell(x, z) return math.clamp(floor((x - G.x0) / C), 0, W - 1), math.clamp(floor((z - G.z0) / C), 0, H - 1) end
+local function mid(k) local i, j = (k - 1) % W, (k - 1) // W; return G.x0 + (i + .5) * C, G.z0 + (j + .5) * C end
+local function key(x, z) local i, j = cell(x, z); return j * W + i + 1 end
+
+-- 這個點被哪一片霧蓋住；"none" 是地圖外面的雲
+function Nav.fog(known, x, z)
+	local m = nil
+	for _, c in Map.clouds do
+		if known[c[1]] then continue end
+		local r = c[4] * .42
+		if (c[2] - x) ^ 2 + (c[3] - z) ^ 2 < r * r then if c[1] ~= "none" then return c[1] end; m = "none" end
+	end
+	return m
+end
+-- 現在開得過去的格子；開放的海域變了才重算
+local cache, sign = nil, ""
+local function grid(w)
+	local l = {}
+	for k, v in w.known do if v then table.insert(l, k) end end
+	table.sort(l)
+	local s = table.concat(l)
+	if cache and s == sign then return cache end
+	local g = table.clone(sea)
+	for _, c in Map.clouds do
+		if w.known[c[1]] then continue end
+		local r = c[4] * .42
+		local i0, j0 = cell(c[2] - r, c[3] - r)
+		local i1, j1 = cell(c[2] + r, c[3] + r)
+		for j = j0, j1 do for i = i0, i1 do
+			local k = j * W + i + 1
+			local x, z = mid(k)
+			if (x - c[2]) ^ 2 + (z - c[3]) ^ 2 < r * r then g[k] = false end
+		end end
+	end
+	for _, r in w:routes() do for i = 0, 240 do g[key(Nav.at(r, i / 240))] = true end end -- 開放的航線一定通
+	cache, sign = g, s
+	return g
+end
+local function near(g, x, z, R) -- 最近的可走格子
+	local i, j = cell(x, z)
+	local k0 = j * W + i + 1
+	if g[k0] then return k0, true end
+	local m, v = nil, math.huge
+	for b = max(0, j - R), min(H - 1, j + R) do for a = max(0, i - R), min(W - 1, i + R) do
+		local k = b * W + a + 1
+		if g[k] then local d = (a - i) ^ 2 + (b - j) ^ 2; if d < v then m, v = k, d end end
+	end end
+	return m, false
+end
+local function clear(g, ax, az, bx, bz)
+	local n = math.ceil(sqrt((bx - ax) ^ 2 + (bz - az) ^ 2) / (C * .3))
+	for i = 0, n do local t = if n == 0 then 0 else i / n; if not g[key(ax + (bx - ax) * t, az + (bz - az) * t)] then return false end end
+	return true
+end
+-- 從 (ax,az) 到 (bx,bz) 的路：{ x, z, x, z … }；去不了是 nil
+function Nav.path(w, ax, az, bx, bz, snap)
+	local g = grid(w)
+	local s = near(g, ax, az, 12)
+	local t, on = near(g, bx, bz, snap or 3)
+	if not s or not t then return nil end
+	if not on then bx, bz = mid(t) end
+	if clear(g, ax, az, bx, bz) then return { ax, az, bx, bz } end
+	-- A*
+	local ti, tj = (t - 1) % W, (t - 1) // W
+	local cost, from, done, heap, val = { [s] = 0 }, {}, {}, { s }, { 0 }
+	local n = 1
+	local function push(k, v)
+		n += 1
+		local i = n
+		while i > 1 do local p = i // 2; if val[p] <= v then break end; heap[i], val[i] = heap[p], val[p]; i = p end
+		heap[i], val[i] = k, v
+	end
+	local function pop()
+		local top, k, v = heap[1], heap[n], val[n]
+		n -= 1
+		local i = 1
+		while true do
+			local c = i * 2
+			if c > n then break end
+			if c < n and val[c + 1] < val[c] then c += 1 end
+			if val[c] >= v then break end
+			heap[i], val[i] = heap[c], val[c]
+			i = c
+		end
+		heap[i], val[i] = k, v
+		return top
+	end
+	while n > 0 do
+		local k = pop()
+		if k == t then break end
+		if done[k] then continue end
+		done[k] = true
+		local i, j = (k - 1) % W, (k - 1) // W
+		for b = -1, 1 do for a = -1, 1 do
+			local x, y = i + a, j + b
+			if (a == 0 and b == 0) or x < 0 or y < 0 or x >= W or y >= H then continue end
+			local q = y * W + x + 1
+			if not g[q] or done[q] then continue end
+			local c = cost[k] + (if a ~= 0 and b ~= 0 then 1.414 else 1)
+			if not cost[q] or c < cost[q] - 1e-6 then
+				cost[q], from[q] = c, k
+				local dx, dy = abs(x - ti), abs(y - tj)
+				push(q, c + max(dx, dy) + .414 * min(dx, dy))
+			end
+		end end
+	end
+	if not from[t] then return nil end
+	local l, k = { t }, t
+	while k ~= s do k = from[k]; table.insert(l, 1, k) end
+	-- 拉直：看得到的最遠點就直接開過去
+	local out, x, z, i = { ax, az }, ax, az, 1
+	while true do
+		if clear(g, x, z, bx, bz) then break end
+		local m = i + 1
+		if m > #l then break end
+		for q = m + 1, #l do local a, b = mid(l[q]); if clear(g, x, z, a, b) then m = q elseif q > m + 6 then break end end
+		x, z = mid(l[m]); i = m
+		table.insert(out, x); table.insert(out, z)
+	end
+	table.insert(out, bx); table.insert(out, bz)
+	return out
+end
+function Nav.len(p) local d = 0; for i = 3, #p - 1, 2 do d += sqrt((p[i] - p[i - 2]) ^ 2 + (p[i + 1] - p[i - 1]) ^ 2) end; return d end
+-- 沿路走 s 之後在哪裡、朝哪邊
+function Nav.along(p, s)
+	for i = 3, #p - 1, 2 do
+		local dx, dz = p[i] - p[i - 2], p[i + 1] - p[i - 1]
+		local d = sqrt(dx * dx + dz * dz)
+		if d > 0 and (s <= d or i >= #p - 1) then local t = math.clamp(s / d, 0, 1); return p[i - 2] + dx * t, p[i - 1] + dz * t, math.atan2(dx, dz) end
+		s -= d
+	end
+	return p[#p - 1], p[#p], 0
+end
+-- 從走了 s 的地方，沿原路退回走了 to 的地方
+function Nav.back(p, s, to)
+	local x, z = Nav.along(p, s)
+	local out, d = { x, z }, Nav.len(p)
+	for i = #p - 1, 3, -2 do
+		if d < s and d > to then table.insert(out, p[i]); table.insert(out, p[i + 1]) end
+		d -= sqrt((p[i] - p[i - 2]) ^ 2 + (p[i + 1] - p[i - 1]) ^ 2)
+	end
+	x, z = Nav.along(p, to)
+	table.insert(out, x); table.insert(out, z)
+	return out
+end
+function Nav.join(a, b) local l = table.clone(a); for i = 1, #b do table.insert(l, b[i]) end; return l end
+return Nav
+
+end
 MODS.World=function(script,require)
 
 -- 船隊經營的規則（不含畫面）。船隊 1 是玩家親自帶的主力；2、3 要有提督，會自己來回買賣。
 local D = require(script and script.Parent.Data or "./Data")
 local Fight = require(script and script.Parent.Fight or "./Fight")
+local Nav = require(script and script.Parent.Nav or "./Nav")
 local SHIPS, FOES, GOODS, PORTS, ROUTES, FOGS, ADMS = D.SHIPS, D.FOES, D.GOODS, D.PORTS, D.ROUTES, D.FOGS, D.ADMS
 local max, min, floor = math.max, math.min, math.floor
 local function round(v) return floor(v + .5) end
@@ -609,17 +1008,84 @@ function World:safe(r) for i, b in D.BOSSES do if self.beat[i] and table.find(b.
 -- 還沒拿到設計圖的船：回傳要打第幾個頭目
 function World:locked(t) for i, b in D.BOSSES do if b.plan == t and not self.beat[i] then return i end end; return nil end
 function World:bossUp(i) return not self.beat[i] and self:open(D.BOSSES[i].r) end
-function World:hunt(i)
+function World:bossAt(i) return Nav.at(D.BOSSES[i].r, D.BOSSES[i].at or .68) end
+function World:hunt(i) -- 開到頭目那裡，到了就開打；打完停在原地
 	local f, b = self.fleets[1], D.BOSSES[i]
-	if not self:ready() or f.hold or not self:bossUp(i) or not self.task[i] then return false end
-	local R = ROUTES[b.r]
-	-- 從近的那一頭出發，打完停在另一頭
-	local function far(p) if f.port == p then return 0 end; local l = self:legs(f.port, p); if not l then return math.huge end; local d = 0; for _, q in l do d += ROUTES[q.r].dist end; return d end
-	local from, to = R.a, R.b
-	if far(R.b) < far(R.a) then from, to = to, from end
-	if not self:travel(f, from, { r = b.r, to = to, foes = b.foes }) then return false end
+	if not self:able() or f.hold or not self:bossUp(i) or not self.task[i] then return false end
+	local p = self:pathTo(self:bossAt(i))
+	if not p then return false end
+	self:cruise(p, { r = b.r, foes = b.foes, meet = Nav.len(p) })
 	f.hunt = i
 	return true
+end
+
+-- ---------- 主力自由航行 ----------
+-- 主力現在在哪裡：x、z、船頭方向
+function World:where()
+	local f = self.fleets[1]
+	if f.pts then return Nav.along(f.pts, f.p * f.len) end
+	if f.st == "sea" then return f.x, f.z, f.h end
+	if f.st == "idle" or not f.r then return PORTS[f.port].sx, PORTS[f.port].sz, 0 end
+	return Nav.at(f.r, if f.from == ROUTES[f.r].a then f.p else 1 - f.p)
+end
+-- 現在能不能下令開船：停港、停在海上、或正在開（探索和迎戰商會途中不能改）
+function World:able()
+	local f = self.fleets[1]
+	return #self:of(1) > 0 and (f.st == "idle" or f.st == "sea" or f.st == "sail" and f.pts ~= nil and not f.quest and not f.duty)
+end
+function World:pathTo(x, z, snap) local a, b = self:where(); return Nav.path(self, a, b, x, z, snap) end
+-- 開 len 遠要幾秒；空船快很多
+function World:seaTime(len, full) return (96 * min(1, len / 120) + .5 * len) * self:time1() * (if full then 1 else D.RUSHBY + D.NEAR * max(0, 1 - len / 200)) end
+function World:time1() local f, v = self.fleets[1], math.huge; for _, t in self:types(f) do v = min(v, SHIPS[t].speed) end; return 1 / v / self:perk(f, "speed") end
+function World:cruise(p, o)
+	local f = self.fleets[1]
+	for i, v in p do p[i] = round(v * 10) / 10 end
+	f.pts, f.len, f.p, f.st = p, max(.1, Nav.len(p)), 0, "sail"
+	f.from, f.to, f.r, f.foes, f.legs, f.loop = f.port, o.to, o.r, o.foes, nil, false
+	f.met, f.meet = false, if o.meet then min(.999, o.meet / f.len) else nil
+	f.hunt, f.prey, f.turn, f.lane = nil, nil, o.turn, o.lane
+	f.dur = max(.5, o.dur or self:seaTime(f.len, f.hold ~= nil))
+	self:emit("depart", { f = f })
+end
+function World:sail(x, z) -- 開到海面上的一點，停在那裡
+	if not self:able() then return false end
+	local p = self:pathTo(x, z)
+	if not p then return false end
+	self:cruise(p, {})
+	return true
+end
+function World:fogAt(x, z) return Nav.fog(self.known, x, z) end
+function World:ends() local f = self.fleets[1]; if f.pts then return f.pts[#f.pts - 1], f.pts[#f.pts] end; return nil end
+-- 海盜：載著貨靠近才會被攔；空船可以自己開過去打
+function World:pirateAt(r) return Nav.at(r, .5) end
+function World:attack(r)
+	local l = self:foes(r)
+	if not self:able() or #l == 0 or not self:open(r) then return false end
+	local p = self:pathTo(self:pirateAt(r))
+	if not p then return false end
+	self:cruise(p, { r = r, foes = l, meet = Nav.len(p) })
+	self.fleets[1].prey = r
+	return true
+end
+function World:sailing(f, dt)
+	f.p += dt / f.dur
+	if f.meet and not f.met and f.p >= f.meet then f.met = true; f.skip = f.r; self:meet(f, f.foes); return end
+	if f.hold and f.p < 1 and not f.quest then
+		local x, z = self:where()
+		for r in ROUTES do
+			if self.pir[r].lv == 0 or f.lane and f.lane ~= r or not self:open(r) then continue end -- 照航線送貨：只會遇到這條航線的海盜
+			local a, b = self:pirateAt(r)
+			local d = (a - x) ^ 2 + (b - z) ^ 2
+			if f.skip == r then if d > D.SPOT[2] ^ 2 then f.skip = nil end
+			elseif d < D.SPOT[1] ^ 2 then f.skip, f.r = r, r; self:meet(f, self:foes(r)); return end
+		end
+	end
+	if f.p < 1 then return end
+	local x, z, h = self:where()
+	f.pts, f.meet, f.prey, f.turn, f.skip = nil, nil, nil, nil, nil
+	if f.to then self:arrive(f); return end
+	f.st, f.x, f.z, f.h = "sea", x, z, h
+	self:emit("anchor", { f = f })
 end
 
 -- ---------- 港口設施：主力停在那裡才能用 ----------
@@ -631,20 +1097,35 @@ function World:builds(p, t) return World.has(p, "dock") and self.dev[p] >= D.DOC
 function World:biggest(p) local m = nil; for _, t in D.ORDER do if self:builds(p, t) then m = t end end; return m end
 -- 還沒有船廠造得出 t 時，該發展哪個港：有船廠、已找到、發展度最高的
 function World:grow() local m = nil; for _, p in D.PORT_ORDER do if self.known[p] and World.has(p, "dock") and (not m or self:goal(p) > self:goal(m)) then m = p end end; return m end
-function World:rush1(l) local d = 0; for _, q in l do d += self:time(q.r, self:types(self.fleets[1]), self:perk(self.fleets[1], "speed")) * D.RUSHBY end; return d end
--- 空船趕路去某個港要幾秒；去不了是 nil
+local farMemo = {}
+-- 開去某個港要幾秒；去不了是 nil
 function World:far(p)
 	local f = self.fleets[1]
-	if #self:of(1) == 0 then return nil end
-	local from = if f.st == "idle" then f.port else f.to
-	if from == p then return 0 end
-	local l = self:legs(from, p)
-	return if l then self:rush1(l) else nil
+	if #self:of(1) == 0 or not self.known[p] then return nil end
+	if self:here() == p then return 0 end
+	local x, z = self:where()
+	local k = ("%s %d %d %d"):format(p, x // 5, z // 5, #self:routes())
+	local d = farMemo[k]
+	if d == nil then
+		local l = self:pathTo(PORTS[p].sx, PORTS[p].sz, 6)
+		d = if l then Nav.len(l) else false
+		if count(farMemo) > 60 then table.clear(farMemo) end
+		farMemo[k] = d
+	end
+	return if d then self:seaTime(d, f.hold ~= nil) else nil
+end
+-- 主力附近的港口：停在哪裡、正要去哪裡，或離得最近的
+function World:base()
+	local f = self.fleets[1]
+	if f.st == "idle" then return f.port elseif f.st ~= "sea" and f.to then return f.to end
+	local x, z = self:where()
+	local m, v = f.port, math.huge
+	for _, p in D.PORT_ORDER do if self.known[p] then local d = (PORTS[p].sx - x) ^ 2 + (PORTS[p].sz - z) ^ 2; if d < v then m, v = p, d end end end
+	return m
 end
 -- 最近的、符合條件的港口
 function World:nearest(ok)
-	local f = self.fleets[1]
-	local from, m, v = if f.st == "idle" then f.port else f.to, nil, math.huge
+	local from, m, v = self:base(), nil, math.huge
 	for _, p in D.PORT_ORDER do
 		if not self.known[p] or not ok(p) then continue end
 		local d = if p == from then 0 else 1e9
@@ -653,14 +1134,11 @@ function World:nearest(ok)
 	end
 	return if v < 1e9 then m else nil
 end
-function World:goto(p) -- 空船趕路：不載貨，也不會遇到海盜
-	local f = self.fleets[1]
-	if not self:ready() or f.hold or f.port == p or not self.known[p] then return false end
-	local l = self:legs(f.port, p)
+function World:goto(p) -- 開到某個港；空船很快，也不會被海盜攔
+	if not self:able() or self:here() == p or not self.known[p] then return false end
+	local l = self:pathTo(PORTS[p].sx, PORTS[p].sz, 6)
 	if not l then return false end
-	for _, q in l do q.foes = {}; q.dur = self:rush1({ q }) end
-	f.legs = l
-	self:nextLeg(f)
+	self:cruise(l, { to = p })
 	return true
 end
 
@@ -870,7 +1348,7 @@ function World:voyage(to, g)
 	local r = self:link(f.port, to)
 	if not self:ready() or f.hold or not r or not self:open(r) then return false end
 	self:loadUp(f, g)
-	self:go(f, r, to)
+	self:cruise(Nav.lane(r, ROUTES[r].a ~= f.port), { to = to, lane = r, dur = self:time(r, self:types(f), self:perk(f, "speed")) * (if f.hold then 1 else D.RUSHBY) })
 	self.trips += 1
 	return true
 end
@@ -884,15 +1362,7 @@ function World:can(k)
 	return self.known[q.need] and true or false
 end
 function World:fogs() local l = {}; for _, k in D.FOG_ORDER do if self:can(k) then table.insert(l, k) end end; return l end
--- 目的地太遠時先接幾段路（不停港、不遇敵、開得快），最後一段才是正事
-function World:travel(f, from, fin)
-	local l = if f.port == from then {} else self:legs(f.port, from)
-	if not l then return false end
-	table.insert(l, fin)
-	f.legs = l
-	self:nextLeg(f)
-	return true
-end
+-- 舊存檔裡還在接駁途中的船用
 function World:nextLeg(f)
 	local l = table.remove(f.legs, 1)
 	if #f.legs > 0 then
@@ -906,8 +1376,11 @@ function World:nextLeg(f)
 end
 function World:explore(k)
 	local f, q = self.fleets[1], FOGS[k]
-	if not self:ready() or f.hold or not self:can(k) or self.gold < q.cost then return false end
-	if not self:travel(f, q.from, { r = q.r, to = q.ports[1], foes = q.foes, dur = q.time }) then return false end
+	if not self:able() or f.hold or not self:can(k) or self.gold < q.cost then return false end
+	local a = self:pathTo(PORTS[q.from].sx, PORTS[q.from].sz, 6)
+	if not a then return false end
+	local b, n = Nav.lane(q.r, ROUTES[q.r].a ~= q.from), Nav.len(a)
+	self:cruise(Nav.join(a, b), { r = q.r, to = q.ports[1], foes = q.foes, meet = n + Nav.len(b) / 2, turn = n, dur = self:seaTime(n) + q.time })
 	self.gold -= q.cost
 	f.quest = k
 	return true
@@ -1050,7 +1523,7 @@ end
 function World:budget(f)
 	local h = f.hold
 	if not h then return self.gold end
-	local p = if f.st == "sail" then f.to else f.port
+	local p = f.st == "sail" and f.to or f.port
 	return self.gold + (if f.i > 1 then self:sellFor(p, h.g, h.n) else self:sellMain(p, h.g, h.n)) - (h.debt or 0)
 end
 function World:rate(f)
@@ -1098,19 +1571,26 @@ function World:checkDuel(p)
 	if self.rival.at == p then self.rival.at = nil; self.rival.t = D.RIVAL.rest end
 	self:emit("duel", { p = p })
 end
--- 主力出港迎戰：在港口就繞一圈回來；在別的港口就開過去，中途交戰
+-- 綠鷹的船隊停在港外哪裡
+function World:raidAt(p)
+	for r, R in ROUTES do
+		if not self:open(r) or R.a ~= p and R.b ~= p then continue end
+		local u = math.clamp(70 / R.len, .12, .45)
+		local x, z = Nav.at(r, if R.a == p then u else 1 - u)
+		return x, z, r
+	end
+	return nil
+end
+-- 主力出港迎戰：開到綠鷹那裡交戰，打完進港
 function World:strike(p)
 	local f, duel = self.fleets[1], self:canDuel(p)
-	if not self:ready() or f.hold or not self.rival or not duel and self.rival.at ~= p then return false end
-	local r, loop, from = self:link(f.port, p), f.port == p, f.port
-	if loop then for _, q in self:routes() do if ROUTES[q].a == p or ROUTES[q].b == p then r = q; break end end
-	elseif not r or not self:open(r) then
-		local l = self:legs(f.port, p)
-		if not l then return false end
-		r = l[#l].r
-		from = if ROUTES[r].a == p then ROUTES[r].b else ROUTES[r].a
-	end
-	if not self:travel(f, from, { r = r, to = p, foes = if duel then self:duel() else self:raid(), dur = if loop then 14 else 0, loop = loop }) then return false end
+	if f.hold or not self.rival or not duel and self.rival.at ~= p then return false end
+	if not self:able() then return false end
+	local x, z, r = self:raidAt(p)
+	local a = self:pathTo(x, z)
+	local b = a and Nav.path(self, x, z, PORTS[p].sx, PORTS[p].sz, 6)
+	if not b then return false end
+	self:cruise(Nav.join(a, b), { r = r, to = p, foes = if duel then self:duel() else self:raid(), meet = Nav.len(a) })
 	f.duty = { p = p, duel = duel }
 	return true
 end
@@ -1174,7 +1654,11 @@ function World:settle(f)
 	f.fight, f.st, f.met, q.r = nil, "sail", true, r
 	if not q.won then
 		if f.i > 1 then f.lostStop = true end
-		if f.quest then f.from, f.to = f.to, f.from end -- 探索打輸就掉頭回港
+		if f.quest and f.pts then -- 探索打輸就掉頭回港
+			local s = f.p * f.len
+			f.pts = Nav.back(f.pts, s, f.turn)
+			f.dur *= (s - f.turn) / f.len; f.len = Nav.len(f.pts); f.p, f.to = 0, FOGS[f.quest].from
+		elseif f.quest then f.from, f.to = f.to, f.from end
 	end
 	self:emit("result", { f = f, q = q })
 	self:chest()
@@ -1242,6 +1726,7 @@ function World:step(dt)
 	for _, f in self.fleets do
 		if f.st == "dock" then f.t -= dt; if f.t <= 0 then self:depart(f) end
 		elseif f.st == "fight" then f.t -= dt; if f.t <= 0 then self:settle(f) end
+		elseif f.st == "sail" and f.pts then self:sailing(f, dt)
 		elseif f.st == "sail" then
 			f.p += dt / f.dur
 			if not f.met and f.p >= .5 then
@@ -3447,6 +3932,7 @@ MODS.View=function(script,require)
 local Lighting = game:GetService("Lighting")
 local Assets = require(script.Parent.Assets)
 local Map = require(script.Parent.MapData)
+local Nav = require(script.Parent.Nav)
 local D = require(script.Parent.Data)
 local Fight = require(script.Parent.Fight)
 local SHIPS, FOES, PORTS, ROUTES, FOGS = D.SHIPS, D.FOES, D.PORTS, D.ROUTES, D.FOGS
@@ -3724,9 +4210,9 @@ local function along(f, P)
 	end
 	return if f.from ~= R.a then 1 - P else P
 end
-local function sailing(f) return f.st == "sail" or f.st == "fight" end
-function View.whereIs(f) if sailing(f) then return curves[f.r](along(f, f.p)) end; return Vector2.new(PORTS[f.port].sx, PORTS[f.port].sz) end
-function View.meetAt(f) return curves[f.r](if f.loop then raidU(f.r, f.from) else .5) end
+local function sailing(f) return f.st == "sail" or f.st == "fight" or f.st == "sea" end
+function View.whereIs(f) if f.pts or f.st == "sea" then local x, z = W:where(); return Vector2.new(x, z) end; if sailing(f) then return curves[f.r](along(f, f.p)) end; return Vector2.new(PORTS[f.port].sx, PORTS[f.port].sz) end
+function View.meetAt(f) if f.pts or f.st == "sea" then return View.whereIs(f) end; return curves[f.r](if f.loop then raidU(f.r, f.from) else .5) end
 
 local function slim(n) return if n > 6 then .72 elseif n > 3 then .85 else 1 end
 local function bigFirst(l)
@@ -3774,7 +4260,7 @@ function View.raiders()
 	for _, p in W:left() do
 		local duel = W:canDuel(p)
 		if not duel and v.at ~= p then continue end
-		local on = F.duty and F.duty.p == p and not F.legs and not F.loop and sailing(F)
+		local on = not F.pts and F.duty and F.duty.p == p and not F.legs and not F.loop and sailing(F)
 		local r = if on then F.r else raidRoute(p)
 		if r then table.insert(out, { p = p, duel = duel, foes = if duel then W:duel() else W:raid(), at = curves[r](if on then .5 else raidU(r, p)) }) end
 	end
@@ -3786,7 +4272,7 @@ function View.bosses()
 	local out, F = {}, W.fleets[1]
 	for i, b in D.BOSSES do
 		if not W:bossUp(i) then continue end
-		local on = F.hunt == i and not F.legs and sailing(F)
+		local on = not F.pts and F.hunt == i and not F.legs and sailing(F)
 		table.insert(out, { i = i, foes = b.foes, at = curves[b.r](if on then .5 else b.at or .68) })
 	end
 	return out
@@ -3810,7 +4296,22 @@ function View.mapShips(dt, pick)
 	for _, f in W.fleets do
 		local all = bigFirst(W:of(f.i))
 		if #all == 0 then continue end
-		if sailing(f) then
+		if f.pts or f.st == "sea" then -- 主力自由航行：領頭船照路走，其他船跟在後面
+			local z0, big = slim(#all) * MS, 0
+			for _, s in all do big = max(big, SHIPS[s.type].len * SC[s.type]) end
+			big *= z0
+			local col, lead = if #all > 2 then 2 else 1, if f.pts then f.p * f.len else 0
+			local lx, lz, lh = W:where()
+			for n, s in all do
+				local i = n - 1
+				local back = i // col * big * 1.2
+				local x, z, h = lx, lz, lh
+				if f.pts and lead > back then x, z, h = Nav.along(f.pts, lead - back)
+				else local d = back - lead; if f.pts then x, z, h = Nav.along(f.pts, 0) end; x -= sin(h) * d; z -= cos(h) * d end
+				local side = if col > 1 then (i % 2 - .5) * big * .74 else 0
+				put("s" .. s.id, s.type, nil, x + cos(h) * side, z - sin(h) * side, h, if f.st == "sail" then 9 elseif f.st == "sea" then 0 else 2, s.id, slim(#all))
+			end
+		elseif sailing(f) then
 			local R, c, back = ROUTES[f.r], curves[f.r], f.from ~= ROUTES[f.r].a
 			local z0, big = slim(#all) * MS, 0
 			for _, s in all do big = max(big, SHIPS[s.type].len * SC[s.type]) end
@@ -3854,7 +4355,7 @@ function View.mapShips(dt, pick)
 			local col = if pick == r then HOT elseif #l > 0 then BAD else LANE
 			if g.col ~= col then g.col = col; for _, p in g.parts do p.Color = col; p.Transparency = if col == HOT then 0 else .45 end end
 			if not on and mine and not F.legs and (F.st == "fight" or not F.met and F.p > .2) then l = F.foes end
-			if (F.duty or F.hunt) and F.r == r then l = {} end
+			if not F.pts and (F.duty or F.hunt) and F.r == r then l = {} end
 			local n = if View.at > 1.3 then #l else min(1, #l)
 			local c = curves[r](.5)
 			for i = 1, n do
@@ -3887,8 +4388,35 @@ function View.mapShips(dt, pick)
 			smokeAt(V3((c.X + rn(14 * MS)) * S, 6, (c.Y + rn(14 * MS)) * S), 4)
 		end
 	end
+	View.wayTo(W.fleets[1])
 	for k in units do if not live[k] then drop(k) end end
 	flush()
+end
+-- 主力接下來要走的路：一段一段的金色虛線
+local way = {}
+function View.wayTo(f)
+	do if f.pts and f.st == "sail" then local s=f.p*f.len local l={} local n=math.ceil((f.len-s)/8) for i=0,n do local x,z=Nav.along(f.pts,s+(f.len-s)*i/math.max(1,n)) table.insert(l,math.round(x*10)/10) table.insert(l,math.round(z*10)/10) end OUT("Y",table.concat(l,",")) end return end
+	local n = 0
+	if f.pts and f.st == "sail" then
+		local s, gap = f.p * f.len, max(6, f.len / 60)
+		s = math.ceil(s / gap) * gap
+		while s + gap * .5 < f.len do
+			n += 1
+			local x, z, h = Nav.along(f.pts, s + gap * .25)
+			local o = way[n]
+			if not o then
+				o = Instance.new("Part")
+				o.Anchored, o.CanCollide, o.CastShadow, o.CanQuery, o.CanTouch = true, false, false, false, false
+				o.Material, o.Color = Enum.Material.Neon, HOT
+				way[n] = o
+			end
+			o.Size = V3(1.8 * View.MS, .2, gap * .5 * S)
+			o.CFrame = CFrame.new(x * S, 1, z * S) * CFrame.Angles(0, h, 0)
+			if o.Parent ~= folder then o.Parent = folder end
+			s += gap
+		end
+	end
+	for i = n + 1, #way do if way[i].Parent then way[i].Parent = nil end end
 end
 
 -- ---------- 編隊：選中的船排成隊形往前航行 ----------
@@ -4155,6 +4683,17 @@ function View.camera(dt, mode, o)
 		Lighting.FogStart, Lighting.FogEnd = if near then 180 else 1e5, if near then 760 else 1e5
 	end
 end
+-- 螢幕上的一點（像素）→ 海圖座標
+function View.toMap(px, py)
+	local size = cam.ViewportSize
+	local f = (look - pos).Unit
+	local r = f:Cross(V3(0, 1, 0)).Unit
+	local u = r:Cross(f)
+	local d = f + r * ((px - size.X / 2) / (size.Y / 2) * tan) - u * ((py - size.Y / 2) / (size.Y / 2) * tan)
+	if d.Y > -.01 then return nil end
+	local t = -pos.Y / d.Y
+	return (pos.X + d.X * t) / S, (pos.Z + d.Z * t) / S
+end
 -- 海圖座標 → 畫面座標（由 Client 換算成介面的點）
 function View.toView(x, y, z) return cam:WorldToViewportPoint(V3(x * S, y * S, z * S)) end
 function View.warToView(x, y, z) return cam:WorldToViewportPoint(WAR + V3(x, y, z)) end
@@ -4224,6 +4763,12 @@ return function(G)
 		return if v then ("開到%s，約 %d 秒"):format(PORTS[p].name, max(1, ceil(v))) else "先把船編進主力"
 	end
 	X.goText = goText
+	-- 主力正要去哪裡
+	function X.whither(f)
+		if f.quest then return "霧裡" end
+		local p = if f.legs then f.legs[#f.legs].to else f.to
+		return if p then PORTS[p].name else "海上"
+	end
 	X.money, X.sign, X.cls, X.short, X.two, X.clock, X.count, X.foePic, X.byPrice, X.free, X.nm = money, sign, cls, short, two, clock, count, foePic, byPrice, free, nm
 
 	-- 勝算：在背景慢慢算，算好再更新
@@ -4309,6 +4854,7 @@ return function(G)
 		body:text(16, y, IW - 8, h + 4, t, 13, { c = c or C.dim, wrap = true, va = "t" })
 		y += h + 10
 	end
+	X.odds, X.word = odds, word
 	-- 平均分成 n 欄；fn(資料, x, y, 寬)
 	local function grid(l, n, h, fn, gap)
 		gap = gap or 8
@@ -4577,8 +5123,7 @@ return function(G)
 		local mine = W:arm(types, f)
 		local o = odds(mine, q.foes)
 		local w, wc = word(o)
-		local t = q.time
-		if f.port ~= q.from then for _, l in W:legs(f.port, q.from) or {} do t += W:time(l.r, types, W:perk(f, "speed")) * .35 end end
+		local t = q.time + (W:far(q.from) or 0)
 		title("探索・" .. q.name)
 		fleetStrip(types, 1)
 		facts({ { "要開多久", floor(t + .5) .. " 秒", C.ink }, { "水手看到", #q.foes .. " 艘海盜", C.dn }, { "你的勝算", w, wc } })
@@ -4586,8 +5131,8 @@ return function(G)
 		body:text(24, y, IW - 24, 44, "「" .. q.rumor .. "」", 14, { c = C.gold, wrap = true })
 		y += 52
 		if o and o < .6 then para("船不夠強，多帶一艘再去比較穩。", C.dn) end
-		local why = if not W:ready() then "主力船隊還在海上" elseif W.gold < q.cost then ("還差 %s 金幣"):format(money(q.cost - W.gold)) else nil
-		buttons({ if f.hold and W:ready() then { t = "先去賣貨", act = "main" } else { t = why or "親自出航", act = "explore", off = why ~= nil } }, { "探索費用", money(q.cost), C.gold, "金幣" })
+		local why = if not W:able() then "主力船隊正在忙" elseif W.gold < q.cost then ("還差 %s 金幣"):format(money(q.cost - W.gold)) else nil
+		buttons({ if f.hold and W:able() then { t = if W:here() then "先去賣貨" else "先把船上的貨賣掉", act = "main", off = not W:here() } else { t = why or "親自出航", act = "explore", off = why ~= nil } }, { "探索費用", money(q.cost), C.gold, "金幣" })
 	end
 	function X.found()
 		local W, d = G.W, G.draft
@@ -4676,7 +5221,7 @@ return function(G)
 				elseif i == 1 then
 					local far = if sail then f.dur * (1 - f.p) else 0
 					if f.legs then for _, q in f.legs do far += q.dur or W:time(q.r, l, W:perk(f, "speed")) * .35 end end
-					body:text(24, yy, 196, 30, if sail and f.hunt and not W.beat[f.hunt] then "去討伐" .. D.BOSSES[f.hunt].name elseif sail then ("往%s，還要 %d 秒"):format(if f.quest then "霧裡" else PORTS[if f.legs then f.legs[#f.legs].to else f.to].name, ceil(far)) elseif f.hold then "到" .. PORTS[f.port].name .. "，貨還沒賣" else "停在" .. PORTS[f.port].name, 14)
+					body:text(24, yy, 196, 30, if sail and f.hunt and not W.beat[f.hunt] then "去討伐" .. D.BOSSES[f.hunt].name elseif f.prey then "去打海盜" elseif f.st == "sea" then (if f.hold then "停在海上，載著貨" else "停在海上") elseif sail then ("往%s，還要 %d 秒"):format(X.whither(f), ceil(far)) elseif f.hold then "到" .. PORTS[f.port].name .. "，貨還沒賣" else "停在" .. PORTS[f.port].name, 14)
 				elseif stop then body:text(24, yy, 190, 30, "請重設航線", 14, { c = C.dn })
 				elseif f.order then
 					local R = ROUTES[f.order.r]
@@ -4793,7 +5338,7 @@ return function(G)
 	end
 	local function duelWhy()
 		local W = G.W
-		return if #W:crew(1) == 0 then "主力還沒有船" elseif not W:ready() then "主力船隊還在海上" else nil
+		return if #W:crew(1) == 0 then "主力還沒有船" elseif not W:able() then "主力船隊正在忙" else nil
 	end
 	local function boss(t1, t2, c)
 		body:box(12, y, IW, 70, "card")
@@ -4823,7 +5368,7 @@ return function(G)
 		local W, d = G.W, G.draft
 		local p = d.port
 		local f, a, v = W.fleets[1], W.share[p], W.rival
-		local sellFirst = f.hold and W:ready() and { t = "先去賣貨", act = "main" } or nil
+		local sellFirst = f.hold and W:able() and { t = if W:here() then "先去賣貨" else "先賣掉船上的貨", act = "main", off = not W:here() } or nil
 		local c, up = W:investCost(p), W:nextShare(p) - a
 		local lack, here1 = c - W.gold, W:here() == p
 		if W.own[p] then
@@ -4920,7 +5465,7 @@ return function(G)
 			return buttons({ { t = "先準備一下", act = "close", st = "alt" }, { t = if before then "還沒有委託" else goText(p), act = "visit", d = { k = "pal", p = p }, off = before, w = 1.6 } })
 		end
 		local why = duelWhy() or not W:bossUp(i) and "還找不到他" or nil
-		buttons({ { t = "先準備一下", act = "close", st = "alt" }, if f.hold and W:ready() then { t = "先去賣貨", act = "main", w = 1.6 } else { t = why or "親自討伐", act = "hunt", off = why ~= nil, w = 1.6 } })
+		buttons({ { t = "先準備一下", act = "close", st = "alt" }, if f.hold and W:able() then { t = if W:here() then "先去賣貨" else "先賣掉船上的貨", act = "main", off = not W:here(), w = 1.6 } else { t = why or "親自討伐", act = "hunt", off = why ~= nil, w = 1.6 } })
 	end
 	-- 拿到設計圖
 	function X.plan()
@@ -5136,7 +5681,7 @@ return function(G, X)
 		return ("把%s發展到 %d，才能造%s"):format(PORTS[g].name, D.DOCKDEV[t], X.short(t))
 	end end
 	local function yard(t) return function() return if not seekShip(t) then "gov" elseif G.W.gold >= SHIPS[t].price then "dock:" .. t else nil end end
-	local function fog(k) return function() local W = G.W; return if W:ready() and W.gold >= FOGS[k].cost then "fog" .. k else nil end end
+	local function fog(k) return function() local W = G.W; return if W:able() and W.gold >= FOGS[k].cost then "fog" .. k else nil end end
 	local function none() return nil end
 	-- 主力船隊夠強了，才提示可以去打頭目
 	local ENOUGH = { 18000, 60000, 240000, 720000 }
@@ -5146,7 +5691,7 @@ return function(G, X)
 		for _, t in W:types(W.fleets[1]) do sum += SHIPS[t].price end
 		if not W:bossUp(i) or sum < ENOUGH[i] then return nil end
 		if not W.task[i] then return "pal" end
-		return if W:ready() then "boss" .. i else nil
+		return if W:able() then "boss" .. i else nil
 	end end
 	local function hunt(i, t) return function() return (if G.W:canTask(i) then "到王宮接委託，討伐" else "打倒") .. D.BOSSES[i].name .. (if G.W:canTask(i) then "" else "，拿" .. t .. "設計圖") end end
 	local GOALS = {
@@ -5199,6 +5744,7 @@ return function(G, X)
 	end
 	-- 解鎖新東西時才出現，每種只說一次
 	local HINTS = {
+		{ "free", function(W) return G.mode == "map" and W:here() ~= nil and W.trips > 2 end, "主力可以<em>自己開</em>！點海面任何地方，船就開過去，開到一半也能改方向。<em>載著貨時</em>靠近黑帆船會被搶，記得繞開。", "知道了" },
 		{ "town", function() return G.mode == "town" end, "這就是港口！點房子就能進去：<em>交易所</em>買賣貨物，<em>造船廠</em>換船，<em>旅店</em>找人。每個港有的都不一樣喔。", "知道了" },
 		{ "pal", function(W) return W:canTask(1) and own("brig") > 0 and W:ready() end, "<em>王宮</em>在發懸賞單，要抓海盜頭目<em>獨眼鯊</em>！接下委託，打贏能領賞金、升爵位，船隊也能帶更多船。", "去王宮", function() Paint.act("visit", { k = "pal" }) end },
 		{ "credit", function(W) return W:ready() and not W.fleets[1].hold and W.gold < 120 and bigger("caravel") end, "錢花光也別怕！我跟港口說好了，貨可以<em>先賒帳，賣掉再付</em>。照樣出航吧！", "去交易所", function() Paint.act("main") end },
@@ -5428,11 +5974,31 @@ return function(G, X)
 			p:box(x + 14, by, w - 28, 38, "red", { act = "gov", d = { p = k } }); p:text(x + 14, by, w - 28, 38, if W:canDuel(k) then "會長來決戰，去迎戰" else "綠鷹正在搶這裡，去迎戰", 15, { al = "c" })
 			by += 44
 		end
-		local here, hold = W:here() == k, W.fleets[1].hold and W:here()
-		local t = if here then "進港" elseif not W:here() then "主力還在海上" elseif hold then "先進港賣貨" else X.goText(k)
-		local off = not here and not W:ready()
-		p:box(x + 14, by, w - 28, 42, if off then "off" else "gohot", { act = if here then "town" elseif hold then "main" else "goto", d = { p = k }, off = off })
+		local here = W:here() == k
+		local t = if here then "進港" elseif not W:able() then "主力正在忙" else X.goText(k)
+		local off = not here and not W:able()
+		p:box(x + 14, by, w - 28, 42, if off then "off" else "gohot", { act = if here then "town" else "goto", d = { p = k }, off = off })
 		p:text(x + 14, by, w - 28, 42, t, 16, { al = "c", c = if off then nil else C.brown })
+	end
+	-- 點海盜跳出的小卡：先看勝算，再決定要不要打
+	local function foeCard(p)
+		local W, r = G.W, G.foe
+		local l = W:foes(r)
+		if #l == 0 then G.foe = nil; return end
+		local a, b = W:pirateAt(r)
+		local w, h = 262, 128
+		local sx, sy = at(a, 4, b)
+		local x, y = clamp(sx - w / 2, 8, View.w - w - 60), clamp(sy - h - 26, 58, View.h - h - 80)
+		local f = W.fleets[1]
+		local t, c = X.word(X.odds(W:arm(W:types(f), f), l))
+		p:box(x, y, w, h, "bar"); p:box(x + 5, y + 5, w - 10, h - 10, "panel")
+		p:text(x + 16, y + 9, 170, 26, ("海盜 %d 艘"):format(#l), 17, { c = C.dn })
+		p:box(x + w - 38, y + 9, 27, 27, "alt", { act = "uncard" }); p:text(x + w - 38, y + 9, 27, 27, "×", 15, { al = "c" })
+		for i, k in l do if i <= 3 then p:pic(x + 12 + (i - 1) * 32, y + 35, 46, 38, X.foePic(k)) end end
+		p:text(x + 120, y + 40, w - 136, 28, "你的勝算　" .. t, 15, { al = "r", c = c })
+		local off = not W:able()
+		p:box(x + 12, y + 78, w - 24, 38, if off then "off" else "gohot", { act = "prey", off = off })
+		p:text(x + 12, y + 78, w - 24, 38, if off then "主力正在忙" else "開過去打", 16, { al = "c", c = if off then nil else C.brown })
 	end
 	-- 目標在哪個港口的哪棟房子（找路比較花時間，半秒算一次）
 	local seek, seekT = nil, -1
@@ -5548,13 +6114,22 @@ return function(G, X)
 					if ok and inside(x, y) then
 						local far = f.dur * (1 - f.p)
 						for _, l in f.legs or {} do far += l.dur or 0 end
-						local t = ("%s %d 秒"):format(if f.quest then "霧裡" else PORTS[if f.legs then f.legs[#f.legs].to else f.to].name, math.ceil(far))
+						local t = ("%s %d 秒"):format(X.whither(f), math.ceil(far))
+						if f.prey then t = "去打海盜" end
 						if f.hunt and not W.beat[f.hunt] then t = "討伐" .. D.BOSSES[f.hunt].name end
 						local tw = Paint.width(t, 13) + 22
 						p:box(clamp(x - tw / 2, 6, w - tw - 60), max(58, y - 46), tw, 25, "woodhot", { r = 6 }); p:text(clamp(x - tw / 2, 6, w - tw - 60), max(58, y - 46), tw, 25, t, 13, { al = "c" })
 					end
 				end
+				if f.st == "sea" then
+					-- 停在海上：再點海面繼續開，或按這裡回最近的港
+					local k = W:base()
+					local t = "進" .. PORTS[k].name .. "港"
+					local bw = Paint.width(t, 19) + 44
+					p:box(w - 92 - bw, h - 68, bw, 54, "go", { act = "goto", d = { p = k } }); p:text(w - 92 - bw, h - 68, bw, 54, t, 19, { al = "c", c = C.brown })
+				end
 				if G.card then portCard(p) end
+				if G.foe then foeCard(p) end
 				if f.st == "fight" and f.fight then
 					p:box(w / 2 - 150, h - 134, 300, 50, "wood", { stroke = C.dn, sw = 3 })
 					for i, k in f.fight.foes do if i <= 3 then p:pic(w / 2 - 146 + (i - 1) * 26, h - 130, 44, 40, X.foePic(k)) end end
@@ -5722,7 +6297,7 @@ local function close()
 	G.place = "street"
 	G.setMode(if G.watch then "war" elseif G.inTown then "town" else "map")
 end
-local function openTown() G.inTown, G.card, G.after = true, nil, nil; close() end
+local function openTown() G.inTown, G.card, G.foe, G.after = true, nil, nil, nil; close() end
 function G.say(mood, text, btn, act) G.talk = { mood = mood, text = text, btn = btn, act = act } end
 function G.flash(text) G.talk = { mood = "", text = text }; G.flashT = View.T + 3.2 end
 local function em(s) return "<em>" .. s .. "</em>" end
@@ -5860,7 +6435,7 @@ local A = {}
 local function intro()
 	G.say("", "你來啦！我是管帳的" .. em("米洛") .. "。先說壞消息：我們只剩" .. em(("這艘破漁船和 %d 金幣"):format(G.W.gold)) .. "。好消息是，塞維亞正缺海鹽，載過去就能賺一倍！", "好，出發", function() G.tut = 1; openTown() end)
 end
-local function go() View.follow = true; G.inTown = false; G.started = true; sfx("horn"); save(); close() end
+local function go() G.card, G.foe = nil, nil; View.follow = true; G.inTown = false; G.started = true; sfx("horn"); save(); close() end
 local function sell1(W) for _, s in W.ships do if W:canSell(s) then return s end end; return W.ships[1] end
 A.close = function()
 	if G.sheet == "report" then return A.back() end
@@ -5887,7 +6462,8 @@ end
 A.enter = function(d) enter(d.k, d.t) end
 A.town = function() if not G.W:here() then return end; openTown() end
 A.map = function() G.inTown = false; close(); View.follow = true end
-A.uncard = function() G.card = nil end
+A.uncard = function() G.card, G.foe = nil, nil end
+A.prey = function() local r = G.foe; G.foe = nil; if r and G.W:attack(r) then go() end end
 A.fleets = function() if G.sheet then close() end; G.open("fleets") end
 A["goto"] = function(d) if G.W["goto"](G.W, d.p) then go() end end
 -- 去辦一件事：在當地就直接進去，不在就空船趕過去，到了自動打開
@@ -5896,9 +6472,9 @@ A.visit = function(d)
 	local p = d.p or W:nearest(function(q) return if d.k == "dock" and d.t then W:builds(q, d.t) else World.has(q, d.k) end)
 	if not p then return end
 	if W:here() == p then return enter(d.k, d.t) end
-	if not W:here() then if G.sheet then close() end; return G.flash("主力還在海上，靠港後再去" .. em(PORTS[p].name) .. "。") end
 	if #W:of(1) == 0 then if G.sheet then close() end; X.openTeam(1); return G.flash("主力還沒有船，先編一艘進來。") end
-	if W.fleets[1].hold then A.main(); return G.flash("船上還有貨，" .. em("先賣掉") .. "再空船趕過去，比較快。") end
+	if not W:able() then if G.sheet then close() end; return G.flash("主力正在忙，等一下再去" .. em(PORTS[p].name) .. "。") end
+	if W.fleets[1].hold and W:here() then A.main(); return G.flash("船上還有貨，" .. em("先賣掉") .. "再空船趕過去，比較快。") end
 	if W["goto"](W, p) then go(); G.after = { k = d.k, p = p, t = d.t } end
 end
 A.gossip = function() X.gossip(); draw() end
@@ -6081,8 +6657,41 @@ local function begin(io, busy)
 	end
 end
 local function gap() local l = {}; for _, p in touch do table.insert(l, p) end; return (l[1] - l[2]).Magnitude end
-UIS.InputBegan:Connect(begin)
+-- 點一下海圖：港口、海盜、頭目跳小卡，霧就去探索，海面就開過去
+local tapAt, tapT, moved = nil, 0, 0
+local function tapMap(px, py)
+	local W = G.W
+	if G.watch or G.sheet or G.mode ~= "map" or G.tut < 8 or G.talk and G.talk.btn then return end
+	local inset = game:GetService("GuiService"):GetGuiInset()
+	local x, z = View.toMap(px + inset.X, py + inset.Y)
+	if not x then return end
+	if G.card or G.foe then G.card, G.foe = nil, nil; return end
+	local MS = View.MS
+	local function by(a, b, d) return (a - x) ^ 2 + (b - z) ^ 2 < (d * MS) ^ 2 end
+	for _, q in View.bosses() do if X.free() and by(q.at.X, q.at.Y, 20) then return A.boss({ i = q.i }) end end
+	for _, q in View.raiders() do if by(q.at.X, q.at.Y, 17) then return A.gov({ p = q.p }) end end
+	for r in D.ROUTES do if W:open(r) and #W:foes(r) > 0 then local a, b = W:pirateAt(r); if by(a, b, 15) then G.foe = r; sfx("click"); return end end end
+	for _, k in D.PORT_ORDER do local q = PORTS[k]; if W.known[k] and (by(q.x, q.z, 9) or by(q.sx, q.sz, 9)) then sfx("click"); return A.port({ p = k }) end end
+	local k = W:fogAt(x, z)
+	if k then
+		local q = FOGS[k]
+		if q and X.free() and W:can(k) and (q.x - x) ^ 2 + (q.z - z) ^ 2 < 130 ^ 2 then return A.fog({ k = k }) end
+		return G.flash("那邊霧太濃，還過不去。先從有<em>？</em>的地方探索吧。")
+	end
+	if not W:able() then return G.flash(if #W:of(1) == 0 then "主力還沒有船，先編一艘進來。" elseif W.fleets[1].st == "fight" then "正在交戰，打完再走！" else "這趟要先走完，才能改去別的地方。") end
+	if W:sail(x, z) then G.after = nil; go(); local a, b = W:ends(); H.pop(a, 4, b, "開過去", "") else G.flash("那裡是陸地，船開不過去。") end
+end
+UIS.InputBegan:Connect(function(io, busy)
+	begin(io, busy)
+	if busy then return end
+	if fingers == 1 then tapAt, tapT, moved = io.Position, View.T, 0 else tapAt = nil end
+end)
 UIS.InputEnded:Connect(function(io)
+	local t = io.UserInputType
+	if tapAt and fingers == 1 and (t == Enum.UserInputType.Touch or t == Enum.UserInputType.MouseButton1) then
+		if moved < 12 and View.T - tapT < .5 then tapMap(tapAt.X, tapAt.Y) end
+		tapAt = nil
+	end
 	if io.UserInputType == Enum.UserInputType.MouseButton1 then touch.mouse = nil else touch[io] = nil end
 	fingers = X.count(touch)
 end)
@@ -6094,6 +6703,7 @@ UIS.InputChanged:Connect(function(io, busy)
 	if not old then return end
 	local d, g0 = (io.Position - old) / G.scale, if fingers == 2 then gap() else 0
 	touch[k] = io.Position
+	moved += math.abs(d.X) + math.abs(d.Y)
 	if G.watch then if not G.sheet then View.spin((io.Position.X - G.ox) / G.scale, io.Position.Y / G.scale, d.X, d.Y) end
 	elseif G.mode == "map" and not G.sheet then
 		if g0 > 20 then View.zoom(gap() / g0, X.free()) end
