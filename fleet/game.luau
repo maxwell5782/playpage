@@ -243,8 +243,9 @@ D.LIGHT = .55 -- 自己開船：空船的時間倍率
 D.PORTR = 17 -- 離港口多近可以進港
 -- 水糧：全隊的水手一起吃全隊的水糧。每位水手每開 1 單位吃 EAT；單獨一艘能開 RANGE，裝得下的水糧由此算出。離已知港口 REFILL 以內自動補滿
 D.RANGE = { boat = 150, caravel = 260, sloop = 340, brig = 480, galleon = 540, frigate = 600, heavy = 660, liner = 720 }
-D.CREW = { boat = 8, caravel = 20, sloop = 30, brig = 60, galleon = 90, frigate = 160, heavy = 240, liner = 400 }
-D.EAT = .1
+-- 歷史編制：32 呎小艇 14 槳＋2；尼尼雅號 26；百慕達快船（武裝）40–50；Cruizer 級 121；蓋倫 100–250；Leda 級 284；憲法號約 450；Téméraire 級 Superbe 705
+D.CREW = { boat = 16, caravel = 26, sloop = 45, brig = 121, galleon = 150, frigate = 284, heavy = 450, liner = 705 }
+D.EAT = .02
 D.FOOD = {}
 for t, n in D.CREW do D.FOOD[t] = math.floor(n * D.RANGE[t] * D.EAT + .5) end
 D.REFILL = 45
@@ -6643,12 +6644,12 @@ return function(G, X)
 		local k = if full > 0 then now / full else 0
 		local col = if k < .15 then Color3.fromHex("#ff7a5c") elseif k < .3 then Color3.fromHex("#ffb867") else Color3.fromHex("#7fdc96")
 		local fx, fy = cx + R + 6, cy - 46
-		p:box(fx, fy, 178, 54, "dim", { r = 10, a = .3 })
+		p:box(fx, fy, 204, 54, "dim", { r = 10, a = .3 })
 		p:pic(fx + 4, fy + 5, 34, 34, "a-food")
-		p:text(fx + 40, fy + 3, 132, 18, "水糧 " .. money(math.ceil(now)) .. " / " .. money(full), 14, { c = if k < .3 then col else nil })
-		p:box(fx + 40, fy + 23, 130, 8, "pill", { r = 4 })
-		if k > 0 then p:box(fx + 40, fy + 23, max(4, 130 * k), 8, "line", { r = 4, c1 = col }) end
-		p:text(fx + 40, fy + 33, 134, 18, if now <= 0 then "水糧用完了" else ("水手 %s 人　撐 %d 天"):format(money(crew), max(1, W:days())), 12, { c = if k < .3 then col else nil })
+		p:text(fx + 40, fy + 3, 160, 18, "水糧 " .. money(math.ceil(now)) .. " / " .. money(full), 14, { c = if k < .3 then col else nil })
+		p:box(fx + 40, fy + 23, 156, 8, "pill", { r = 4 })
+		if k > 0 then p:box(fx + 40, fy + 23, max(4, 156 * k), 8, "line", { r = 4, c1 = col }) end
+		p:text(fx + 40, fy + 33, 160, 18, if now <= 0 then "水糧用完了" else ("水手 %s 人　撐 %d 天"):format(money(crew), max(1, W:days())), 12, { c = if k < .3 then col else nil })
 		if W.mark then
 			local b, n = W:bearing(W.mark), X.place(W.mark)
 			local x = cx + R + 6
