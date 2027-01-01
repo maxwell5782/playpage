@@ -1357,7 +1357,7 @@ end
 -- 沉在海上，等玩家求救：水糧用完，或海戰打輸（beaten）
 function World:sink(f, beaten)
 	local x, z, h = self:where()
-	f.pts, f.meet, f.prey, f.hunt, f.duty, f.warn, f.to = nil, nil, nil, nil, nil, nil, nil
+	f.pts, f.meet, f.prey, f.hunt, f.duty, f.warn, f.to, f.tow = nil, nil, nil, nil, nil, nil, nil, nil
 	f.st, f.x, f.z, f.h, f.sail, f.rud, f.t, f.beaten = "wreck", x, z, h, 0, 0, 0, beaten
 	self:emit("wreck", { f = f })
 end
@@ -1376,14 +1376,32 @@ function World:supply()
 	end
 end
 
--- 請附近的船救助：付拖船費，回到最近的已知港口
+-- 請附近的船救助：付拖船費，送到海路最近的港（不隔著陸地算；還沒去過的港也算，送到就發現它）
+function World:towPort()
+	local f = self.fleets[1]
+	if f.tow then return f.tow end
+	local x, z = self:where()
+	local all = {}
+	for _, p in D.PORT_ORDER do table.insert(all, { p = p, d = math.sqrt((PORTS[p].sx - x) ^ 2 + (PORTS[p].sz - z) ^ 2) }) end
+	table.sort(all, function(a, b) return a.d < b.d end)
+	local m, v = nil, math.huge
+	for _, q in all do
+		if q.d >= v then break end
+		local l = Nav.path(self, x, z, PORTS[q.p].sx, PORTS[q.p].sz, 6)
+		local d = if l then Nav.len(l) else math.huge
+		if d < v then m, v = q.p, d end
+	end
+	f.tow = m or (self:haven())
+	return f.tow
+end
 function World:towFee() return min(floor(self.gold), math.clamp(round(self.gold * D.TOW[1]), D.TOW[2], D.TOW[3])) end
 function World:rescue()
 	local f = self.fleets[1]
 	if f.st ~= "wreck" then return false end
-	local p, fee, lost = self:haven(), self:towFee(), f.beaten
+	local p, fee, lost = self:towPort(), self:towFee(), f.beaten
 	self.gold -= fee
-	f.used, f.to, f.beaten = 0, p, nil
+	f.used, f.to, f.beaten, f.tow = 0, p, nil, nil
+	self:discover(p)
 	self:arrive(f)
 	self:emit("tow", { p = p, fee = fee, beaten = lost })
 	return true
@@ -7080,7 +7098,7 @@ local function events()
 			sfx("sink"); G.helm, G.back, G.talk, View.follow = nil, nil, nil, true
 			G.card, G.foe, G.npc = nil, nil, nil
 		elseif e.k == "tow" then
-			sfx("coin"); G.flash("得救了！我們回到" .. em(PORTS[e.p].name) .. (if e.beaten then "，船修好了。換更大的船，或多帶幾艘再去打吧。" else "，船和貨都還在。換更大的船，就能開得更遠。")); G.flashT = View.T + 6
+			sfx("coin"); G.flash("得救了！我們現在在" .. em(PORTS[e.p].name) .. (if e.beaten then "，船修好了。換更大的船，或多帶幾艘再去打吧。" else "，船和貨都還在。換更大的船，就能開得更遠。")); G.flashT = View.T + 6
 		elseif e.k == "aground" then
 			if onMap then sfx("splash"); G.flash(if e.edge then "再過去就是海圖外面了，換個方向吧。" else "前面是岸，船停下來了。轉個方向再" .. em("張帆") .. "。") end
 		elseif e.k == "invest" then H.pop(PORTS[e.p].x, 20, PORTS[e.p].z, if e.got == 25 then "港口變大了！" elseif e.got > 0 then "新獎勵！" else "佔有率上升", "big")
@@ -7566,7 +7584,7 @@ Run.RenderStepped:Connect(function(dt)
 	local wreck = W.fleets[1]
 	if wreck.st == "wreck" and wreck.t > 2.5 and G.mode == "map" and not G.sheet and not G.watch and not (G.talk and G.talk.btn) then
 		local fee = W:towFee()
-		G.say("", (if wreck.beaten then "我們打輸了，" .. em("船被打沉了！") else "水糧用完，大家沒力氣顧船……" .. em("船進水，快沉了！")) .. "附近有船經過，請他們拖我們回" .. em(PORTS[(W:haven())].name) .. "吧" .. (if fee > 0 then ("，謝禮 %s 金幣。"):format(X.money(fee)) else "。"), "請附近的船救助", function() if W:rescue() then sfx("horn"); View.snap(); events() end end)
+		G.say("", (if wreck.beaten then "我們打輸了，" .. em("船被打沉了！") else "水糧用完，大家沒力氣顧船……" .. em("船進水，快沉了！")) .. "附近有船經過，請他們拖我們到最近的" .. em(PORTS[W:towPort()].name) .. "吧" .. (if fee > 0 then ("，謝禮 %s 金幣。"):format(X.money(fee)) else "。"), "請附近的船救助", function() if W:rescue() then sfx("horn"); View.snap(); events() end end)
 	end
 	H.think()
 	if G.watch then fightTick(dt)
