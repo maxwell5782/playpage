@@ -241,14 +241,14 @@ D.SEA = 2 -- 照航線跑的時間倍率，愈大愈慢（自動船隊）
 D.SAIL = 1.3 -- 自己開船：每開 1 單位要幾秒 ÷ 航速，愈小愈快
 D.LIGHT = .55 -- 自己開船：空船的時間倍率
 D.PORTR = 17 -- 離港口多近可以進港
--- 水糧：全隊的水手一起吃全隊的水糧。每位水手每開 1 單位吃 EAT；單獨一艘能開 RANGE，裝得下的水糧由此算出。離已知港口 REFILL 以內自動補滿
+-- 水糧：全隊的水手一起吃全隊的水糧。每位水手每開 1 單位吃 EAT；單獨一艘能開 RANGE，裝得下的水糧由此算出。只有進港才補滿
 D.RANGE = { boat = 150, caravel = 260, sloop = 340, brig = 480, galleon = 540, frigate = 600, heavy = 660, liner = 720 }
 -- 歷史編制：32 呎小艇 14 槳＋2；尼尼雅號 26；百慕達快船（武裝）40–50；Cruizer 級 121；蓋倫 100–250；Leda 級 284；憲法號約 450；Téméraire 級 Superbe 705
 D.CREW = { boat = 16, caravel = 26, sloop = 45, brig = 121, galleon = 150, frigate = 284, heavy = 450, liner = 705 }
 D.EAT = .02
 D.FOOD = {}
 for t, n in D.CREW do D.FOOD[t] = math.floor(n * D.RANGE[t] * D.EAT + .5) end
-D.REFILL = 45
+D.HAVEN = 36 -- 離港口這麼近，海盜不敢追
 D.TOW = { .05, 20, 3000 } -- 拖船費：金幣的幾成、最少、最多
 D.SIGHT = 62 -- 船看得到多遠：霧散開、發現港口
 -- 海盜：看到貨值錢（≥ 自己船價的 GREED，至少 250）才會追；SEE 以內開始追，CATCH 以內追到，拉開 LOSE 或追 TIRE 秒就放棄
@@ -1159,12 +1159,10 @@ function World:able()
 	local f = self.fleets[1]
 	return #self:of(1) > 0 and (f.st == "idle" or f.st == "sea" or f.st == "sail" and f.pts ~= nil and not f.duty)
 end
--- 開到 (x,z) 的路；水糧不夠一次開到，就先繞到已知的港口補給
+-- 開到 (x,z) 的路
 function World:pathTo(x, z, snap)
 	local a, b = self:where()
-	local p = Nav.path(self, a, b, x, z, snap)
-	if not p or self:lasts(p) then return p end
-	return self:hops(a, b, x, z, snap) or p
+	return Nav.path(self, a, b, x, z, snap)
 end
 
 -- 主力在海上開 len 遠要幾秒：整趟一樣快，空船快一些
@@ -1283,7 +1281,6 @@ function World:haven()
 	for _, p in D.PORT_ORDER do if self.known[p] then local d = (PORTS[p].sx - x) ^ 2 + (PORTS[p].sz - z) ^ 2; if d < v then m, v = p, d end end end
 	return m, math.sqrt(v)
 end
-function World:lit(x, z) for p in self.known do local q = PORTS[p]; if q and (q.sx - x) ^ 2 + (q.sz - z) ^ 2 < D.REFILL ^ 2 then return true end end; return false end -- 這裡補得到水糧
 -- 全隊的水手和水糧（滿的時候）；types 省略就是主力現在的船
 function World:stores(types)
 	local crew, food = 0, 0
@@ -1302,58 +1299,8 @@ function World:moved(f, d)
 	if Nav.clearFog(self.fog, x, z, D.SIGHT) then self.fogN += 1 end
 	for _, p in D.PORT_ORDER do if not self.known[p] and (PORTS[p].sx - x) ^ 2 + (PORTS[p].sz - z) ^ 2 < D.SIGHT ^ 2 then self:discover(p) end end
 end
--- 照這條路開，水糧夠不夠（路上經過已知的港口會補滿）
-function World:lasts(p)
-	local len, R, u = Nav.len(p), self:range(), self.fleets[1].used or 0
-	if u + len <= R then return true end
-	for s = 0, len, 12 do
-		local x, z = Nav.along(p, s)
-		for _, q in D.PORT_ORDER do if self.known[q] and (PORTS[q].sx - x) ^ 2 + (PORTS[q].sz - z) ^ 2 < (D.REFILL - 6) ^ 2 then u = -s; break end end
-		if u + s > R then return false end
-	end
-	return u + len <= R
-end
-local lane = {}
-local function between(w, a, b) -- 兩座港口之間的路，只算一次
-	local k = if a < b then a .. b else b .. a
-	if lane[k] == nil then lane[k] = Nav.path(w, PORTS[a].sx, PORTS[a].sz, PORTS[b].sx, PORTS[b].sz, 6) or false end
-	return lane[k]
-end
-function World:hops(ax, az, bx, bz, snap)
-	local R = self:range() * .97
-	local cost, from, done, first = {}, {}, {}, {}
-	for _, p in D.PORT_ORDER do
-		if not self.known[p] or (PORTS[p].sx - ax) ^ 2 + (PORTS[p].sz - az) ^ 2 > R * R then continue end
-		local l = Nav.path(self, ax, az, PORTS[p].sx, PORTS[p].sz, 6)
-		if l and self:lasts(l) then cost[p], first[p] = Nav.len(l), l end
-	end
-	local best, tail, bv = nil, nil, math.huge
-	while true do
-		local p, v = nil, math.huge
-		for q, c in cost do if not done[q] and c < v then p, v = q, c end end
-		if not p or v >= bv then break end
-		done[p] = true
-		if (PORTS[p].sx - bx) ^ 2 + (PORTS[p].sz - bz) ^ 2 < R * R then
-			local l = Nav.path(self, PORTS[p].sx, PORTS[p].sz, bx, bz, snap)
-			local d = if l then Nav.len(l) else math.huge
-			if d <= R and v + d < bv then best, tail, bv = p, l, v + d end
-		end
-		for _, q in D.PORT_ORDER do
-			if not self.known[q] or done[q] or (PORTS[p].sx - PORTS[q].sx) ^ 2 + (PORTS[p].sz - PORTS[q].sz) ^ 2 > R * R then continue end
-			local l = between(self, p, q)
-			local d = if l then Nav.len(l) else math.huge
-			if d <= R and v + d < (cost[q] or math.huge) then cost[q], from[q] = v + d, p end
-		end
-	end
-	if not best then return nil end
-	local out, p = tail, best
-	while from[p] do
-		local l = table.clone(between(self, from[p], p))
-		if (l[1] - PORTS[p].sx) ^ 2 + (l[2] - PORTS[p].sz) ^ 2 < 1 then l = Nav.back(l, Nav.len(l), 0) end
-		out = Nav.join(l, out); p = from[p]
-	end
-	return Nav.join(first[p], out)
-end
+-- 照這條路開，水糧夠不夠（只有進港才補得到）
+function World:lasts(p) return (self.fleets[1].used or 0) + Nav.len(p) <= self:range() end
 -- 沉在海上，等玩家求救：水糧用完，或海戰打輸（beaten）
 function World:sink(f, beaten)
 	local x, z, h = self:where()
@@ -1361,16 +1308,17 @@ function World:sink(f, beaten)
 	f.st, f.x, f.z, f.h, f.sail, f.rud, f.t, f.beaten = "wreck", x, z, h, 0, 0, 0, beaten
 	self:emit("wreck", { f = f })
 end
--- 補給、提醒、用完就沉
+-- 提醒、用完就沉；水糧進港（arrive）才補滿
 function World:supply()
 	local f = self.fleets[1]
 	if f.st == "idle" or f.st == "wreck" or f.st == "fight" or f.st == "sail" and not f.pts then return end
 	local p, d = self:haven()
-	if d < D.REFILL then f.used, f.warn = 0, nil; return end
+	local x, z = self:where()
+	if self:portAt(x, z, 0) then return end -- 已經在港口旁邊，進得了港就不沉
 	local left = self:left1()
 	if left <= 0 then
 		self:sink(f)
-	elseif not f.warn and left < d * 1.15 + 10 and not (f.pts and left >= f.len * (1 - f.p) and self:lit(f.pts[#f.pts - 1], f.pts[#f.pts])) then
+	elseif not f.warn and left < d * 1.15 + 10 and not (f.pts and left >= f.len * (1 - f.p) and self:portAt(f.pts[#f.pts - 1], f.pts[#f.pts], 0)) then
 		f.warn = true
 		self:emit("low", { p = p })
 	end
@@ -1426,7 +1374,7 @@ function World:pirates(dt)
 	local out = f.st == "sea" or f.st == "sail" and f.pts and not f.duty and not f.hunt
 	local x, z = self:where()
 	local v = self:cargo(f)
-	local safe = not out or v == 0 or select(2, self:haven()) < D.REFILL * .8
+	local safe = not out or v == 0 or select(2, self:haven()) < D.HAVEN
 	for r in ROUTES do
 		if self.pir[r].lv == 0 then self.pack[r] = nil; continue end
 		local q = self.pack[r]
@@ -1900,7 +1848,7 @@ function World:arrive(f)
 	f.port = f.to
 	if f.legs then self:nextLeg(f); return end
 	if f.i > 1 and f.hold then self:cash(f) end
-	if f.i == 1 then f.st, f.used, f.sail = "idle", 0, 0; if f.next then self:apply(f) end; self:emit("port", { f = f }); return end
+	if f.i == 1 then f.st, f.used, f.warn, f.sail = "idle", 0, nil, 0; if f.next then self:apply(f) end; self:emit("port", { f = f }); return end
 	if f.lostStop then
 		f.lostStop = false
 		f.next = f.next or { ids = self:crew(f.i) }
@@ -2053,6 +2001,7 @@ function World:strike(p)
 	local a = self:pathTo(x, z)
 	local b = a and Nav.path(self, x, z, PORTS[p].sx, PORTS[p].sz, 6)
 	if not b then return false end
+	if not self:lasts(Nav.join(a, b)) then return false, "far" end -- 途中不能改道，水糧不夠就不出發
 	self:cruise(Nav.join(a, b), { r = r, to = p, foes = if duel then self:duel() else self:raid(), meet = Nav.len(a) })
 	f.duty = { p = p, duel = duel }
 	return true
@@ -6240,7 +6189,7 @@ return function(G, X)
 	-- 解鎖新東西時才出現，每種只說一次
 	local HINTS = {
 		{ "free", function(W) return G.mode == "map" and W.known.w and W.fleets[1].hold ~= nil end, "黑帆船會看你載了什麼，<em>貨夠值錢才搶</em>。被追就往港口開，或把他們甩開。空船他們不理你。", "知道了" },
-		{ "sup", function(W) return G.mode == "map" and (W.fleets[1].used or 0) > W:range() * .3 end, "船舵旁邊是<em>水糧</em>，水手愈多吃得愈快。經過去過的港口附近就會<em>自動補滿</em>；用完船會進水下沉，得請附近的船救助。", "知道了" },
+		{ "sup", function(W) return G.mode == "map" and (W.fleets[1].used or 0) > W:range() * .3 end, "船舵旁邊是<em>水糧</em>，水手愈多吃得愈快。<em>進港</em>就會補滿，在海上補不到；用完船會進水下沉，得請附近的船救助。", "知道了" },
 		{ "town", function() return G.mode == "town" end, "這就是港口！點房子就能進去：<em>交易所</em>買賣貨物，<em>造船廠</em>換船，<em>旅店</em>找人。每個港有的都不一樣喔。", "知道了" },
 		{ "pal", function(W) return W:canTask(1) and own("brig") > 0 and W:ready() end, "<em>王宮</em>在發懸賞單，要抓海盜頭目<em>獨眼鯊</em>！接下委託，打贏能領賞金、升爵位，船隊也能帶更多船。", "去王宮", function() Paint.act("visit", { k = "pal" }) end },
 		{ "credit", function(W) return W:ready() and not W.fleets[1].hold and W.gold < 120 and bigger("caravel") end, "錢花光也別怕！我跟港口說好了，貨可以<em>先賒帳，賣掉再付</em>。照樣出航吧！", "去交易所", function() Paint.act("main") end },
@@ -7093,7 +7042,7 @@ local function events()
 		elseif e.k == "escape" then if onMap and G.talk and not G.talk.btn then G.flash("甩掉海盜了，好險！") end
 		elseif e.k == "rob" then if onMap and W:seen(e.x, e.z) then H.pop(e.x, 14, e.z, e.s.name .. "被搶了！", "bad") end
 		elseif e.k == "low" then
-			sfx("warn"); G.flash(em("水糧快不夠了！") .. "再不回頭就到不了" .. em(PORTS[e.p].name) .. "，補給過再往前吧。")
+			sfx("warn"); G.flash(em("水糧快不夠了！") .. "再不回頭就到不了" .. em(PORTS[e.p].name) .. "，進港補給過再往前吧。")
 		elseif e.k == "wreck" then
 			sfx("sink"); G.helm, G.back, G.talk, View.follow = nil, nil, nil, true
 			G.card, G.foe, G.npc = nil, nil, nil
@@ -7114,7 +7063,10 @@ local A = {}
 local function intro()
 	G.say("", "你來啦！我是管帳的" .. em("米洛") .. "。先說壞消息：我們只剩" .. em(("這艘破漁船和 %d 金幣"):format(G.W.gold)) .. "。好消息是，塞維亞正缺海鹽，載過去就能賺一倍！", "好，出發", function() G.tut = 1; openTown() end)
 end
-local function go(quiet) G.card, G.foe, G.npc = nil, nil, nil; View.follow = true; G.inTown = false; G.started = true; if not quiet then sfx("horn") end; save(); close() end
+local function go(quiet) G.card, G.foe, G.npc = nil, nil, nil; View.follow = true; G.inTown = false; G.started = true; if not quiet then sfx("horn") end; save(); close()
+	local f = G.W.fleets[1]
+	if f.pts and not G.W:lasts(f.pts) then G.flash("那裡很遠，" .. em("水糧不夠") .. "一次開到。中途要先進港補給。") end
+end
 local function sell1(W) for _, s in W.ships do if W:canSell(s) then return s end end; return W.ships[1] end
 A.close = function()
 	if G.sheet == "report" then return A.back() end
@@ -7234,7 +7186,11 @@ A.port = function(d)
 end
 A.gov = function(d) if G.sheet then close() end; G.inTown = false; G.setMode("map"); G.draft = { port = d.p }; G.open("invest") end
 A.invest = function() if G.W:invest(G.draft.port) then sfx("coin"); sfx("ding"); save(); draw() end end
-A.strike = function() if G.W:strike(G.draft.port) then go() end end
+A.strike = function()
+	local p = G.draft.port
+	local ok, why = G.W:strike(p)
+	if ok then go() elseif why == "far" then close(); G.flash("離" .. em(PORTS[p].name) .. "太遠，" .. em("水糧撐不到") .. "。先開到近一點的港口進港，再去迎戰。") end
+end
 A.boss = function(d) if G.sheet then close() end; G.inTown = false; G.setMode("map"); X.openBoss(d.i) end
 A.hunt = function() if G.W:hunt(G.draft.boss) then go() end end
 local function lotMax(g) if G.sheet == "sell" then return G.W:held(g) end; return G.W:room(G.draft.lot, g) end
@@ -7417,7 +7373,7 @@ local function tapMap(px, py)
 	local f = W.fleets[1]
 	local bx, bz = W:ends()
 	local b = if f.st == "sail" and bx then { x = bx, z = bz, hunt = f.hunt, prey = f.prey, t = View.T + 6 } else nil
-	if W:sail(x, z) then go(true); G.back = b; sfx("splash"); if not W:lasts(f.pts) then G.flash("那裡很遠，" .. em("水糧不夠") .. "一次開到。先靠近去過的港口補給比較穩。") end else G.flash("那裡是陸地，船開不過去。") end
+	if W:sail(x, z) then go(true); G.back = b; sfx("splash"); else G.flash("那裡是陸地，船開不過去。") end
 end
 -- 船舵：手指按在舵上往左右推；電腦可以用 A、D 或左右鍵轉舵，W、S 或上下鍵升降帆
 local keys = {}
