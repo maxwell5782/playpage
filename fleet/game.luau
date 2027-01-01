@@ -6171,7 +6171,7 @@ return function(G, X)
 			if G.sheet then return "買好了！按右邊的<em>離開</em>，我們去碼頭。" end
 		elseif s == 4 then
 			if at then return "按<em>出航</em>，把鹽載去塞維亞賣掉。" end
-			if open then return if G.W:near() == "O" then "塞維亞到了！按下面<em>進塞維亞港</em>。" elseif (W1().sail or 0) == 0 then "按右邊的<em>全帆</em>，船就會走；或<em>點海面</em>，舵手會開過去。" else "左下的<em>船舵</em>按住往左右推就轉彎。外圈的<em>星星</em>是塞維亞的方向。" end
+			if open then return if G.W:near() == "O" then "塞維亞到了！按下面<em>進港</em>。" elseif (W1().sail or 0) == 0 then "按右邊的<em>全帆</em>，船就會走；或<em>點海面</em>，舵手會開過去。" else "左下的<em>船舵</em>按住往左右推就轉彎。外圈的<em>星星</em>是塞維亞的方向。" end
 		elseif s == 5 then
 			if at then return "到塞維亞了！進<em>交易所</em>把海鹽賣掉。" end
 			if G.sheet == "sell" then return "按下面<em>賣掉</em>，海鹽就換成金幣。" end
@@ -6741,7 +6741,7 @@ return function(G, X)
 				local k = W:here() or W:near()
 				if k and G.tut == 4 and f.st ~= "idle" and k == f.port and (f.gone or 99) < 30 then k = nil end -- 教學第一次出航，先不要引人回港
 				if k then
-					local t = (if W:here() then "回到" else "進") .. PORTS[k].name .. "港"
+					local t = if W:here() then "回港口" else "進港"
 					local bw = Paint.width(t, 19) + 52
 					p:box(w / 2 - bw / 2, h - 60, bw, 48, "gohot", { act = if W:here() then "town" else "dock", d = { p = k } })
 					p:text(w / 2 - bw / 2, h - 60, bw, 48, t, 19, { al = "c", c = C.brown })
