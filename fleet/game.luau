@@ -6739,7 +6739,7 @@ return function(G, X)
 					end
 				end
 				local k = W:here() or W:near()
-				if k and f.st ~= "idle" and k == f.port and (f.gone or 99) < 30 then k = nil end -- 剛出航，不催人回港
+				if k and G.tut == 4 and f.st ~= "idle" and k == f.port and (f.gone or 99) < 30 then k = nil end -- 教學第一次出航，先不要引人回港
 				if k then
 					local t = (if W:here() then "回到" else "進") .. PORTS[k].name .. "港"
 					local bw = Paint.width(t, 19) + 52
@@ -7121,7 +7121,7 @@ A.dock = function(d) if G.W:dock(d.p) then G.card, G.foe, G.npc = nil, nil, nil;
 -- 開到某個港口外面，靠近了再按進港
 local function toPort(p)
 	local W, P = G.W, PORTS[p]
-	if W:near() == p then return end
+	if W:near() == p then return A.dock({ p = p }) end -- 已經在港口旁邊：直接進港
 	if W:sail(P.sx, P.sz) then go(true); H.pop(P.sx, 4, P.sz, "開過去", "") else G.flash("現在開不過去。") end
 end
 A.toport = function(d) toPort(d.p) end
