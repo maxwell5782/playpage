@@ -124,6 +124,7 @@ local T = {
 	speed = 1.75, -- 船速倍率（影片裡全速每秒約 0.6 個船身）
 	gain = .32, -- 加速快慢：越小越笨重
 	turn = .4, -- 轉彎倍率（影片裡每秒約 10 度）
+	slow = .4, -- 一直轉彎時船速會掉幾成；回正後照 gain 慢慢加回來
 	swing = 1.5, -- 舵打下去到船真的轉起來的快慢
 	arc = .72, -- 側舷扇形的半角（約 41 度）
 	peak = .12, -- 傷害最高的方向略偏船頭
@@ -429,7 +430,9 @@ function Sea:step(dt)
 			if s.auto then self:think(s, dt) else s.tgt = self:target(s) end
 			if s.melee then continue end
 			local go = if s.stun > 0 then 0 elseif s.sail == 2 then 1 elseif s.sail == 1 then .55 else 0
-			s.v += (s.speed * go - s.v) * dt * (if s.stun > 0 then 2.4 elseif s.speed * go < s.v then T.gain * 1.3 else T.gain)
+			local bend = min(1, abs(s.w) / s.turn) -- 轉得多急（0–1）
+			go *= 1 - T.slow * bend
+			s.v += (s.speed * go - s.v) * dt * (if s.stun > 0 then 2.4 elseif s.speed * go < s.v then T.gain * (1.3 + bend * 1.2) else T.gain)
 			-- 半帆轉得最靈活，全帆略鈍，停住幾乎轉不動
 			local r = s.v / s.speed
 			local nimble = if r < .5 then .25 + 1.5 * r else 1 - .3 * (r - .5)
@@ -1925,6 +1928,7 @@ local safe=false
 local function tune(k,v)
  if k=="safe" then safe=v>0 return end
  if k=="dist" or k=="follow" or k=="drag" then REQ(g.Scene).V[k]=v return end
+ if k=="slow" then REQ(g.Sea).T.slow=v return end
  if k=="pitch" then REQ(g.Scene).V.pitch=math.rad(v) return end
  local old=T[k] T[k]=BASE[k]*v
  local f,w=LIVE[k],WARF and WARF() if not f or not w then return end
