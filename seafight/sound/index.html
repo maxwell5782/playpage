@@ -1,0 +1,10 @@
+<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>開砲音效試聽</title>
+<style>body{margin:0;background:#10242f;color:#f3ead6;font:17px/1.6 system-ui,"Noto Sans TC",sans-serif}main{max-width:620px;margin:auto;padding:24px 18px 48px}h1{font-size:24px;margin:0 0 4px}p{margin:0 0 20px;color:#a9c0c8}.r{display:flex;align-items:center;gap:14px;padding:14px 0;border-top:1px solid #2b4653}.r div{flex:1}.r b{display:block;font-size:19px}.r span{color:#a9c0c8;font-size:15px}button{font:inherit;font-weight:700;border:0;border-radius:10px;padding:13px 18px;min-width:76px;background:#e0ab45;color:#2a1a08;cursor:pointer}button.s{background:#2b4653;color:#f3ead6}button:active{transform:scale(.96)}button:focus-visible{outline:3px solid #fff}</style>
+<main><h1>開砲音效試聽</h1><p>「海戰」會連續播幾輪，聽起來像實際打的時候。</p><div id="l"></div></main>
+<script>
+const L=[['a','A　厚重齊射','一整排砲同時開，低音和爆裂聲都有'],['b','B　清脆爆裂','短、乾脆，連續開也不吵'],['c','C　低沉巨砲','很低、尾音長，像大船的重砲'],['d','D　單門小砲','只有一門，適合小艇'],['e','E　遠處砲聲','悶悶的，適合遠方的敵船']]
+let on=[],tm=[];const stop=()=>{tm.forEach(clearTimeout);tm=[];on.forEach(a=>a.pause());on=[]}
+const play=(k,v,r)=>{const a=new Audio(k+'.mp3');a.volume=v;a.preservesPitch=false;a.playbackRate=r;on.push(a);a.play().catch(()=>{})}
+L.forEach(([k,n,d])=>{const r=document.createElement('div');r.className='r';r.innerHTML=`<div><b>${n}</b><span>${d}</span></div><button>播放</button><button class="s">海戰</button>`;const[p,s]=r.querySelectorAll('button')
+p.onclick=()=>{stop();play(k,1,1)};s.onclick=()=>{stop();[[0,k,1,1],[1300,'e',.45,1.05],[2100,k,.6,.94],[3300,'e',.35,.92],[4700,k,1,1.05],[5600,k,.5,1.1],[6400,'e',.4,1]].forEach(([t,q,v,z])=>t?tm.push(setTimeout(play,t,q,v,z)):play(q,v,z))};document.getElementById('l').append(r)})
+</script></html>
