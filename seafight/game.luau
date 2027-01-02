@@ -134,6 +134,7 @@ local T = {
 	reload = .75, -- 裝填時間倍率（影片裡約 5 秒）
 	over = 1.5, more = 1.15, -- 裝滿再等 over 秒，傷害再多 15%
 	dmg = .54, foe = .82, hp = 1.3, ball = 220, -- 傷害倍率、敵人再乘多少、耐久倍率、砲彈速度
+	acc = .9, accFar = .55, -- 每顆砲彈的命中率；超過最佳距離後往射程邊緣降到 acc×accFar，沒中就落水
 	rake = .86, stern = 2.2, bow = 1.6, stun = 1.6, -- 重擊角度（餘弦）、船尾倍率、船頭倍率、船頭中彈停住幾秒
 	quick = 30, fix = 36, heal = .2, fixT = 6, -- 急裝填、修理的冷卻；修理補幾成、花幾秒
 	hook = 9, rest = 10, round = 3, -- 接舷距離、分開後多久能再接、每回合幾秒
@@ -202,10 +203,42 @@ function Sea.rake(s, o)
 end
 function Sea.power(s, d, off)
 	local r = d / s.far
-	local k = if r < T.near then .45 elseif r < T.band[1] then .45 + .55 * (r - T.near) / (T.band[1] - T.near) elseif r <= T.band[2] then 1 else 1 - .45 * (r - T.band[2]) / (1 - T.band[2])
+	local k = if r < T.near then .45 elseif r < T.band[1] then .45 + .55 * (r - T.near) / (T.band[1] - T.near) else 1 -- 遠了不減威力，改成命中變低
 	k *= 1 - .35 * min(1, abs(off + T.peak) / (T.arc + T.peak)) ^ 2
 	k *= 1 - .15 * min(1, abs(s.w) / s.turn)
 	return k * clamp(math.ceil(s.crew / s.crewMax * 9.2) / 8, .125, 1) -- 水手每少八分之一，砲就少打一些
+end
+
+function Sea.accuracy(s, d)
+	return T.acc * (1 - (1 - T.accFar) * clamp((d / s.far - T.band[2]) / (1 - T.band[2]), 0, 1))
+end
+-- 砲彈從 (x1,z1) 飛到 (x2,z2)，中間第一艘擋住的船；a、b 是開砲的和瞄準的，不算
+local function gone(q) return q.dead == true or (q.dead ~= false and q.dead > 0) end
+function Sea.block(x1, z1, x2, z2, a, b, ships, size)
+	local who, best = nil, 1
+	for i, q in ships do
+		if q == a or q == b or gone(q) then continue end
+		local r = if size then size[i] else q
+		local L, B, sn, cs = r.len * .47, r.beam * .55, sin(q.h), cos(q.h)
+		local ax, az, dx, dz = x1 - q.x, z1 - q.z, x2 - x1, z2 - z1
+		local pu, pv, du, dv = (ax * sn + az * cs) / L, (ax * cs - az * sn) / B, (dx * sn + dz * cs) / L, (dx * cs - dz * sn) / B
+		local A, H, C = du * du + dv * dv, pu * du + pv * dv, pu * pu + pv * pv - 1
+		local D = H * H - A * C
+		if D > 0 and A > 0 then
+			local k = (-H - sqrt(D)) / A
+			if k >= 0 and k < best then who, best = i, k end
+		end
+	end
+	return who, best
+end
+-- 船頭、船身、船尾各看一條線，兩條以上被擋就算擋住，傳回擋住的是哪一艘
+function Sea.cover(a, b, ships, size)
+	local la, lb, n, who = (if size then size[table.find(ships, a)] else a).len * .3, (if size then size[table.find(ships, b)] else b).len * .35, 0, nil
+	for u = -1, 1 do
+		local i = Sea.block(a.x + sin(a.h) * u * la, a.z + cos(a.h) * u * la, b.x + sin(b.h) * u * lb, b.z + cos(b.h) * u * lb, a, b, ships, size)
+		if i then n += 1; who = who or i end
+	end
+	return if n >= 2 then who else nil
 end
 
 -- 找目標：指定的優先，打不到就挑能打的
@@ -217,7 +250,7 @@ function Sea:target(s)
 	for _, o in self.ships do
 		if o.side ~= s.side and free(o) then
 			local side, d = Sea.aim(s, o)
-			local q = d - (if side > 0 then 60 else 0) - (if o == s.tgt then 15 else 0)
+			local q = d - (if side > 0 then 60 else 0) - (if o == s.tgt then 15 else 0) + (if side > 0 and Sea.cover(s, o, self.ships) then 60 else 0)
 			if not v or q < v then best, v = o, q end
 		end
 	end
@@ -231,12 +264,26 @@ function Sea:fire(s)
 	if side == 0 or s.load[side] < 1 then return false end
 	local hot = s.full[side] >= T.over
 	local rake = Sea.rake(s, o)
-	local n = s.guns * s.dmg * T.dmg * Sea.power(s, d, off) * (.92 + self.rnd:NextNumber() * .16)
-	if hot then n *= T.more end
-	if rake then n *= T[rake] end
+	local one = s.dmg * T.dmg * Sea.power(s, d, off) * (.92 + self.rnd:NextNumber() * .16)
+	if hot then one *= T.more end
+	-- 每門砲各算各的：先看有沒有船擋在中間，再看有沒有打準
+	local acc, N, got, shots, hit = Sea.accuracy(s, d), s.guns, {}, {}, 0
+	for i = 1, N do
+		local u = ((i - .5) / N - .5)
+		local x1, z1 = s.x + sin(s.h) * u * .74 * s.len, s.z + cos(s.h) * u * .74 * s.len
+		local w = u * (if cos(s.h - o.h) < 0 then -1 else 1) * .9 * o.len
+		local b, k = Sea.block(x1, z1, o.x + sin(o.h) * w, o.z + cos(o.h) * w, s, o, self.ships)
+		local v = if b then self.ships[b] else o
+		if b and (v.side == s.side or v.melee) then shots[i] = -b -- 自己人擋住：砲彈白費，不會傷到自己人
+		elseif b or self.rnd:NextNumber() < acc then shots[i] = v.id; got[v] = (got[v] or 0) + 1; hit += 1
+		else shots[i] = 0 end
+	end
 	s.load, s.full = { 0, 0 }, { 0, 0 } -- 左右舷共用一份裝填
-	table.insert(self.hits, { t = self.t + .1 + d / T.ball, s = s, o = o, n = floor(n + .5), rake = rake })
-	self:emit({ k = "fire", s = s.id, o = o.id, side = side, n = s.guns, T = d / T.ball, rake = rake, hot = hot or nil })
+	for v, c in got do
+		local r = Sea.rake(s, v)
+		table.insert(self.hits, { t = self.t + .1 + hypot(v.x - s.x, v.z - s.z) / T.ball, s = s, o = v, n = max(1, floor(one * c * (if r then T[r] else 1) + .5)), rake = r })
+	end
+	self:emit({ k = "fire", s = s.id, o = o.id, side = side, n = N, hit = hit, shots = shots, T = d / T.ball, rake = rake, hot = hot or nil })
 	return true
 end
 function Sea:quick(s)
@@ -413,7 +460,8 @@ function Sea:think(s, dt)
 	end
 	s.helm = clamp(wrap(want - s.h) * 1.8, -1, 1)
 	local side = Sea.aim(s, o)
-	if side > 0 and s.load[side] >= 1 then
+	local c = if side > 0 and s.load[side] >= 1 then Sea.cover(s, o, self.ships) else nil
+	if side > 0 and s.load[side] >= 1 and not (c and self.ships[c].side == s.side) then -- 自己人擋在中間就先不開
 		s.react += dt
 		local wait = if s.side == 2 then 1 else .6
 		if s.side == 1 and Sea.rake(s, o) then wait = .25 end
@@ -971,6 +1019,7 @@ function Scene.draw(l, me, dt)
 	if s0 then
 		local t = l[s0.tgt]
 		local side = if t and not t.dead then Sea.aim({ x = s0.x, z = s0.z, h = s0.h, far = roster[me].far }, t) else 0
+		if side > 0 and Sea.cover(s0, t, l, roster) then side = 0 end -- 被擋住就不亮金線
 		sectors(s0, roster[me], side, side > 0 and Sea.rake(s0, t))
 	end
 	-- 砲彈：開砲後飛到對方身上
@@ -1004,13 +1053,18 @@ function Scene.event(e, l, me)
 		local n = min(14, e.n)
 		for i = 1, n do
 			local u = ((i - .5) / n - .5) * .74
+			local hit = e.shots[math.floor((i - .5) / n * e.n) + 1]
+			local o, t = if hit == 0 then o else l[math.abs(hit)], if hit == 0 then t else roster[math.abs(hit)]
 			do -- 整排同時發射
 				local p = at(s, r, e.side, u, r.high * .42)
 				emit(p, { smoke = 3, fire = 1 })
-				local miss = i % 5 == 0
+				local miss = hit <= 0
 				local q = V3(o.x + sin(o.h) * u * t.len * .9 + rn(2), if miss then 0 else t.high * (.3 + math.random() * .4), o.z + cos(o.h) * u * t.len * .9 + rn(2))
-				if miss then q += V3(rn(9), 0, rn(9)) end
-				table.insert(flying, { a = p, b = q, t = 0, T = e.T + .1, up = 2 + e.T * 4, miss = miss })
+				local far = (V3(o.x, 0, o.z) - V3(p.X, 0, p.Z))
+				if hit == 0 then -- 落水：有的太近、有的飛過頭
+					q += far.Unit * (if math.random() < .5 then -1 else 1) * (t.beam * .5 + 6 + math.random() * 14) + V3(rn(6), 0, rn(6))
+				elseif hit < 0 then q -= far.Unit * (t.beam * .5 + 2) end
+				table.insert(flying, { a = p, b = q, t = 0, T = .1 + far.Magnitude / Sea.T.ball, up = 2 + e.T * 4, miss = miss })
 			end
 		end
 		Scene.kick(e.s, (if e.side == 1 then -1 else 1) * .05)
@@ -1285,7 +1339,7 @@ return function(G, ringParent)
 		p:text(x - 72, y + 12, 36, 16, if q == 0 then "順風" elseif q == 2 then "逆風" else "側風", 13, { al = "r", c = c, out = C.black })
 		p:box(x - 4, y - 14, 46, 112, "pill", { c1 = GLASS, r = 22, a = .45 })
 		for i = 1, 6 do
-			local k = math.clamp(v * 6 - (i - 1), 0, 1)
+			local k = math.clamp(v, 0, 1) -- 全部的砲一起裝，六格一起滿
 			bar(x + 2, y + 78 - (i - 1) * 14, 34, 8, k, if v >= 1 then (if s.hot[1] then hex("#ffb347") else hex("#8fd6ff")) else hex("#e9dcc0"))
 		end
 	end
@@ -1306,10 +1360,12 @@ return function(G, ringParent)
 		tags(l, me, s.tgt)
 		fleet(l)
 		local t, tr = l[s.tgt], G.list[s.tgt]
-		local side, d, ready, rake = 0, 0, false, nil
+		local side, d, ready, rake, wall = 0, 0, false, nil, nil
 		if t and not t.dead and not s.dead then
 			side, d = Sea.aim({ x = s.x, z = s.z, h = s.h, far = G.list[me].far }, t)
 			rake = side > 0 and Sea.rake(s, t)
+			wall = side > 0 and Sea.cover(s, t, l, G.list)
+			if wall then rake = nil end
 			ready = side > 0 and s.load[side] >= 1
 			local x = W / 2 - 110
 			glass(x, 8, 220, 48)
@@ -1325,7 +1381,7 @@ return function(G, ringParent)
 				local c = if rake and ready then RED elseif ready then hex("#ffd35c") elseif side > 0 then C.ink else hex("#8fa8ad")
 				corner(q.X, q.Y2, if ready then 24 else 30, c)
 			end
-			local msg = if side == 0 then (if d > G.list[me].far then "太遠，靠近一點" else "把側舷轉向敵人") elseif rake == "stern" then "船尾對準！" elseif rake == "bow" then "船頭對準！" elseif not ready then "裝填中" elseif d < G.list[me].far * T.near then "太近，傷害變低" else nil
+			local msg = if side == 0 then (if d > G.list[me].far then "太遠，靠近一點" else "把側舷轉向敵人") elseif wall then "被" .. title(G.list[wall]) .. "擋住" elseif rake == "stern" then "船尾對準！" elseif rake == "bow" then "船頭對準！" elseif not ready then "裝填中" elseif d < G.list[me].far * T.near then "太近，傷害變低" else nil
 			if msg then
 				local w = 150
 				p:box(W / 2 - w / 2, 61, w, 24, "pill", { c1 = if rake then (if ready then RED else hex("#8a4a2c")) else GLASS, r = 12, a = if rake then .05 else .35 })
@@ -1571,6 +1627,11 @@ local function event(e)
 	if now then Scene.event(e, now, G.me) end
 	if e.k == "fire" then
 		sfx("gun", near(e.s))
+		if e.s == G.me then
+			local wall = 0
+			for _, v in e.shots do if v < 0 then wall += 1 end end
+			pop(G.me, if wall * 2 > e.n then "被自己人擋住" else ("命中 %d/%d"):format(e.hit, e.n), if e.hit * 2 >= e.n then C.ink else RED, 18, 1.4, -1)
+		end
 		if e.s == G.me and e.rake then pop(G.me, if e.rake == "stern" then "瞄準船尾！" else "瞄準船頭！", GOLD, 18, 1) end
 	elseif e.k == "hit" then
 		sfx("hit", near(e.o))
@@ -1937,7 +1998,7 @@ local safe=false
 local function tune(k,v)
  if k=="safe" then safe=v>0 return end
  if k=="dist" or k=="follow" or k=="drag" then REQ(g.Scene).V[k]=v return end
- if k=="slow" or k=="wind" then REQ(g.Sea).T[k]=v return end
+ if k=="slow" or k=="wind" or k=="acc" then REQ(g.Sea).T[k]=v return end
  if k=="pitch" then REQ(g.Scene).V.pitch=math.rad(v) return end
  local old=T[k] T[k]=BASE[k]*v
  local f,w=LIVE[k],WARF and WARF() if not f or not w then return end
