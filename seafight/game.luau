@@ -121,15 +121,15 @@ Sea.wrap = wrap
 
 -- 手感都在這張表，調這裡就好。速度、轉彎、裝填、射程、砲彈是看《大航海時代：傳說》的海戰影片量的
 local T = {
-	speed = 1.75, -- 船速倍率（影片裡全速每秒約 0.6 個船身）
+	speed = 2.1, -- 船速倍率（影片量的是 1.75，使用者試玩後定 1.2 倍）
 	gain = .32, -- 加速快慢：越小越笨重
 	turn = 1, -- 轉彎倍率（影片裡風向箭頭約 3 秒轉過一格 90 度，每秒約 25–30 度）
 	wind = .17, -- 逆風慢幾成，側風是它的四成（影片裡最快：順風 5.0、側風 4.7、逆風 4.2 節）
 	slow = .5, -- 一直轉彎時船速會掉幾成；回正後照 gain 慢慢加回來
-	swing = 1.5, -- 舵打下去到船真的轉起來的快慢
+	swing = 1.05, -- （使用者定 0.7 倍）舵打下去到船真的轉起來的快慢
 	arc = .72, -- 側舷扇形的半角（約 41 度）
 	peak = .12, -- 傷害最高的方向略偏船頭
-	far = 1.95, -- 射程倍率（影片裡約 5 個船身）
+	far = 2.34, -- 射程倍率（影片量的是 1.95，約 5 個船身；使用者定 1.2 倍）
 	reload = .75, -- 裝填時間倍率（影片裡約 5 秒）
 	over = 1.5, more = 1.15, -- 裝滿再等 over 秒，傷害再多 15%
 	dmg = .54, foe = .82, hp = 1.3, ball = 220, -- 傷害倍率、敵人再乘多少、耐久倍率、砲彈速度
@@ -1108,7 +1108,7 @@ function Scene.camera(s, r, dt)
 		Scene.yaw = wrap(Scene.yaw + d * e)
 		if math.abs(d) < .02 then Scene.want = nil end
 	end
-	local R = (r.len * 3 + 140) * V.dist * (if s.melee > 0 then .5 else 1)
+	local R = (r.len * 4.5 + 210) * V.dist * (if s.melee > 0 then .5 else 1)
 	Scene.R = if Scene.R then Scene.R + (R - Scene.R) * e else R
 	local yaw, el = Scene.yaw, clamp(V.pitch + Scene.tip, .2, 1.45)
 	local f = V3(sin(yaw), 0, cos(yaw))
