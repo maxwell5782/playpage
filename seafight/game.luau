@@ -123,8 +123,9 @@ Sea.wrap = wrap
 local T = {
 	speed = 1.75, -- 船速倍率（影片裡全速每秒約 0.6 個船身）
 	gain = .32, -- 加速快慢：越小越笨重
-	turn = .4, -- 轉彎倍率（影片裡每秒約 10 度）
-	slow = .4, -- 一直轉彎時船速會掉幾成；回正後照 gain 慢慢加回來
+	turn = 1, -- 轉彎倍率（影片裡風向箭頭約 3 秒轉過一格 90 度，每秒約 25–30 度）
+	wind = .17, -- 逆風慢幾成，側風是它的四成（影片裡最快：順風 5.0、側風 4.7、逆風 4.2 節）
+	slow = .5, -- 一直轉彎時船速會掉幾成；回正後照 gain 慢慢加回來
 	swing = 1.5, -- 舵打下去到船真的轉起來的快慢
 	arc = .72, -- 側舷扇形的半角（約 41 度）
 	peak = .12, -- 傷害最高的方向略偏船頭
@@ -144,8 +145,12 @@ Sea.BEAT = BEAT
 local CMDS = { "assault", "shoot", "guard" }
 
 -- team：{ { slot = 1, bot = false, ships = { "frigate", "sloop" } } … }；foes：FOES 的鍵，第一艘是旗艦
+-- 風：a 是風向減船頭方向。分成四格：順風、側風、逆風，和畫面上的箭頭一致
+function Sea.quarter(a) a = wrap(a); return if abs(a) <= pi / 4 then 0 elseif abs(a) >= pi * .75 then 2 elseif a > 0 then 1 else -1 end
+function Sea.sailing(a) local q = Sea.quarter(a); return if q == 0 then 1 elseif q == 2 then 1 - T.wind else 1 - T.wind * .4 end
 function Sea.new(team, foes, seed)
 	local self = setmetatable({ t = 0, state = "fight", ships = {}, events = {}, hits = {}, melees = {}, slots = {}, flags = {}, rnd = rng(seed or 1) }, Sea)
+	self.wind = (self.rnd:NextNumber() * 2 - 1) * pi -- 風往哪個方向吹，一場不變
 	local function add(type, q, o)
 		local s = {
 			id = #self.ships + 1, type = type, len = SHIPS[type].len, beam = SHIPS[type].beam, high = SHIPS[type].high,
@@ -431,8 +436,8 @@ function Sea:step(dt)
 			if s.melee then continue end
 			local go = if s.stun > 0 then 0 elseif s.sail == 2 then 1 elseif s.sail == 1 then .55 else 0
 			local bend = min(1, abs(s.w) / s.turn) -- 轉得多急（0–1）
-			go *= 1 - T.slow * bend
-			s.v += (s.speed * go - s.v) * dt * (if s.stun > 0 then 2.4 elseif s.speed * go < s.v then T.gain * (1.3 + bend * 1.2) else T.gain)
+			go *= (1 - T.slow * bend) * Sea.sailing(self.wind - s.h)
+			s.v += (s.speed * go - s.v) * dt * (if s.stun > 0 then 2.4 elseif s.speed * go < s.v then T.gain * (1.3 + bend * 1.9) else T.gain)
 			-- 半帆轉得最靈活，全帆略鈍，停住幾乎轉不動
 			local r = s.v / s.speed
 			local nimble = if r < .5 then .25 + 1.5 * r else 1 - .3 * (r - .5)
@@ -570,7 +575,7 @@ end
 function Sea:roster()
 	local l = {}
 	for i, s in self.ships do
-		l[i] = { id = s.id, type = s.type, side = s.side, slot = s.slot, lead = s.lead, title = s.title, team = s.team, len = s.len, beam = s.beam, high = s.high, guns = s.guns, max = s.max, crewMax = s.crewMax, far = s.far, turn = s.turn, speed = s.speed }
+		l[i] = { id = s.id, type = s.type, side = s.side, slot = s.slot, lead = s.lead, title = s.title, team = s.team, len = s.len, beam = s.beam, high = s.high, guns = s.guns, max = s.max, crewMax = s.crewMax, far = s.far, turn = s.turn, speed = s.speed, wind = self.wind }
 	end
 	return l
 end
@@ -1274,6 +1279,11 @@ return function(G, ringParent)
 		local x, y, v = W - 238, Hh - 116, s.load[1]
 		p:text(x - 62, y + 34, 54, 26, ("%.1f"):format(s.v / 5), 22, { al = "r", out = C.black })
 		p:text(x - 62, y + 58, 54, 16, "節", 12, { al = "r", c = C.dim, out = C.black })
+		-- 風向：箭頭是風相對船頭往哪吹，朝上就是順風
+		local q = Sea.quarter(G.list[1].wind - s.h)
+		local c = if q == 0 then hex("#8ff0a4") elseif q == 2 then hex("#ff9a86") else hex("#ffffff")
+		p:pic(x - 32, y + 8, 24, 24, "i-l", { rot = 90 - q * 90, c = c })
+		p:text(x - 72, y + 12, 36, 16, if q == 0 then "順風" elseif q == 2 then "逆風" else "側風", 13, { al = "r", c = c, out = C.black })
 		p:box(x - 4, y - 14, 46, 112, "pill", { c1 = GLASS, r = 22, a = .45 })
 		for i = 1, 6 do
 			local k = math.clamp(v * 6 - (i - 1), 0, 1)
@@ -1928,7 +1938,7 @@ local safe=false
 local function tune(k,v)
  if k=="safe" then safe=v>0 return end
  if k=="dist" or k=="follow" or k=="drag" then REQ(g.Scene).V[k]=v return end
- if k=="slow" then REQ(g.Sea).T.slow=v return end
+ if k=="slow" or k=="wind" then REQ(g.Sea).T[k]=v return end
  if k=="pitch" then REQ(g.Scene).V.pitch=math.rad(v) return end
  local old=T[k] T[k]=BASE[k]*v
  local f,w=LIVE[k],WARF and WARF() if not f or not w then return end
