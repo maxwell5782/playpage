@@ -133,6 +133,7 @@ local T = {
 	reload = .75, -- 裝填時間倍率（影片裡約 5 秒）
 	over = 1.5, more = 1.15, -- 裝滿再等 over 秒，傷害再多 15%
 	dmg = .54, foe = .82, hp = 1.3, ball = 220, -- 傷害倍率、敵人再乘多少、耐久倍率、砲彈速度
+	near = .75, -- 最小射程＝船長的幾倍。船愈大愈長，進到裡面一顆都打不中
 	acc = .97, accFar = .5, -- 每顆砲彈的命中率：貼近時 acc，愈遠愈低，射程邊緣是 acc×accFar，沒中就落水
 	rake = .86, stern = 2.2, bow = 1.6, stun = 1.6, -- 重擊角度（餘弦）、船尾倍率、船頭倍率、船頭中彈停住幾秒
 	quick = 30, fix = 36, heal = .2, fixT = 6, -- 急裝填、修理的冷卻；修理補幾成、花幾秒
@@ -154,7 +155,7 @@ function Sea.new(team, foes, seed)
 	local function add(type, q, o)
 		local s = {
 			id = #self.ships + 1, type = type, len = SHIPS[type].len, beam = SHIPS[type].beam, high = SHIPS[type].high,
-			guns = q.guns, hp = q.hp * T.hp, max = q.hp * T.hp, dmg = q.dmg * (if o.side == 2 then T.foe else 1), speed = q.speed * T.speed, turn = q.turn * T.turn, reload = q.reload * T.reload, far = q.far * T.far,
+			guns = q.guns, hp = q.hp * T.hp, max = q.hp * T.hp, dmg = q.dmg * (if o.side == 2 then T.foe else 1), speed = q.speed * T.speed, turn = q.turn * T.turn, reload = q.reload * T.reload, far = q.far * T.far, near = SHIPS[type].len * T.near,
 			crew = D.CREW[type], crewMax = D.CREW[type], v = 0, w = 0, helm = 0, sail = 2, load = { .35, .35 }, full = { 0, 0 },
 			quick = 0, fix = 0, mend = 0, stun = 0, rest = 4, dead = 0, out = 0, react = 0, auto = true,
 		}
@@ -193,7 +194,7 @@ function Sea.aim(s, o)
 	local d, a = hypot(dx, dz), wrap(atan2(dx, dz) - s.h)
 	local side = if a > 0 then 1 else 2
 	local off = abs(a) - pi / 2
-	return if abs(off) <= T.arc and d <= s.far then side else 0, d, off, side
+	return if abs(off) <= T.arc and d <= s.far and d >= s.near then side else 0, d, off, side
 end
 -- 砲彈從哪裡打中：stern／bow／nil
 function Sea.rake(s, o)
@@ -272,7 +273,7 @@ function Sea:fire(s)
 		local w = u * (if cos(s.h - o.h) < 0 then -1 else 1) * .9 * o.len
 		local b, k = Sea.block(x1, z1, o.x + sin(o.h) * w, o.z + cos(o.h) * w, s, o, self.ships)
 		local v = if b then self.ships[b] else o
-		if b and (v.side == s.side or v.melee) then shots[i] = -b -- 自己人擋住：砲彈白費，不會傷到自己人
+		if b and (v.side == s.side or v.melee or hypot(v.x - s.x, v.z - s.z) < s.near) then shots[i] = -b -- 自己人擋住：砲彈白費，不會傷到自己人
 		elseif b or self.rnd:NextNumber() < acc then shots[i] = v.id; got[v] = (got[v] or 0) + 1; hit += 1
 		else shots[i] = 0 end
 	end
@@ -438,6 +439,8 @@ function Sea:think(s, dt)
 		-- 一舷裝好了就把那一舷轉過去
 		local l, r = s.load[1] >= .9, s.load[2] >= .9
 		if (l or r) and d < s.far * .95 then want = s.h + (if l and r then (if abs(L) < abs(Q) then L else Q) elseif l then L else Q) end
+		-- 太近打不到，先拉開
+		if d < s.near * 1.25 then want = br + pi - s.way * .7 end
 		-- 敵人跟玩家同方向繞圈、誰都打不到時，敵人突然反轉舵，讓出開砲的機會
 		if s.side == 2 then
 			s.idle = if l and r and Sea.aim(s, o) == 0 then (s.idle or 0) + dt else 0
@@ -621,7 +624,7 @@ end
 function Sea:roster()
 	local l = {}
 	for i, s in self.ships do
-		l[i] = { id = s.id, type = s.type, side = s.side, slot = s.slot, lead = s.lead, title = s.title, team = s.team, len = s.len, beam = s.beam, high = s.high, guns = s.guns, max = s.max, crewMax = s.crewMax, far = s.far, turn = s.turn, speed = s.speed, wind = self.wind }
+		l[i] = { id = s.id, type = s.type, side = s.side, slot = s.slot, lead = s.lead, title = s.title, team = s.team, len = s.len, beam = s.beam, high = s.high, guns = s.guns, max = s.max, crewMax = s.crewMax, far = s.far, near = s.near, turn = s.turn, speed = s.speed, wind = self.wind }
 	end
 	return l
 end
@@ -958,7 +961,7 @@ function Scene.init()
 	for i = -1, 1, 2 do for j = -1, 1, 2 do flat(i * 2040, 0, 0, 2040, 2040, folder).Color = Color3.fromRGB(20, 92, 132); flat(j * 1020 + i * 1020, 0, j * 2040, 2040, 2040, folder).Color = Color3.fromRGB(20, 92, 132) end end
 	ripple(0, 0, 2040, 2040, folder)
 	Scene.fxInit()
-	for side = 1, 2 do lines[side] = {}; for i = 1, SEG + 2 do lines[side][i] = line(.8, Color3.new(1, 1, 1), .5) end end
+	for side = 1, 2 do lines[side] = {}; for i = 1, SEG * 2 + 2 do lines[side][i] = line(.8, Color3.new(1, 1, 1), .5) end end
 	-- 戰場的邊界：一圈虛線
 	for i = 1, 72 do
 		local a, b = i / 72 * 2 * pi, (i + .6) / 72 * 2 * pi
@@ -970,7 +973,7 @@ end
 local GOLD, WHITE, RED = Color3.fromRGB(255, 206, 92), Color3.fromRGB(232, 246, 250), Color3.fromRGB(255, 96, 62)
 local function sectors(s, r, side, rake)
 	local off = s.melee > 0 or s.dead
-	do if not off then OUT("A", s.x, s.z, s.h, r.len, r.far, A.arc, side, if rake then 1 else 0) end return end
+	do if not off then OUT("A", s.x, s.z, s.h, r.near, r.far, A.arc, side, if rake then 1 else 0) end return end
 	for k = 1, 2 do
 		local on = side == k
 		local c, a = if on then (if rake then RED else GOLD) else WHITE, if off then 1 elseif on then .1 else .55
@@ -981,8 +984,10 @@ local function sectors(s, r, side, rake)
 			if p.Transparency ~= a then p.Transparency = a end
 			if off then continue end
 			local x1, z1, x2, z2
-			if i <= SEG then x1, z1 = at(((i - 1) / SEG * 2 - 1) * A.arc, r.far); x2, z2 = at((i / SEG * 2 - 1) * A.arc, r.far)
-			else local u = if i == SEG + 1 then A.arc else -A.arc; x1, z1 = at(u, r.len * .5); x2, z2 = at(u, r.far) end
+			if i > SEG + 2 then -- 內圈：最小射程
+				local j = i - SEG - 2; x1, z1 = at(((j - 1) / SEG * 2 - 1) * A.arc, r.near); x2, z2 = at((j / SEG * 2 - 1) * A.arc, r.near)
+			elseif i <= SEG then x1, z1 = at(((i - 1) / SEG * 2 - 1) * A.arc, r.far); x2, z2 = at((i / SEG * 2 - 1) * A.arc, r.far)
+			else local u = if i == SEG + 1 then A.arc else -A.arc; x1, z1 = at(u, r.near); x2, z2 = at(u, r.far) end
 			table.insert(moveP, p); table.insert(moveC, place(p, .8, x1, z1, x2, z2, .5))
 		end
 	end
@@ -1016,7 +1021,7 @@ function Scene.draw(l, me, dt)
 	end
 	if s0 then
 		local t = l[s0.tgt]
-		local side = if t and not t.dead then Sea.aim({ x = s0.x, z = s0.z, h = s0.h, far = roster[me].far }, t) else 0
+		local side = if t and not t.dead then Sea.aim({ x = s0.x, z = s0.z, h = s0.h, far = roster[me].far, near = roster[me].near }, t) else 0
 		if side > 0 and Sea.cover(s0, t, l, roster) then side = 0 end -- 被擋住就不亮金線
 		sectors(s0, roster[me], side, side > 0 and Sea.rake(s0, t))
 	end
@@ -1358,7 +1363,7 @@ return function(G, ringParent)
 		local t, tr = l[s.tgt], G.list[s.tgt]
 		local side, d, ready, rake, wall = 0, 0, false, nil, nil
 		if t and not t.dead and not s.dead then
-			side, d = Sea.aim({ x = s.x, z = s.z, h = s.h, far = G.list[me].far }, t)
+			side, d = Sea.aim({ x = s.x, z = s.z, h = s.h, far = G.list[me].far, near = G.list[me].near }, t)
 			rake = side > 0 and Sea.rake(s, t)
 			wall = side > 0 and Sea.cover(s, t, l, G.list)
 			if wall then rake = nil end
@@ -1659,8 +1664,8 @@ local function press(k, d)
 		-- 平常不顯示提示；按了卻開不了砲，才在船邊短短說一下原因
 		local t = now[s.tgt]
 		local side, d = 0, 0
-		if t and not t.dead then side, d = Sea.aim({ x = s.x, z = s.z, h = s.h, far = G.list[G.me].far }, t) end
-		local why = if side > 0 and s.load[side] >= 1 then nil elseif s.load[1] < 1 then "裝填中" elseif not t then nil elseif d > G.list[G.me].far then "太遠" else "側舷沒對準"
+		if t and not t.dead then side, d = Sea.aim({ x = s.x, z = s.z, h = s.h, far = G.list[G.me].far, near = G.list[G.me].near }, t) end
+		local why = if side > 0 and s.load[side] >= 1 then nil elseif s.load[1] < 1 then "裝填中" elseif not t then nil elseif d > G.list[G.me].far then "太遠" elseif d < G.list[G.me].near then "太近" else "側舷沒對準"
 		if why and Scene.T - (G.whyT or -9) > 1 then G.whyT = Scene.T; pop(G.me, why, C.ink, 15, 1, -1) end
 		send("fire")
 	elseif k == "anchor" then send("sail", if s.sail == 0 then 2 else 0); sfx("click")
@@ -1976,7 +1981,7 @@ function A.ship(t,team) return {team=team,parts={mk("MeshPart")},off={V3()},size
 local Sea=REQ(g.Sea) local T=Sea.T
 -- 手感調整：都是相對目前預設值的倍率；dmg、speed 這類開戰時就乘進船裡的，戰鬥中改也馬上生效
 local BASE=table.clone(T)
-local LIVE={speed="speed",turn="turn",far="far",reload="reload",dmg="dmg"}
+local LIVE={speed="speed",turn="turn",far="far",reload="reload",dmg="dmg",near="near"}
 local safe=false
 local function tune(k,v)
  if k=="safe" then safe=v>0 return end
