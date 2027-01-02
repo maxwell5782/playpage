@@ -130,7 +130,6 @@ local T = {
 	arc = .72, -- 側舷扇形的半角（約 41 度）
 	peak = .12, -- 傷害最高的方向略偏船頭
 	far = 1.95, -- 射程倍率（影片裡約 5 個船身）
-	near = .28, band = { .42, .78 }, -- 太近會變弱；射程的 42%–78% 傷害最高
 	reload = .75, -- 裝填時間倍率（影片裡約 5 秒）
 	over = 1.5, more = 1.15, -- 裝滿再等 over 秒，傷害再多 15%
 	dmg = .54, foe = .82, hp = 1.3, ball = 220, -- 傷害倍率、敵人再乘多少、耐久倍率、砲彈速度
@@ -202,8 +201,7 @@ function Sea.rake(s, o)
 	return if d > T.rake then "stern" elseif d < -T.rake then "bow" else nil
 end
 function Sea.power(s, d, off)
-	local r = d / s.far
-	local k = if r < T.near then .45 elseif r < T.band[1] then .45 + .55 * (r - T.near) / (T.band[1] - T.near) else 1 -- 遠了不減威力，改成命中變低
+	local k = 1 -- 距離不影響威力，只影響命中
 	k *= 1 - .35 * min(1, abs(off + T.peak) / (T.arc + T.peak)) ^ 2
 	k *= 1 - .15 * min(1, abs(s.w) / s.turn)
 	return k * clamp(math.ceil(s.crew / s.crewMax * 9.2) / 8, .125, 1) -- 水手每少八分之一，砲就少打一些
@@ -1977,7 +1975,7 @@ function A.loadUI() end function A.load(p) p(1) end function A.loadFine() end fu
 function A.ship(t,team) return {team=team,parts={mk("MeshPart")},off={V3()},size={V3(1,1,1)},base=1,hull=1} end
 local Sea=REQ(g.Sea) local T=Sea.T
 -- 手感調整：都是相對目前預設值的倍率；dmg、speed 這類開戰時就乘進船裡的，戰鬥中改也馬上生效
-local BASE=table.clone(T) BASE.band=nil
+local BASE=table.clone(T)
 local LIVE={speed="speed",turn="turn",far="far",reload="reload",dmg="dmg"}
 local safe=false
 local function tune(k,v)
