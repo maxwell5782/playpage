@@ -235,7 +235,7 @@ function Sea:fire(s)
 	if hot then n *= T.more end
 	if rake then n *= T[rake] end
 	s.load, s.full = { 0, 0 }, { 0, 0 } -- 左右舷共用一份裝填
-	table.insert(self.hits, { t = self.t + .25 + d / T.ball, s = s, o = o, n = floor(n + .5), rake = rake })
+	table.insert(self.hits, { t = self.t + .1 + d / T.ball, s = s, o = o, n = floor(n + .5), rake = rake })
 	self:emit({ k = "fire", s = s.id, o = o.id, side = side, n = s.guns, T = d / T.ball, rake = rake, hot = hot or nil })
 	return true
 end
@@ -943,10 +943,10 @@ local function sectors(s, r, side, rake)
 end
 
 -- ---------- 一場海戰 ----------
-local roster, state, flying, later = {}, {}, {}, {}
+local roster, state, flying = {}, {}, {}
 function Scene.start(l)
 	Scene.clearUnits()
-	roster, state, flying, later = l, {}, {}, {}
+	roster, state, flying = l, {}, {}
 	Scene.fine = true
 	for _, b in balls do b.Transparency = 1 end
 end
@@ -975,7 +975,6 @@ function Scene.draw(l, me, dt)
 	end
 	-- 砲彈：開砲後飛到對方身上
 	local n = 0
-	for i = #later, 1, -1 do local q = later[i]; q.t -= dt; if q.t <= 0 then table.remove(later, i); q.f() end end
 	for i = #flying, 1, -1 do
 		local b = flying[i]
 		b.t += dt
@@ -1005,14 +1004,14 @@ function Scene.event(e, l, me)
 		local n = min(14, e.n)
 		for i = 1, n do
 			local u = ((i - .5) / n - .5) * .74
-			table.insert(later, { t = (i - 1) * .035, f = function()
+			do -- 整排同時發射
 				local p = at(s, r, e.side, u, r.high * .42)
 				emit(p, { smoke = 3, fire = 1 })
 				local miss = i % 5 == 0
 				local q = V3(o.x + sin(o.h) * u * t.len * .9 + rn(2), if miss then 0 else t.high * (.3 + math.random() * .4), o.z + cos(o.h) * u * t.len * .9 + rn(2))
 				if miss then q += V3(rn(9), 0, rn(9)) end
 				table.insert(flying, { a = p, b = q, t = 0, T = e.T + .1, up = 2 + e.T * 4, miss = miss })
-			end })
+			end
 		end
 		Scene.kick(e.s, (if e.side == 1 then -1 else 1) * .05)
 		if e.s == me then Scene.shake(.5 + n * .03) end
