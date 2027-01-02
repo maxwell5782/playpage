@@ -93,13 +93,27 @@ D.FLEETS = {
 }
 D.FOES.k5 = { type = "heavy", title = "海盜重巡防艦", hp = 2300, dmg = 22, guns = 19, far = 106, speed = 12, turn = .38, reload = 8.5 }
 D.ORDER = { "boat", "caravel", "sloop", "brig", "galleon", "frigate", "heavy", "liner" }
+-- 砲：每格一座，各自裝填、各自算射程、命中和傷害；數字是相對於那艘船原本的倍率
+D.GUNS = {
+	light = { name = "輕砲", dmg = .58, reload = .6, far = .9, near = .7, acc = 1 },
+	std = { name = "標準砲", dmg = 1, reload = 1, far = 1, near = 1, acc = 1 },
+	long = { name = "長砲", dmg = 1, reload = 1.25, far = 1.25, near = 1.2, acc = 1.02 },
+	short = { name = "短重砲", dmg = 1.6, reload = 1.05, far = .6, near = .6, acc = 1 },
+	heavy = { name = "重砲", dmg = 1.5, reload = 1.5, far = 1, near = 1.2, acc = .97 },
+}
+-- 每種船的砲位（從船頭到船尾），左右舷一樣；最多 8 格
+D.KIT = {
+	boat = { "light" }, caravel = { "std" }, sloop = { "light", "std" }, galleon = { "std", "std", "std" }, brig = { "light", "std", "std", "short" },
+	frigate = { "light", "std", "std", "std", "heavy" }, heavy = { "light", "std", "std", "long", "long", "heavy" }, liner = { "light", "std", "std", "std", "long", "heavy", "heavy", "heavy" },
+}
+
 return D
 
 end
 MODS.Sea=function(script,require)
 
 -- 組隊海戰的規則（只在伺服器上跑）。單位公尺、秒；前方 = (sin h, cos h)，左舷 = (cos h, -sin h)。
--- 開砲的瞬間就決定傷害（鎖定、扇形射程、距離帶、船頭船尾重擊），砲彈只是演出。
+-- 開砲的瞬間就決定傷害（鎖定、扇形射程、船頭船尾重擊），砲彈只是演出。每座砲各自裝填、各自算射程、命中、傷害。
 local D = require(script and script.Parent.Data or "./Data")
 local SHIPS, FOES = D.SHIPS, D.FOES
 local sin, cos, atan2, abs, sqrt, pi, max, min, floor = math.sin, math.cos, math.atan2, math.abs, math.sqrt, math.pi, math.max, math.min, math.floor
@@ -132,7 +146,7 @@ local T = {
 	far = 2.34, -- 射程倍率（影片量的是 1.95，約 5 個船身；使用者定 1.2 倍）
 	reload = .75, -- 裝填時間倍率（影片裡約 5 秒）
 	over = 1.5, more = 1.15, -- 裝滿再等 over 秒，傷害再多 15%
-	dmg = .54, foe = .82, hp = 1.3, ball = 220, -- 傷害倍率、敵人再乘多少、耐久倍率、砲彈速度
+	dmg = .62, foe = .82, hp = 1.3, ball = 220, -- 傷害倍率、敵人再乘多少、耐久倍率、砲彈速度
 	near = .75, -- 最小射程＝船長的幾倍。船愈大愈長，進到裡面一顆都打不中
 	acc = .97, accFar = .5, -- 每顆砲彈的命中率：貼近時 acc，愈遠愈低，射程邊緣是 acc×accFar，沒中就落水
 	rake = .86, stern = 2.2, bow = 1.6, stun = 1.6, -- 重擊角度（餘弦）、船尾倍率、船頭倍率、船頭中彈停住幾秒
@@ -149,6 +163,30 @@ local CMDS = { "assault", "shoot", "guard" }
 -- 風：a 是風向減船頭方向。分成四格：順風、側風、逆風，和畫面上的箭頭一致
 function Sea.quarter(a) a = wrap(a); return if abs(a) <= pi / 4 then 0 elseif abs(a) >= pi * .75 then 2 elseif a > 0 then 1 else -1 end
 function Sea.sailing(a) local q = Sea.quarter(a); return if q == 0 then 1 elseif q == 2 then 1 - T.wind else 1 - T.wind * .4 end
+-- 整艘船打得最遠、最近的砲是原本射程的幾倍
+function Sea.span(type)
+	local f, n = 0, 9
+	for _, k in D.KIT[type] do f, n = max(f, D.GUNS[k].far), min(n, D.GUNS[k].near) end
+	return f, n
+end
+-- 這一座砲在距離 d 打不打得到
+function Sea.reach(s, q, d) return d <= s.far * q.far and d >= s.near * q.near end
+-- 玩家端用：第 i 座砲在距離 d 打不打得到（r 是開戰時傳來的資料，射程已經含最遠的砲）
+function Sea.can(r, i, d)
+	local q, f, n = D.GUNS[D.KIT[r.type][i]], Sea.span(r.type)
+	return d <= r.far / f * q.far and d >= r.near / n * q.near
+end
+-- 火力裝好幾成；給了距離就只算打得到的砲
+function Sea.charge(s, d)
+	local a, b = 0, 0
+	for _, g in s.gun do
+		if d and not Sea.reach(s, g.q, d) then continue end
+		local p = g.n * g.q.dmg
+		b += p
+		if g.load >= 1 then a += p end
+	end
+	return if b > 0 then a / b else 0
+end
 function Sea.new(team, foes, seed)
 	local self = setmetatable({ t = 0, state = "fight", ships = {}, events = {}, hits = {}, melees = {}, slots = {}, flags = {}, rnd = rng(seed or 1) }, Sea)
 	self.wind = (self.rnd:NextNumber() * 2 - 1) * pi -- 風往哪個方向吹，一場不變
@@ -156,10 +194,13 @@ function Sea.new(team, foes, seed)
 		local s = {
 			id = #self.ships + 1, type = type, len = SHIPS[type].len, beam = SHIPS[type].beam, high = SHIPS[type].high,
 			guns = q.guns, hp = q.hp * T.hp, max = q.hp * T.hp, dmg = q.dmg * (if o.side == 2 then T.foe else 1), speed = q.speed * T.speed, turn = q.turn * T.turn, reload = q.reload * T.reload, far = q.far * T.far, near = SHIPS[type].len * T.near,
-			crew = D.CREW[type], crewMax = D.CREW[type], v = 0, w = 0, helm = 0, sail = 2, load = { .35, .35 }, full = { 0, 0 },
+			crew = D.CREW[type], crewMax = D.CREW[type], v = 0, w = 0, helm = 0, sail = 2, gun = {},
 			quick = 0, fix = 0, mend = 0, stun = 0, rest = 4, dead = 0, out = 0, react = 0, auto = true,
 		}
 		for k, v in o do s[k] = v end
+		local kit = D.KIT[type]
+		for i, k in kit do s.gun[i] = { k = k, q = D.GUNS[k], n = max(1, floor(s.guns * i / #kit) - floor(s.guns * (i - 1) / #kit)), load = .35, full = 0 } end
+		s.fm, s.nm = Sea.span(type)
 		s.v = s.speed * .6
 		self.ships[s.id] = s
 		return s
@@ -167,7 +208,7 @@ function Sea.new(team, foes, seed)
 	local n = #team
 	for i, p in team do
 		self.slots[p.slot] = { slot = p.slot, bot = p.bot, lost = false }
-		self.flags[p.slot] = "all"
+		self.flags[p.slot] = "focus"
 		local x0 = (i - (n + 1) / 2) * 120
 		for j, type in p.ships do
 			local side = if j == 1 then 0 elseif j == 2 then -1 else 1
@@ -194,7 +235,7 @@ function Sea.aim(s, o)
 	local d, a = hypot(dx, dz), wrap(atan2(dx, dz) - s.h)
 	local side = if a > 0 then 1 else 2
 	local off = abs(a) - pi / 2
-	return if abs(off) <= T.arc and d <= s.far and d >= s.near then side else 0, d, off, side
+	return if abs(off) <= T.arc and d <= s.far * (s.fm or 1) and d >= s.near * (s.nm or 1) then side else 0, d, off, side
 end
 -- 砲彈從哪裡打中：stern／bow／nil
 function Sea.rake(s, o)
@@ -208,8 +249,8 @@ function Sea.power(s, d, off)
 	return k * clamp(math.ceil(s.crew / s.crewMax * 9.2) / 8, .125, 1) -- 水手每少八分之一，砲就少打一些
 end
 
-function Sea.accuracy(s, d)
-	return T.acc * (1 - (1 - T.accFar) * clamp(d / s.far, 0, 1))
+function Sea.accuracy(s, d, q)
+	return T.acc * (if q then q.acc else 1) * (1 - (1 - T.accFar) * clamp(d / (s.far * (if q then q.far else 1)), 0, 1))
 end
 -- 砲彈從 (x1,z1) 飛到 (x2,z2)，中間第一艘擋住的船；a、b 是開砲的和瞄準的，不算
 local function gone(q) return q.dead == true or (q.dead ~= false and q.dead > 0) end
@@ -260,34 +301,44 @@ function Sea:fire(s)
 	local o = self:target(s)
 	if not o or not free(s) then return false end
 	local side, d, off = Sea.aim(s, o)
-	if side == 0 or s.load[side] < 1 then return false end
-	local hot = s.full[side] >= T.over
+	if side == 0 then return false end
 	local rake = Sea.rake(s, o)
 	local one = s.dmg * T.dmg * Sea.power(s, d, off) * (.92 + self.rnd:NextNumber() * .16)
-	if hot then one *= T.more end
-	-- 每門砲各算各的：先看有沒有船擋在中間，再看有沒有打準
-	local acc, N, got, shots, hit = Sea.accuracy(s, d), s.guns, {}, {}, 0
-	for i = 1, N do
-		local u = ((i - .5) / N - .5)
+	-- 裝好而且打得到的砲一起發射，其他的繼續裝；每顆砲彈各算各的：先看有沒有船擋在中間，再看有沒有打準
+	local N, got, shots, us, hit, at, fired = 0, {}, {}, {}, 0, 0, 0
+	for _, g in s.gun do N += g.n end
+	for _, g in s.gun do
+		local from = at
+		at += g.n
+		if g.load < 1 or not Sea.reach(s, g.q, d) then continue end
+		fired += 1
+		local acc, pow = Sea.accuracy(s, d, g.q), one * g.q.dmg * (if g.full >= T.over then T.more else 1)
+		g.load, g.full = 0, 0
+		for j = from + 1, at do
+		local u = .5 - (j - .5) / N -- 第一格在船頭
+		local i = #shots + 1
+		us[i] = floor(u * 100 + .5)
 		local x1, z1 = s.x + sin(s.h) * u * .74 * s.len, s.z + cos(s.h) * u * .74 * s.len
 		local w = u * (if cos(s.h - o.h) < 0 then -1 else 1) * .9 * o.len
 		local b, k = Sea.block(x1, z1, o.x + sin(o.h) * w, o.z + cos(o.h) * w, s, o, self.ships)
 		local v = if b then self.ships[b] else o
-		if b and (v.side == s.side or v.melee or hypot(v.x - s.x, v.z - s.z) < s.near) then shots[i] = -b -- 自己人擋住：砲彈白費，不會傷到自己人
-		elseif b or self.rnd:NextNumber() < acc then shots[i] = v.id; got[v] = (got[v] or 0) + 1; hit += 1
+		if b and (v.side == s.side or v.melee or not Sea.reach(s, g.q, hypot(v.x - s.x, v.z - s.z))) then shots[i] = -b -- 自己人擋住：砲彈白費，不會傷到自己人
+		elseif b or self.rnd:NextNumber() < acc then shots[i] = v.id; got[v] = (got[v] or 0) + pow; hit += 1
 		else shots[i] = 0 end
+		end
 	end
-	s.load, s.full = { 0, 0 }, { 0, 0 } -- 左右舷共用一份裝填
+	if fired == 0 then return false end
 	for v, c in got do
 		local r = Sea.rake(s, v)
-		table.insert(self.hits, { t = self.t + .1 + hypot(v.x - s.x, v.z - s.z) / T.ball, s = s, o = v, n = max(1, floor(one * c * (if r then T[r] else 1) + .5)), rake = r })
+		table.insert(self.hits, { t = self.t + .1 + hypot(v.x - s.x, v.z - s.z) / T.ball, s = s, o = v, n = max(1, floor(c * (if r then T[r] else 1) + .5)), rake = r })
 	end
-	self:emit({ k = "fire", s = s.id, o = o.id, side = side, n = N, hit = hit, shots = shots, T = d / T.ball, rake = rake, hot = hot or nil })
+	self:emit({ k = "fire", s = s.id, o = o.id, side = side, n = #shots, hit = hit, shots = shots, us = us, T = d / T.ball, rake = rake })
 	return true
 end
 function Sea:quick(s)
 	if s.quick > 0 or not free(s) then return false end
-	s.load, s.full, s.quick = { 1, 1 }, { 0, 0 }, T.quick
+	for _, g in s.gun do g.load = 1 end
+	s.quick = T.quick
 	self:emit({ k = "quick", s = s.id })
 	return true
 end
@@ -352,7 +403,7 @@ function Sea:part(m)
 	for _, q in { { a, -1 }, { b, 1 } } do
 		local s = q[1]
 		s.push = { ux * q[2] * 9, uz * q[2] * 9, 1.6 }
-		s.load = { max(s.load[1], .5), max(s.load[2], .5) }
+		for _, g in s.gun do g.load = max(g.load, .5) end
 	end
 end
 function Sea:clash(m)
@@ -397,18 +448,19 @@ end
 -- ---------- 電腦的船 ----------
 local function sign(a) return if a >= 0 then 1 else -1 end
 function Sea:choose(s)
-	local flag = if s.slot > 0 then self.flags[s.slot] else "all"
+	local flag = if s.slot > 0 and not s.lead then self.flags[s.slot] else nil
+	if flag == "focus" then -- 集火：跟旗艦打同一艘
+		local mine = self.slots[s.slot].ship
+		if alive(mine) and mine.tgt and free(mine.tgt) then return mine.tgt end
+	end
 	local best, v = nil, nil
 	for _, o in self.ships do
 		if o.side == s.side or not free(o) then continue end
 		local d = hypot(o.x - s.x, o.z - s.z)
 		local q = d
-		if s.slot > 0 then
-			local mine = self.slots[s.slot].ship
-			if flag == "boss" then q -= if o.lead then 400 else 0
-			elseif flag == "free" then q += o.hp / o.max * 120
-			else q -= if mine and not s.lead and mine.tgt == o then 90 else 0 end
-		else q += if o.lead then 80 else 0 end -- 敵人先打僚艦，旗艦最後
+		if flag == "free" then -- 各打各的：自己人已經在打的就盡量不挑
+			for _, a in self.ships do if a ~= s and a.slot == s.slot and alive(a) and a.tgt == o then q += 220 end end
+		elseif s.slot == 0 then q += if o.lead then 80 else 0 end -- 敵人先打僚艦，旗艦最後
 		if o == s.tgt then q -= 25 end
 		if not v or q < v then best, v = o, q end
 	end
@@ -434,11 +486,13 @@ function Sea:think(s, dt)
 		s.turnT = (s.turnT or 0) - dt
 		local L, Q = wrap(br - pi / 2 - s.h), wrap(br + pi / 2 - s.h) -- 讓敵人落在左舷／右舷
 		if s.turnT < 0 then s.way = if abs(L) < abs(Q) then 1 else -1; s.turnT = 7 + self.rnd:NextNumber() * 5 end
-		local k = clamp((d - s.far * .6) / 70, -1, 1)
+		local reach = s.far * min(1, s.fm)
+		local k = clamp((d - reach * .6) / 70, -1, 1)
 		want = br - s.way * (pi / 2 - k * 1.2)
 		-- 一舷裝好了就把那一舷轉過去
-		local l, r = s.load[1] >= .9, s.load[2] >= .9
-		if (l or r) and d < s.far * .95 then want = s.h + (if l and r then (if abs(L) < abs(Q) then L else Q) elseif l then L else Q) end
+		local l = Sea.charge(s, d) >= .6 or Sea.charge(s) >= .6
+		local r = l
+		if (l or r) and d < reach * .95 then want = s.h + (if l and r then (if abs(L) < abs(Q) then L else Q) elseif l then L else Q) end
 		-- 太近打不到，先拉開
 		if d < s.near * 1.25 then want = br + pi - s.way * .7 end
 		-- 敵人跟玩家同方向繞圈、誰都打不到時，敵人突然反轉舵，讓出開砲的機會
@@ -461,15 +515,16 @@ function Sea:think(s, dt)
 	end
 	s.helm = clamp(wrap(want - s.h) * 1.8, -1, 1)
 	local side = Sea.aim(s, o)
-	local c = if side > 0 and s.load[side] >= 1 then Sea.cover(s, o, self.ships) else nil
-	if side > 0 and s.load[side] >= 1 and not (c and self.ships[c].side == s.side) then -- 自己人擋在中間就先不開
+	local full = side > 0 and Sea.charge(s, d) >= .6 -- 打得到的砲裝好六成就開
+	local c = if full then Sea.cover(s, o, self.ships) else nil
+	if full and not (c and self.ships[c].side == s.side) then -- 自己人擋在中間就先不開
 		s.react += dt
 		local wait = if s.side == 2 then 1 else .6
 		if s.side == 1 and Sea.rake(s, o) then wait = .25 end
 		if s.react > wait then s.react = 0; self:fire(s) end
 	elseif not board then s.react = 0 end
 	if s.hp < s.max * .5 and s.side == 1 then self:repair(s) end
-	if s.lead and s.side == 1 and s.load[1] < .3 and s.load[2] < .3 and side > 0 then self:quick(s) end
+	if s.lead and s.side == 1 and Sea.charge(s) < .1 and side > 0 then self:quick(s) end
 end
 
 function Sea:step(dt)
@@ -493,8 +548,8 @@ function Sea:step(dt)
 			s.w += (s.helm * s.turn * nimble - s.w) * dt * T.swing
 			s.h = wrap(s.h + s.w * dt)
 			local crew = clamp(.5 + s.crew / s.crewMax * .6, .5, 1)
-			for i = 1, 2 do
-				if s.load[i] < 1 then s.load[i] = min(1, s.load[i] + dt / s.reload * crew) else s.full[i] += dt end
+			for _, g in s.gun do
+				if g.load < 1 then g.load = min(1, g.load + dt / (s.reload * g.q.reload) * crew) else g.full += dt end
 			end
 		end
 		if s.mend > 0 and s.dead == 0 then s.mend -= dt; s.hp = min(s.max, s.hp + s.max * T.heal / T.fixT * dt) end
@@ -582,7 +637,9 @@ end
 -- ---------- 傳給玩家的畫面資料（每艘 20 位元組） ----------
 local MAX = 32000
 function Sea:pack()
-	local b = buffer.create(6 + #self.ships * 20)
+	local lead = {}
+	for _, s in self.ships do if s.lead and s.slot > 0 then table.insert(lead, s) end end
+	local b = buffer.create(7 + #self.ships * 20 + 9 * #lead)
 	buffer.writef32(b, 0, self.t)
 	buffer.writeu8(b, 4, #self.ships)
 	local i8 = function(v) return clamp(floor(v * 127 + .5), -127, 127) end
@@ -595,14 +652,20 @@ function Sea:pack()
 		buffer.writei8(b, o + 7, i8(s.w))
 		buffer.writeu16(b, o + 8, max(0, math.ceil(s.hp)))
 		buffer.writeu16(b, o + 10, s.crew)
-		buffer.writeu8(b, o + 12, floor(s.load[1] * 250) + (if s.full[1] >= T.over then 1 else 0))
-		buffer.writeu8(b, o + 13, floor(s.load[2] * 250) + (if s.full[2] >= T.over then 1 else 0))
+		buffer.writeu8(b, o + 12, floor(Sea.charge(s) * 250))
 		buffer.writeu8(b, o + 14, s.tgt and s.tgt.id or 0)
 		buffer.writeu8(b, o + 15, math.ceil(s.quick * 5))
 		buffer.writeu8(b, o + 16, math.ceil(s.fix * 5))
 		buffer.writeu8(b, o + 17, (if s.melee then (if s.melee.a == s then s.melee.b.id else s.melee.a.id) else 0))
 		buffer.writeu8(b, o + 18, (if s.dead > 0 then 1 else 0) + (if s.auto then 2 else 0) + (if s.stun > 0 then 4 else 0) + (if s.rest > 0 then 8 else 0) + (if s.mend > 0 then 16 else 0) + s.sail * 32)
 		buffer.writeu8(b, o + 19, if s.melee then clamp(floor(s.melee.t * 15), 0, 255) else clamp(floor(s.out * 15), 0, 255))
+	end
+	-- 旗艦每座砲裝到哪裡（251＝裝好又等了一下，威力多 15%）
+	local o = 6 + #self.ships * 20
+	buffer.writeu8(b, o, #lead)
+	for i, s in lead do
+		buffer.writeu8(b, o + 1 + (i - 1) * 9, s.id)
+		for j, g in s.gun do buffer.writeu8(b, o + 1 + (i - 1) * 9 + j, floor(g.load * 250) + (if g.full >= T.over then 1 else 0)) end
 	end
 	return b
 end
@@ -613,10 +676,15 @@ function Sea.unpack(b)
 		local f = buffer.readu8(b, o + 18)
 		l[i] = {
 			x = buffer.readi16(b, o) / 40, z = buffer.readi16(b, o + 2) / 40, h = buffer.readi16(b, o + 4) / 32000 * pi, v = buffer.readu8(b, o + 6) / 5, w = buffer.readi8(b, o + 7) / 127,
-			hp = buffer.readu16(b, o + 8), crew = buffer.readu16(b, o + 10), load = { min(1, buffer.readu8(b, o + 12) / 250), min(1, buffer.readu8(b, o + 13) / 250) },
-			hot = { buffer.readu8(b, o + 12) > 250, buffer.readu8(b, o + 13) > 250 }, tgt = buffer.readu8(b, o + 14), quick = buffer.readu8(b, o + 15) / 5, fix = buffer.readu8(b, o + 16) / 5,
+			hp = buffer.readu16(b, o + 8), crew = buffer.readu16(b, o + 10), charge = buffer.readu8(b, o + 12) / 250, tgt = buffer.readu8(b, o + 14), quick = buffer.readu8(b, o + 15) / 5, fix = buffer.readu8(b, o + 16) / 5,
 			melee = buffer.readu8(b, o + 17), dead = f % 2 == 1, auto = f // 2 % 2 == 1, stun = f // 4 % 2 == 1, rest = f // 8 % 2 == 1, mend = f // 16 % 2 == 1, sail = f // 32, left = buffer.readu8(b, o + 19) / 15,
 		}
+	end
+	local o = 6 + #l * 20
+	for i = 1, buffer.readu8(b, o) do
+		local q, g = o + 1 + (i - 1) * 9, {}
+		for j = 1, 8 do g[j] = buffer.readu8(b, q + j) / 250 end -- 大於 1＝威力多 15%
+		l[buffer.readu8(b, q)].gun = g
 	end
 	return buffer.readf32(b, 0), l
 end
@@ -624,7 +692,7 @@ end
 function Sea:roster()
 	local l = {}
 	for i, s in self.ships do
-		l[i] = { id = s.id, type = s.type, side = s.side, slot = s.slot, lead = s.lead, title = s.title, team = s.team, len = s.len, beam = s.beam, high = s.high, guns = s.guns, max = s.max, crewMax = s.crewMax, far = s.far, near = s.near, turn = s.turn, speed = s.speed, wind = self.wind }
+		l[i] = { id = s.id, type = s.type, side = s.side, slot = s.slot, lead = s.lead, title = s.title, team = s.team, len = s.len, beam = s.beam, high = s.high, guns = s.guns, max = s.max, crewMax = s.crewMax, far = s.far * s.fm, near = s.near * s.nm, turn = s.turn, speed = s.speed, wind = self.wind }
 	end
 	return l
 end
@@ -635,12 +703,12 @@ end
 MODS.AssetIndex=function(script,require)
 -- 自動產生（pack.py）：圖集位置、網格與貼圖在資料裡的位置
 return {
-	rect = { ["i-anchor"] = { 2, 620, 580, 96, 96 }, ["i-cannon"] = { 2, 390, 560, 220, 220 }, ["a-boat"] = { 1, 2, 2, 200, 160 }, ["a-caravel"] = { 1, 206, 2, 200, 160 }, ["a-sloop"] = { 1, 410, 2, 200, 160 }, ["a-brig"] = { 1, 614, 2, 200, 160 }, ["a-galleon"] = { 1, 818, 2, 200, 160 }, ["a-frigate"] = { 1, 2, 166, 200, 160 }, ["a-heavy"] = { 1, 206, 166, 200, 160 }, ["a-liner"] = { 1, 410, 166, 200, 160 }, ["a-p-boat"] = { 1, 614, 166, 200, 160 }, ["a-p-sloop"] = { 1, 818, 166, 200, 160 }, ["a-g-boat"] = { 1, 2, 330, 200, 160 }, ["a-g-sloop"] = { 1, 206, 330, 200, 160 }, ["a-g-brig"] = { 1, 410, 330, 200, 160 }, ["a-g-frigate"] = { 1, 614, 330, 200, 160 }, ["a-g-heavy"] = { 1, 818, 330, 200, 160 }, ["a-p-brig"] = { 1, 2, 494, 200, 160 }, ["a-p-frigate"] = { 1, 206, 494, 200, 160 }, ["a-p-galleon"] = { 1, 410, 494, 200, 160 }, ["a-p-heavy"] = { 1, 614, 494, 200, 160 }, ["a-food"] = { 1, 2, 658, 124, 124 }, ["a-wood"] = { 1, 130, 658, 124, 124 }, ["a-wine"] = { 1, 258, 658, 124, 124 }, ["a-spice"] = { 1, 386, 658, 124, 124 }, ["a-salt"] = { 1, 514, 658, 124, 124 }, ["a-oil"] = { 1, 642, 658, 124, 124 }, ["a-wool"] = { 1, 770, 658, 124, 124 }, ["a-cloth"] = { 1, 898, 658, 124, 124 }, ["a-coral"] = { 1, 2, 786, 124, 124 }, ["a-glass"] = { 1, 130, 786, 124, 124 }, ["a-silk"] = { 1, 258, 786, 124, 124 }, ["a-carpet"] = { 1, 386, 786, 124, 124 }, ["a-sugar"] = { 1, 514, 786, 124, 124 }, ["a-fish"] = { 1, 642, 786, 124, 124 }, ["f-milo"] = { 2, 2, 2, 252, 252 }, ["f-martha"] = { 2, 258, 2, 252, 252 }, ["f-owen"] = { 2, 514, 2, 252, 252 }, ["f-rocco"] = { 2, 770, 2, 252, 252 }, ["s-milo"] = { 2, 2, 258, 380, 508 }, ["f-boss"] = { 2, 388, 258, 252, 252 }, ["i-coin"] = { 2, 2, 772, 64, 64 }, ["i-gun"] = { 2, 70, 772, 64, 64 }, ["i-box"] = { 2, 138, 772, 64, 64 }, ["i-fast"] = { 2, 206, 772, 64, 64 }, ["i-skull"] = { 2, 274, 772, 64, 64 }, ["i-clock"] = { 2, 342, 772, 64, 64 }, ["i-shield"] = { 2, 410, 772, 64, 64 }, ["i-stern"] = { 2, 478, 772, 64, 64 }, ["i-far"] = { 2, 546, 772, 64, 64 }, ["i-scale"] = { 2, 614, 772, 64, 64 }, ["i-yard"] = { 2, 682, 772, 64, 64 }, ["i-team"] = { 2, 750, 772, 64, 64 }, ["i-adm"] = { 2, 818, 772, 64, 64 }, ["i-star"] = { 2, 886, 772, 64, 64 }, ["i-r"] = { 2, 954, 772, 64, 64 }, ["i-l"] = { 2, 2, 840, 64, 64 }, ["i-snd"] = { 2, 70, 840, 64, 64 }, ["i-mut"] = { 2, 138, 840, 64, 64 }, ["i-sw"] = { 2, 206, 840, 64, 64 }, ["i-inn"] = { 2, 274, 840, 64, 64 }, ["i-dock"] = { 2, 342, 840, 64, 64 }, ["i-pal"] = { 2, 410, 840, 64, 64 }, ["i-mkt"] = { 2, 478, 840, 64, 64 }, ["i-gov"] = { 2, 546, 840, 64, 64 }, ["i-crown"] = { 2, 2, 908, 120, 78 }, ["i-wheel"] = { 2, 650, 260, 220, 220 }, ["i-sail0"] = { 2, 650, 490, 88, 70 }, ["i-sail1"] = { 2, 750, 490, 88, 70 }, ["i-sail2"] = { 2, 850, 490, 88, 70 } },
+	rect = { ["b-target"] = { 3, 0, 0, 756, 210 }, ["b-lead"] = { 3, 0, 212, 594, 180 }, ["b-fire0"] = { 3, 0, 396, 432, 432 }, ["b-fire1"] = { 3, 436, 396, 432, 432 }, ["b-fire2"] = { 4, 0, 0, 432, 432 }, ["b-mate"] = { 3, 0, 832, 594, 156 }, ["b-wheel"] = { 4, 0, 436, 360, 360 }, ["b-radar"] = { 3, 760, 0, 240, 240 }, ["b-btn0"] = { 4, 436, 0, 240, 240 }, ["b-btn1"] = { 4, 436, 244, 240, 240 }, ["b-btn2"] = { 4, 364, 488, 240, 240 }, ["b-g1"] = { 3, 596, 244, 276, 144 }, ["b-flag0"] = { 3, 596, 832, 270, 132 }, ["b-flag1"] = { 4, 680, 0, 270, 132 }, ["b-gt"] = { 4, 680, 136, 276, 108 }, ["b-gb"] = { 4, 680, 248, 276, 99 }, ["b-dist"] = { 4, 0, 800, 216, 150 }, ["b-gm"] = { 4, 680, 352, 276, 63 }, ["b-hub0"] = { 4, 220, 800, 180, 180 }, ["b-hub1"] = { 4, 404, 732, 180, 180 }, ["b-arl0"] = { 4, 608, 488, 180, 180 }, ["b-arl1"] = { 4, 608, 672, 180, 180 }, ["b-arr0"] = { 4, 792, 420, 180, 180 }, ["b-arr1"] = { 4, 792, 604, 180, 180 }, ["b-lock"] = { 4, 792, 788, 180, 180 }, ["b-sel1"] = { 4, 0, 952, 204, 63 }, ["b-sel2"] = { 4, 404, 916, 204, 63 }, ["b-mini"] = { 3, 0, 992, 168, 30 }, ["k-fix"] = { 3, 876, 244, 96, 96 }, ["k-quick"] = { 3, 876, 344, 96, 90 }, ["k-sw0"] = { 3, 872, 436, 81, 81 }, ["k-auto0"] = { 3, 872, 520, 81, 81 }, ["k-sw1"] = { 3, 872, 604, 81, 81 }, ["k-sw2"] = { 3, 872, 688, 81, 81 }, ["k-auto2"] = { 3, 872, 772, 81, 81 }, ["b-wind"] = { 3, 868, 856, 72, 84 }, ["g-std"] = { 3, 596, 968, 90, 45 }, ["g-light"] = { 3, 688, 968, 90, 45 }, ["g-heavy"] = { 3, 780, 968, 90, 45 }, ["g-long"] = { 3, 872, 944, 90, 45 }, ["g-short"] = { 4, 680, 420, 90, 45 }, ["b-dot"] = { 3, 976, 244, 39, 45 }, ["i-anchor"] = { 2, 620, 580, 96, 96 }, ["i-cannon"] = { 2, 390, 560, 220, 220 }, ["a-boat"] = { 1, 2, 2, 200, 160 }, ["a-caravel"] = { 1, 206, 2, 200, 160 }, ["a-sloop"] = { 1, 410, 2, 200, 160 }, ["a-brig"] = { 1, 614, 2, 200, 160 }, ["a-galleon"] = { 1, 818, 2, 200, 160 }, ["a-frigate"] = { 1, 2, 166, 200, 160 }, ["a-heavy"] = { 1, 206, 166, 200, 160 }, ["a-liner"] = { 1, 410, 166, 200, 160 }, ["a-p-boat"] = { 1, 614, 166, 200, 160 }, ["a-p-sloop"] = { 1, 818, 166, 200, 160 }, ["a-g-boat"] = { 1, 2, 330, 200, 160 }, ["a-g-sloop"] = { 1, 206, 330, 200, 160 }, ["a-g-brig"] = { 1, 410, 330, 200, 160 }, ["a-g-frigate"] = { 1, 614, 330, 200, 160 }, ["a-g-heavy"] = { 1, 818, 330, 200, 160 }, ["a-p-brig"] = { 1, 2, 494, 200, 160 }, ["a-p-frigate"] = { 1, 206, 494, 200, 160 }, ["a-p-galleon"] = { 1, 410, 494, 200, 160 }, ["a-p-heavy"] = { 1, 614, 494, 200, 160 }, ["a-food"] = { 1, 2, 658, 124, 124 }, ["a-wood"] = { 1, 130, 658, 124, 124 }, ["a-wine"] = { 1, 258, 658, 124, 124 }, ["a-spice"] = { 1, 386, 658, 124, 124 }, ["a-salt"] = { 1, 514, 658, 124, 124 }, ["a-oil"] = { 1, 642, 658, 124, 124 }, ["a-wool"] = { 1, 770, 658, 124, 124 }, ["a-cloth"] = { 1, 898, 658, 124, 124 }, ["a-coral"] = { 1, 2, 786, 124, 124 }, ["a-glass"] = { 1, 130, 786, 124, 124 }, ["a-silk"] = { 1, 258, 786, 124, 124 }, ["a-carpet"] = { 1, 386, 786, 124, 124 }, ["a-sugar"] = { 1, 514, 786, 124, 124 }, ["a-fish"] = { 1, 642, 786, 124, 124 }, ["f-milo"] = { 2, 2, 2, 252, 252 }, ["f-martha"] = { 2, 258, 2, 252, 252 }, ["f-owen"] = { 2, 514, 2, 252, 252 }, ["f-rocco"] = { 2, 770, 2, 252, 252 }, ["s-milo"] = { 2, 2, 258, 380, 508 }, ["f-boss"] = { 2, 388, 258, 252, 252 }, ["i-coin"] = { 2, 2, 772, 64, 64 }, ["i-gun"] = { 2, 70, 772, 64, 64 }, ["i-box"] = { 2, 138, 772, 64, 64 }, ["i-fast"] = { 2, 206, 772, 64, 64 }, ["i-skull"] = { 2, 274, 772, 64, 64 }, ["i-clock"] = { 2, 342, 772, 64, 64 }, ["i-shield"] = { 2, 410, 772, 64, 64 }, ["i-stern"] = { 2, 478, 772, 64, 64 }, ["i-far"] = { 2, 546, 772, 64, 64 }, ["i-scale"] = { 2, 614, 772, 64, 64 }, ["i-yard"] = { 2, 682, 772, 64, 64 }, ["i-team"] = { 2, 750, 772, 64, 64 }, ["i-adm"] = { 2, 818, 772, 64, 64 }, ["i-star"] = { 2, 886, 772, 64, 64 }, ["i-r"] = { 2, 954, 772, 64, 64 }, ["i-l"] = { 2, 2, 840, 64, 64 }, ["i-snd"] = { 2, 70, 840, 64, 64 }, ["i-mut"] = { 2, 138, 840, 64, 64 }, ["i-sw"] = { 2, 206, 840, 64, 64 }, ["i-inn"] = { 2, 274, 840, 64, 64 }, ["i-dock"] = { 2, 342, 840, 64, 64 }, ["i-pal"] = { 2, 410, 840, 64, 64 }, ["i-mkt"] = { 2, 478, 840, 64, 64 }, ["i-gov"] = { 2, 546, 840, 64, 64 }, ["i-crown"] = { 2, 2, 908, 120, 78 }, ["i-wheel"] = { 2, 650, 260, 220, 220 }, ["i-sail0"] = { 2, 650, 490, 88, 70 }, ["i-sail1"] = { 2, 750, 490, 88, 70 }, ["i-sail2"] = { 2, 850, 490, 88, 70 } },
 	mesh = { ["boat_bulwark"] = 0, ["boat_deck"] = 8720, ["boat_paint"] = 9416, ["boat_hull"] = 65492, ["boat_flag"] = 70804, ["boat_sails"] = 80052, ["boat_spars"] = 102316, ["boat_woodparts"] = 106672, ["boat_l_bulwark"] = 157916, ["boat_l_deck"] = 166636, ["boat_l_paint"] = 167332, ["boat_l_hull"] = 193952, ["boat_l_flag"] = 199264, ["boat_l_canvas"] = 208512, ["boat_l_spars"] = 213664, ["boat_l_woodparts"] = 218020, ["caravel_bulwark"] = 256520, ["caravel_deck"] = 268072, ["caravel_paint"] = 269432, ["caravel_hull"] = 366216, ["caravel_flag"] = 378728, ["caravel_sails"] = 387976, ["caravel_spars"] = 408440, ["caravel_woodparts"] = 416832, ["caravel_l_bulwark"] = 537892, ["caravel_l_deck"] = 549444, ["caravel_l_paint"] = 550804, ["caravel_l_hull"] = 592136, ["caravel_l_flag"] = 604648, ["caravel_l_canvas"] = 613896, ["caravel_l_spars"] = 619124, ["caravel_l_woodparts"] = 627516, ["sloop_bulwark"] = 689928, ["sloop_deck"] = 701608, ["sloop_paint1"] = 702968, ["sloop_paint2"] = 1312080, ["sloop_hull"] = 1570584, ["sloop_flag"] = 1586992, ["sloop_sails"] = 1596240, ["sloop_spars"] = 1730976, ["sloop_woodparts"] = 1750448, ["sloop_l_bulwark"] = 2418544, ["sloop_l_deck"] = 2430224, ["sloop_l_paint"] = 2431584, ["sloop_l_hull"] = 2639100, ["sloop_l_flag"] = 2655508, ["sloop_l_canvas"] = 2664756, ["sloop_l_spars"] = 2697884, ["sloop_l_woodparts"] = 2717356, ["brig_bulwark"] = 2986328, ["brig_deck"] = 3004584, ["brig_paint"] = 3005280, ["brig_hull"] = 3362496, ["brig_flag"] = 3379736, ["brig_sails"] = 3393592, ["brig_spars"] = 3500304, ["brig_woodparts"] = 3525368, ["brig_l_bulwark"] = 3784384, ["brig_l_deck"] = 3802640, ["brig_l_paint"] = 3803336, ["brig_l_hull"] = 3910640, ["brig_l_flag"] = 3927880, ["brig_l_canvas"] = 3941736, ["brig_l_spars"] = 3967692, ["brig_l_woodparts"] = 3992756, ["galleon_bulwark"] = 4081132, ["galleon_deck"] = 4094332, ["galleon_paint"] = 4098348, ["galleon_hull"] = 4527324, ["galleon_flag"] = 4552728, ["galleon_sails"] = 4571192, ["galleon_spars"] = 4637120, ["galleon_woodparts"] = 4660808, ["galleon_l_bulwark"] = 4994416, ["galleon_l_deck"] = 5007616, ["galleon_l_paint"] = 5011632, ["galleon_l_hull"] = 5123748, ["galleon_l_flag"] = 5149152, ["galleon_l_canvas"] = 5167616, ["galleon_l_spars"] = 5183272, ["galleon_l_woodparts"] = 5206960, ["frigate_bulwark"] = 5333112, ["frigate_deck"] = 5347640, ["frigate_paint"] = 5349664, ["frigate_hull"] = 5819876, ["frigate_flag"] = 5849044, ["frigate_sails"] = 5867508, ["frigate_spars"] = 5996172, ["frigate_woodparts"] = 6031208, ["frigate_l_bulwark"] = 6351448, ["frigate_l_deck"] = 6365976, ["frigate_l_paint"] = 6368000, ["frigate_l_hull"] = 6513892, ["frigate_l_flag"] = 6543060, ["frigate_l_canvas"] = 6561524, ["frigate_l_spars"] = 6592792, ["frigate_l_woodparts"] = 6627828, ["heavy_bulwark"] = 6719556, ["heavy_deck"] = 6741252, ["heavy_paint"] = 6743276, ["heavy_hull"] = 7325324, ["heavy_flag"] = 7360892, ["heavy_sails"] = 7379356, ["heavy_spars"] = 7508020, ["heavy_woodparts"] = 7544928, ["heavy_l_bulwark"] = 7943448, ["heavy_l_deck"] = 7965144, ["heavy_l_paint"] = 7967168, ["heavy_l_hull"] = 8127256, ["heavy_l_flag"] = 8162824, ["heavy_l_canvas"] = 8181288, ["heavy_l_spars"] = 8212240, ["heavy_l_woodparts"] = 8249148, ["liner_bulwark"] = 8340832, ["liner_deck"] = 8365536, ["liner_paint"] = 8368224, ["liner_hull"] = 9098516, ["liner_flag"] = 9142548, ["liner_sails"] = 9161012, ["liner_spars"] = 9295516, ["liner_woodparts"] = 9333360, ["liner_l_bulwark"] = 9864692, ["liner_l_deck"] = 9889396, ["liner_l_paint"] = 9892084, ["liner_l_hull"] = 10069780, ["liner_l_flag"] = 10113812, ["liner_l_canvas"] = 10132276, ["liner_l_spars"] = 10163256, ["liner_l_woodparts"] = 10201100, ["land0"] = 10312216, ["land1"] = 10316596, ["land2"] = 10328964, ["land3"] = 10458620, ["land4"] = 10531352, ["land5"] = 10535144, ["land6"] = 10586608, ["land7"] = 10620252, ["land8"] = 10683928, ["land9"] = 10687772, ["land10"] = 10715164, ["land11"] = 10823060, ["land12"] = 10947072, ["land13"] = 10965144, ["land14"] = 10999416, ["land15"] = 11101172, ["land16"] = 11196488, ["land17"] = 11302828, ["land18"] = 11369604, ["land19"] = 11374452, ["land20"] = 11433616, ["land21"] = 11521252, ["land22"] = 11577080, ["land23"] = 11619180, ["land24"] = 11690484, ["land25"] = 11737408, ["land26"] = 11738068, ["land27"] = 11767552, ["land28"] = 11819636, ["land29"] = 11870192, ["land30"] = 11917084, ["land31"] = 11957424, ["town_a"] = 11987620, ["town_b"] = 11988796, ["town_c"] = 11989972, ["town_d"] = 11991372, ["town_e"] = 11992720, ["town_f"] = 11998272, ["tree0"] = 12004184, ["tree1"] = 12010376, ["tree2"] = 12016568, ["tree3"] = 12022760, ["tree4"] = 12023352, ["tree5"] = 12027432 },
 	tex = { ["canvas"] = { 0, 128 }, ["flag"] = { 65536, 16 }, ["flag_p"] = { 66560, 16 }, ["flag_g"] = { 67584, 16 }, ["canvas_p"] = { 68608, 128 }, ["canvas_g"] = { 134144, 128 }, ["boat_hull"] = { 199680, 512 }, ["boat_hull_p"] = { 1248256, 512 }, ["boat_deck"] = { 2296832, 512 }, ["boat_woodparts"] = { 3345408, 512 }, ["boat_sails"] = { 4393984, 256 }, ["boat_sails_p"] = { 4656128, 256 }, ["boat_sails_g"] = { 4918272, 256 }, ["boat_spars"] = { 5180416, 256 }, ["boat_bulwark"] = { 5442560, 256 }, ["boat_bulwark_p"] = { 5704704, 256 }, ["caravel_hull"] = { 5966848, 512 }, ["caravel_deck"] = { 7015424, 512 }, ["caravel_woodparts"] = { 8064000, 512 }, ["caravel_sails"] = { 9112576, 256 }, ["caravel_spars"] = { 9374720, 256 }, ["caravel_bulwark"] = { 9636864, 256 }, ["sloop_hull"] = { 9899008, 1024 }, ["sloop_hull_p"] = { 14093312, 512 }, ["sloop_deck"] = { 15141888, 512 }, ["sloop_woodparts"] = { 16190464, 512 }, ["sloop_sails"] = { 17239040, 512 }, ["sloop_sails_p"] = { 18287616, 256 }, ["sloop_sails_g"] = { 18549760, 256 }, ["sloop_spars"] = { 18811904, 256 }, ["sloop_bulwark"] = { 19074048, 256 }, ["sloop_bulwark_p"] = { 19336192, 256 }, ["brig_hull"] = { 19598336, 1024 }, ["brig_hull_p"] = { 23792640, 512 }, ["brig_deck"] = { 24841216, 512 }, ["brig_woodparts"] = { 25889792, 512 }, ["brig_sails"] = { 26938368, 512 }, ["brig_sails_p"] = { 27986944, 256 }, ["brig_sails_g"] = { 28249088, 256 }, ["brig_spars"] = { 28511232, 256 }, ["brig_bulwark"] = { 28773376, 256 }, ["brig_bulwark_p"] = { 29035520, 256 }, ["galleon_hull"] = { 29297664, 1024 }, ["galleon_deck"] = { 33491968, 512 }, ["galleon_woodparts"] = { 34540544, 512 }, ["galleon_sails"] = { 35589120, 512 }, ["galleon_spars"] = { 36637696, 256 }, ["galleon_bulwark"] = { 36899840, 256 }, ["frigate_hull"] = { 37161984, 1024 }, ["frigate_hull_p"] = { 41356288, 512 }, ["frigate_deck"] = { 42404864, 512 }, ["frigate_woodparts"] = { 43453440, 512 }, ["frigate_sails"] = { 44502016, 512 }, ["frigate_sails_p"] = { 45550592, 256 }, ["frigate_sails_g"] = { 45812736, 256 }, ["frigate_spars"] = { 46074880, 256 }, ["frigate_bulwark"] = { 46337024, 256 }, ["frigate_bulwark_p"] = { 46599168, 256 }, ["heavy_hull"] = { 46861312, 1024 }, ["heavy_deck"] = { 51055616, 512 }, ["heavy_woodparts"] = { 52104192, 512 }, ["heavy_sails"] = { 53152768, 512 }, ["heavy_sails_g"] = { 54201344, 256 }, ["heavy_spars"] = { 54463488, 256 }, ["heavy_bulwark"] = { 54725632, 256 }, ["liner_hull"] = { 54987776, 1024 }, ["liner_deck"] = { 59182080, 512 }, ["liner_woodparts"] = { 60230656, 512 }, ["liner_sails"] = { 61279232, 512 }, ["liner_spars"] = { 62327808, 256 }, ["liner_bulwark"] = { 62589952, 256 }, ["town"] = { 62852096, 256 } },
 	fx = { ["cloud1"] = { 0, 256, 256 }, ["cloud2"] = { 262144, 256, 256 }, ["cloud3"] = { 524288, 256, 256 }, ["wave"] = { 786432, 512, 512 }, ["foam"] = { 1835008, 512, 512 } },
 	looks = { ["boat"] = { "bulwark", "deck", "paint", "hull", "flag", "sails", "spars", "woodparts" }, ["boat_l"] = { "bulwark", "deck", "paint", "hull", "flag", "canvas", "spars", "woodparts" }, ["caravel"] = { "bulwark", "deck", "paint", "hull", "flag", "sails", "spars", "woodparts" }, ["caravel_l"] = { "bulwark", "deck", "paint", "hull", "flag", "canvas", "spars", "woodparts" }, ["sloop"] = { "bulwark", "deck", "paint1", "paint2", "hull", "flag", "sails", "spars", "woodparts" }, ["sloop_l"] = { "bulwark", "deck", "paint", "hull", "flag", "canvas", "spars", "woodparts" }, ["brig"] = { "bulwark", "deck", "paint", "hull", "flag", "sails", "spars", "woodparts" }, ["brig_l"] = { "bulwark", "deck", "paint", "hull", "flag", "canvas", "spars", "woodparts" }, ["galleon"] = { "bulwark", "deck", "paint", "hull", "flag", "sails", "spars", "woodparts" }, ["galleon_l"] = { "bulwark", "deck", "paint", "hull", "flag", "canvas", "spars", "woodparts" }, ["frigate"] = { "bulwark", "deck", "paint", "hull", "flag", "sails", "spars", "woodparts" }, ["frigate_l"] = { "bulwark", "deck", "paint", "hull", "flag", "canvas", "spars", "woodparts" }, ["heavy"] = { "bulwark", "deck", "paint", "hull", "flag", "sails", "spars", "woodparts" }, ["heavy_l"] = { "bulwark", "deck", "paint", "hull", "flag", "canvas", "spars", "woodparts" }, ["liner"] = { "bulwark", "deck", "paint", "hull", "flag", "sails", "spars", "woodparts" }, ["liner_l"] = { "bulwark", "deck", "paint", "hull", "flag", "canvas", "spars", "woodparts" } },
-	parts = { ["ui1"] = 3, ["ui2"] = 8, ["sea"] = 3, ["ground1"] = 10, ["ground2"] = 11, ["ground3"] = 9, ["fx"] = 4, ["mesh"] = 36, ["tex"] = 24, ["town"] = 14, ["skin"] = 2 },
+	parts = { ["ui1"] = 3, ["ui3"] = 5, ["ui4"] = 5, ["ui2"] = 8, ["sea"] = 3, ["ground1"] = 10, ["ground2"] = 11, ["ground3"] = 9, ["fx"] = 4, ["mesh"] = 36, ["tex"] = 24, ["town"] = 14, ["skin"] = 2 },
 	skin = { ["wood"] = { 0, 360, 180, 3, 16, 16, 16, 16 }, ["woodhot"] = { 259200, 360, 180, 3, 16, 16, 16, 16 }, ["tag"] = { 518400, 270, 90, 3, 10, 10, 10, 10 }, ["taghot"] = { 615600, 270, 90, 3, 10, 10, 10, 10 }, ["round"] = { 712800, 126, 126, 3, 20.5, 20.5, 20.5, 20.5 }, ["pillw"] = { 776304, 320, 92, 2, 23, 23, 23, 23 }, ["bar"] = { 894064, 480, 92, 2, 4, 6, 8, 6 }, ["foot"] = { 1070704, 480, 124, 2, 8, 6, 4, 6 }, ["card"] = { 1308784, 300, 180, 3, 12, 12, 12, 12 }, ["on"] = { 1524784, 300, 180, 3, 16, 16, 16, 16 }, ["hot"] = { 1740784, 300, 180, 3, 16, 16, 16, 16 }, ["go"] = { 1956784, 360, 138, 3, 14, 14, 14, 14 }, ["gohot"] = { 2155504, 360, 138, 3, 14, 14, 14, 14 }, ["alt"] = { 2354224, 360, 138, 3, 14, 14, 14, 14 }, ["off"] = { 2552944, 360, 138, 3, 14, 14, 14, 14 }, ["red"] = { 2751664, 360, 96, 3, 8, 16, 8, 16 }, ["redtag"] = { 2889904, 180, 78, 3, 8, 8, 8, 8 }, ["green"] = { 2946064, 180, 78, 3, 8, 8, 8, 8 }, ["pill"] = { 3002224, 120, 30, 3, 4.5, 4.5, 4.5, 4.5 }, ["fill"] = { 3016624, 120, 24, 3, 3.5, 3.5, 3.5, 3.5 }, ["bub"] = { 3028144, 400, 220, 2, 18, 18, 18, 18 }, ["frame"] = { 3380144, 300, 300, 2.5, 24, 24, 24, 24 }, ["sea"] = { 3740144, 948, 768, 2, 0, 0, 0, 0 } },
 	town = { ["street"] = { 0, 1360, 1020, 0.00000, 0.00000, 1.00000, 1.00000 }, ["DI"] = { 1387968, 577, 564, 0.00000, 0.44706, 0.42426, 1.00000 }, ["D"] = { 1714164, 577, 564, 0.00000, 0.44706, 0.42426, 1.00000 }, ["I"] = { 2040360, 577, 564, 0.00000, 0.44706, 0.42426, 1.00000 }, ["P"] = { 2366556, 544, 781, 0.60000, 0.23431, 1.00000, 1.00000 }, ["inn"] = { 2792188, 780, 800, 0.00000, 0.00000, 0.57353, 0.78431 }, ["pal"] = { 3416956, 780, 800, 0.00000, 0.00000, 0.57353, 0.78431 } },
 }
@@ -740,7 +808,7 @@ end
 -- 文字；opt：c 顏色、al（l/c/r）、va（t/c/b）、wrap、out（描邊顏色）
 function Paint:text(x, y, w, h, text, size, opt)
 	opt = opt or {}
-	return add(self, { k = "text", f = size >= 14, x = x, y = y, w = w, h = h, text = text, s = size, c = opt.c or C.ink, al = opt.al or "l", va = opt.va or "c", wrap = opt.wrap or false, out = opt.out or false, a = opt.a or 0 })
+	return add(self, { k = "text", f = size >= 14 or opt.serif or false, x = x, y = y, w = w, h = h, text = text, s = size, c = opt.c or C.ink, al = opt.al or "l", va = opt.va or "c", wrap = opt.wrap or false, out = opt.out or false, a = opt.a or 0 })
 end
 function Paint:pic(x, y, w, h, key, opt)
 	return add(self, { k = "pic", x = x, y = y, w = w, h = h, key = key, c = opt and opt.c or C.white, a = opt and opt.a or 0, rot = opt and opt.rot or 0 })
@@ -764,7 +832,7 @@ function Paint:commit()
 		local c=self.cmds[i]
 		local s
 		local at=c.k.."\1"..r1(c.x).."\1"..r1(c.y).."\1"..r1(c.w).."\1"..r1(c.h).."\1"..c.a.."\1"
-		if c.k=="text" then s=at..c.text.."\1"..c.s.."\1"..hx(c.c).."\1"..c.al.."\1"..c.va.."\1"..(if c.wrap then 1 else 0)
+		if c.k=="text" then s=at..c.text.."\1"..c.s.."\1"..hx(c.c).."\1"..c.al.."\1"..c.va.."\1"..(if c.wrap then 1 else 0).."\1"..(if c.f then 1 else 0)
 		elseif c.k=="pic" then s=at..c.key.."\1"..hx(c.c).."\1"..c.rot
 		else s=at..hx(c.c1).."\1"..hx(c.c2).."\1"..hx(c.sc or nil).."\1"..c.sw.."\1"..c.r.."\1"..(c.n or "") end
 		if self.last[i]~=s then self.last[i]=s OUT("C",self.id,i,s) end
@@ -1055,8 +1123,8 @@ function Scene.event(e, l, me)
 		if not s or not o then return end
 		local n = min(14, e.n)
 		for i = 1, n do
-			local u = ((i - .5) / n - .5) * .74
-			local hit = e.shots[math.floor((i - .5) / n * e.n) + 1]
+			local j = math.floor((i - .5) / n * e.n) + 1
+			local u, hit = e.us[j] / 100 * .74, e.shots[j]
 			local o, t = if hit == 0 then o else l[math.abs(hit)], if hit == 0 then t else roster[math.abs(hit)]
 			do -- 整排同時發射
 				local p = at(s, r, e.side, u, r.high * .42)
@@ -1143,15 +1211,16 @@ MODS.Hud=function(script,require)
 
 -- 海戰和大廳的介面。按鈕位置都列在 H.hits，手指碰到就立刻反應（不等放開）。
 local Paint, D, Sea = require(script.Parent.Paint), require(script.Parent.Data), require(script.Parent.Sea)
+local RECT = require(script.Parent.AssetIndex).rect
 local C, SHIPS, T = Paint.C, D.SHIPS, Sea.T
 local floor, max, min, sin, cos, pi = math.floor, math.max, math.min, math.sin, math.cos, math.pi
 local hex = Color3.fromHex
-local RED, HP, CREW, FOE, GLASS = hex("#ff5b3a"), hex("#7fdc96"), hex("#7cc4f0"), hex("#f0705a"), hex("#0a262f")
+local RED, HP, CREW = hex("#ff5b3a"), hex("#7fdc96"), hex("#7cc4f0")
 local NAMES = { [2] = "瑪莎", [3] = "老歐文" }
 local ICON = { p = { boat = "a-p-boat", sloop = "a-p-sloop", brig = "a-p-brig", galleon = "a-p-galleon", frigate = "a-p-frigate", heavy = "a-p-heavy" } }
 local CMD = { { "assault", "突擊", "剋 射擊", "i-sw" }, { "shoot", "射擊", "剋 防禦", "i-gun" }, { "guard", "防禦", "剋 突擊", "i-shield" }, { "leave", "撤退", "拉開距離", "i-stern" } }
 local CNAME = { assault = "突擊", shoot = "射擊", guard = "防禦", leave = "撤退" }
-local FLAG = { { "all", "全滅" }, { "boss", "斬首" }, { "free", "自由" } }
+local FLAG = { { "focus", "集火" }, { "free", "各打各的" } }
 
 return function(G, ringParent)
 	local H = { hits = {} }
@@ -1177,13 +1246,13 @@ return function(G, ringParent)
 			o.cx, o.cy, o.r = cx, cy, r
 			for i, f in o.l do
 				local a = (i - .5) / N * 2 * pi
-				f.Position, f.Size, f.Rotation = UDim2.fromOffset(cx + sin(a) * r, cy - cos(a) * r), UDim2.fromOffset(2 * pi * r / N + 1.2, 5), math.deg(a)
+				f.Position, f.Size, f.Rotation = UDim2.fromOffset(cx + sin(a) * r, cy - cos(a) * r), UDim2.fromOffset(2 * pi * r / N + 1.2, if r > 40 then 5 else 4), math.deg(a)
 			end
 		end
 		local n = floor(v * N + .5)
 		if o.n ~= n or o.c ~= c then
 			o.n, o.c = n, c
-			for i, f in o.l do f.BackgroundColor3, f.BackgroundTransparency = if i <= n then c else C.black, if i <= n then 0 else .55 end
+			for i, f in o.l do f.BackgroundColor3, f.BackgroundTransparency = c, if i <= n then 0 else 1 end
 		end
 	end
 	local function ringsBegin() for _, o in rings do o.live = false end end
@@ -1199,38 +1268,47 @@ return function(G, ringParent)
 		end
 		return nil
 	end
-	local function glass(x, y, w, h, a) p:box(x, y, w, h, "pill", { c1 = GLASS, r = 8, a = a or .38 }) end
-	local function bar(x, y, w, h, v, c)
-		p:box(x, y, w, h, "pill", { c1 = hex("#06161c"), r = 3, a = .15 })
-		if v > 0 then p:box(x, y, max(2, w * min(1, v)), h, "pill", { c1 = c, r = 3 }) end
+	-- 零件圖（圖集 3、4）：x, y 是零件本體的左上角，pad 是圖四周留給陰影和光暈的邊；k 是縮放
+	local function spr(key, x, y, pad, opt, k)
+		local q, z = RECT[key], if key == "b-wheel" or key == "b-radar" then 2 else 3
+		k = k or 1
+		p:pic(x - pad * k, y - pad * k, q[4] / z * k, q[5] / z * k, key, opt)
 	end
-	local function round(name, cx, cy, r, icon, text, v, c, hot, off)
-		p:box(cx - r, cy - r, r * 2, r * 2, "pill", { c1 = if hot then hex("#ffe08a") elseif off then hex("#3a4347") else hex("#7a4a22"), c2 = if hot then hex("#e8902c") elseif off then hex("#20282b") else hex("#37200f"), r = r, a = if off then .25 else 0 })
-		local ink = if hot then C.brown elseif off then hex("#9aa6a8") else C.ink
-		p:pic(cx - r * .42, cy - r * .64, r * .84, r * .84, icon, { c = ink })
-		p:text(cx - r, cy + r * .2, r * 2, r * .5, text, if r > 40 then 16 else 12, { al = "c", c = ink })
-		ring(name, cx, cy, r + 2, v, c)
-		circle(name, cx, cy, r)
+	local HI = C.white
+	local GRAD = { hp = { hex("#8fe6a0"), hex("#237a43") }, low = { hex("#ff8d6c"), hex("#a31f10") }, foe = { hex("#f0745a"), hex("#8c1b10") }, crew = { hex("#a9dffb"), hex("#276695") }, iv = { hex("#f6ead0"), hex("#a08b62") }, gold = { hex("#ffe596"), hex("#d98a20") } }
+	-- 血條的內容：凹槽已經畫在木牌上，這裡只填顏色和一條反光
+	local function bar(x, y, w, h, v, g)
+		v = math.clamp(v, 0, 1)
+		if v <= 0 then return end
+		local c, n = GRAD[g], max(h * .6, w * v)
+		p:box(x, y, n, h, "pill", { c1 = c[1], c2 = c[2], r = h / 2 })
+		if h > 4 and n > h then p:box(x + h * .3, y + h * .16, n - h * .6, h * .24, "pill", { c1 = HI, r = h * .12, a = .6 }) end
 	end
-	local function corner(x, y, r, c) -- 鎖定框的四個角
-		for i = -1, 1, 2 do for j = -1, 1, 2 do
-			p:box(if i < 0 then x - r else x + r - 13, if j < 0 then y - r else y + r - 3.5, 13, 3.5, "pill", { c1 = c, r = 1 })
-			p:box(if i < 0 then x - r else x + r - 3.5, if j < 0 then y - r else y + r - 13, 3.5, 13, "pill", { c1 = c, r = 1 })
-		end end
+	local function shape(v) return if v < .3 then "low" else "hp" end
+	-- 圓鈕：木頭或黃銅底，icon 是函式，自己畫在上半部；off 是現在不能按
+	local BROWN, PALE, FADE = hex("#3a1c06"), hex("#f9e6b8"), hex("#a8977a")
+	local function round(name, cx, cy, k, icon, text, v, c, hot, off)
+		spr(if hot then "b-btn2" elseif off then "b-btn1" else "b-btn0", cx - 28 * k, cy - 28 * k, 12, nil, k)
+		icon(cx, cy, k, hot, off)
+		p:text(cx - 28 * k, cy + 5 * k, 56 * k, 15 * k, text, 12, { al = "c", serif = true, c = if hot then BROWN elseif off then FADE else PALE })
+		ring(name, cx, cy, 27.5 * k, v, c)
+		circle(name, cx, cy, 27 * k)
 	end
+	local function emblem(key) return function(cx, cy, k, hot, off) spr(key .. (if hot then 2 elseif off then 1 else 0), cx - 11.5 * k, cy - 18 * k, 2, nil, k) end end
+	local function tool(key, dx, dy) return function(cx, cy, k, _, off) spr(key, cx - dx * k, cy - dy * k, 2, { a = if off then .45 else 0 }, k) end end
+	local SWORD, WHEEL, HAMMER, POWDER = emblem("k-sw"), emblem("k-auto"), tool("k-fix", 13, 20), tool("k-quick", 14, 20)
 	local function face(r) return if r.side == 2 then ICON.p[r.type] or "a-" .. r.type else "a-" .. r.type end
 	local function title(r)
-		if r.side == 2 then return (r.title or SHIPS[r.type].name) .. (if r.lead then "（旗艦）" else "") end
-		if r.slot == G.slot then return if r.lead then "我的旗艦" else "僚艦　" .. (NAMES[G.order[r.id] or 2] or "") end
+		if r.side == 2 then return (r.title or SHIPS[r.type].name) .. (if r.lead and not (r.title or ""):find("旗艦") then "（旗艦）" else "") end
+		if r.slot == G.slot then return if r.lead then "我的旗艦" else NAMES[G.order[r.id] or 2] or "僚艦" end
 		return (G.names[r.slot] or "隊友") .. (if r.lead then "" else " 的僚艦")
 	end
 	H.title = title
 
 	-- ---------- 戰鬥 ----------
 	local function radar(W, l, me)
-		local cx, cy, R, k = W - 58, 58, 46, 46 / 230
-		p:box(cx - R, cy - R, R * 2, R * 2, "pill", { c1 = GLASS, r = R, a = .25, stroke = C.brass, sw = 2 })
-		p:box(cx - R * .5, cy - R * .5, R, R, "pill", { c1 = GLASS, r = R / 2, a = 1, stroke = hex("#8fb0b5"), sw = 1 })
+		local cx, cy, R, k = W - 64, 62, 46, 46 / 230
+		spr("b-radar", cx - 52, cy - 52, 8)
 		local s0, yaw = l[me], G.yaw
 		for i, s in l do
 			if s.dead then continue end
@@ -1239,30 +1317,34 @@ return function(G, ringParent)
 			-- 上面是鏡頭的前方；畫面右邊是 -X（面向 +Z 時）
 			local u, v = -(dx * cos(yaw) - dz * sin(yaw)), dx * sin(yaw) + dz * cos(yaw)
 			local d = math.sqrt(u * u + v * v)
-			if d > R - 6 then u *= (R - 6) / d; v *= (R - 6) / d end
-			local c = if i == me then C.gold elseif r.side == 1 then HP else FOE
-			local z = if r.lead then 15 else 12
-			p:pic(cx + u - z / 2, cy - v - z / 2, z, z, "i-l", { rot = 90 - math.deg(s.h - yaw), c = c })
+			if d > R - 8 then u *= (R - 8) / d; v *= (R - 8) / d end
+			local c = if i == me then hex("#ffd75e") elseif r.side == 1 then hex("#8cf0a4") else hex("#ff6b4f")
+			local z = if i == me then 1.15 elseif r.lead then 1 else .85
+			spr("b-dot", cx + u - 6.5 * z, cy - v - 7.5 * z, 0, { rot = -math.deg(s.h - yaw), c = c }, z)
 		end
 	end
 	local function fleet(l)
-		local n = 0
+		local n, y = 0, 10
 		for _, id in G.mine do
 			local r, s = G.list[id], l[id]
-			local y = 10 + n * 42
-			glass(12, y, 172, 38, if r.lead then .25 else .45)
-			p:pic(14, y + 2, 42, 34, face(r), { a = if s.dead then .6 else 0 })
-			p:text(60, y + 3, 118, 14, title(r), 12, { c = if r.lead then C.gold else C.ink })
-			if s.dead then p:text(60, y + 18, 118, 14, G.fate[id] or "沉沒", 12, { c = C.dn })
-			else bar(60, y + 20, 116, 6, s.hp / r.max, if s.hp < r.max * .3 then RED else HP); bar(60, y + 29, 116, 4, s.crew / r.crewMax, CREW) end
+			local lead = r.lead
+			local h = if lead then 44 else 36
+			spr(if lead then "b-lead" else "b-mate", 14, y, 8)
+			p:pic(17, y + (if lead then 3 else 2), 56, h - 5, face(r), { a = if s.dead then .65 else 0 })
+			p:text(80, y + (if lead then 4 else 3), 110, if lead then 17 else 14, title(r), if lead then 14 else 12, { serif = true, c = if s.dead then FADE elseif lead then hex("#ffdf8c") else hex("#f3e6c8") })
+			if s.dead then p:text(80, y + (if lead then 4 else 3), 106, if lead then 17 else 14, G.fate[id] or "沉沒", 12, { al = "r", serif = true, c = C.dn })
+			elseif lead then bar(80, y + 24, 106, 6.5, s.hp / r.max, shape(s.hp / r.max)); bar(80, y + 34, 106, 3.6, s.crew / r.crewMax, "crew")
+			else bar(80, y + 18.5, 106, 5.5, s.hp / r.max, shape(s.hp / r.max)); bar(80, y + 27.2, 106, 3.2, s.crew / r.crewMax, "crew") end
+			y += h + 4
 			n += 1
 		end
 		if n > 1 then
+			y += 2
 			for i, q in FLAG do
-				local x, y, on = 12 + (i - 1) * 58, 12 + n * 42, G.flag == q[1]
-				p:box(x, y, 55, 30, if on then "gohot" else "alt")
-				p:text(x, y, 55, 30, q[2], 14, { al = "c", c = if on then C.brown else C.ink })
-				hit("flag", x, y, 55, 30, q[1])
+				local x, on = 14 + (i - 1) * 82, G.flag == q[1]
+				spr(if on then "b-flag1" else "b-flag0", x, y, 8)
+				p:text(x, y, 74, 28, q[2], 14, { al = "c", c = if on then BROWN else hex("#e9dcc0") })
+				hit("flag", x, y, 74, 28, q[1])
 			end
 		end
 		return n
@@ -1275,33 +1357,38 @@ return function(G, ringParent)
 			p:text(x - 130, y - 20, 260, 40, q.text, q.size, { al = "c", c = q.c, out = q.out or C.black, a = max(0, k * 3 - 2) })
 		end
 	end
-	local function tags(l, me, tgt)
+	local function tags(W, Hh, l, me, tgt)
 		for i, s in l do
 			if i == me or i == tgt or s.dead then continue end
 			local q = G.at[i]
 			if not q then continue end
+			if q.Y > Hh - 205 and (q.X > W - 375 or q.X < 250) or q.X < 250 and q.Y < 200 then continue end -- 不和兩邊的木牌、按鈕疊在一起
 			local r = G.list[i]
 			local u = G.at[tgt]
 			if u and math.abs(u.X - q.X) < 120 and math.abs(u.Y - q.Y) < 24 then continue end -- 目標的名牌優先
 			if not r.lead and (s.x - l[me].x) ^ 2 + (s.z - l[me].z) ^ 2 > 320 ^ 2 then continue end -- 遠處只標旗艦，名字才不會疊在一起
-			p:text(q.X - 70, q.Y - 17, 140, 14, title(r), 11, { al = "c", c = if r.side == 2 then hex("#ffb3a2") else hex("#bdf0c6") })
-			bar(q.X - 24, q.Y - 2, 48, 4, s.hp / r.max, if r.side == 2 then FOE else HP)
+			p:text(q.X - 70, q.Y - 19, 140, 15, title(r), 12, { al = "c", serif = true, c = if r.side == 2 then hex("#ffc3b2") else hex("#d3f5d6") })
+			spr("b-mini", q.X - 25, q.Y - 2, 3)
+			bar(q.X - 25, q.Y - 2, 50, 4, s.hp / r.max, if r.side == 2 then "foe" else "hp")
 		end
 	end
 	local function boarding(W, Hh, l, me, s)
 		local o = l[s.melee]
 		local a, b = G.list[me], G.list[s.melee]
-		local x = W / 2 - 310
-		glass(x, 12, 620, 76, .22)
-		p:pic(x + 8, 18, 78, 62, face(a)); p:pic(x + 534, 18, 78, 62, face(b))
-		p:text(x + 92, 17, 190, 18, title(a), 15, { c = hex("#bdf0c6") })
-		p:text(x + 338, 17, 190, 18, title(b), 15, { al = "r", c = hex("#ffb3a2") })
-		bar(x + 92, 41, 180, 12, s.crew / a.crewMax, CREW); bar(x + 348, 41, 180, 12, o.crew / b.crewMax, FOE)
-		p:text(x + 92, 58, 180, 18, ("水手 %d / %d"):format(s.crew, a.crewMax), 13)
-		p:text(x + 348, 58, 180, 18, ("水手 %d / %d"):format(o.crew, b.crewMax), 13, { al = "r" })
-		p:pic(W / 2 - 17, 24, 34, 34, "i-sw")
-		p:text(W / 2 - 40, 62, 80, 16, ("%.0f 秒"):format(math.ceil(s.left)), 13, { al = "c", c = C.gold })
-		glass(W / 2 - 190, Hh - 112, 380, 26, .3)
+		local x = W / 2 - 218 -- 不蓋到左邊的船隊和右邊的雷達
+		p:box(x, 10, 436, 82, "wood")
+		p:pic(x + 10, 24, 62, 52, face(a)); p:pic(x + 364, 24, 62, 52, face(b))
+		p:text(x + 76, 17, 120, 18, title(a), 14, { c = hex("#d3f5d6") })
+		p:text(x + 240, 17, 120, 18, title(b), 14, { al = "r", c = hex("#ffc3b2") })
+		for i, q in { { x + 76, s.crew / a.crewMax, "crew" }, { x + 240, o.crew / b.crewMax, "foe" } } do
+			p:box(q[1] - 2, 39, 124, 14, "pill", { c1 = hex("#0b0705"), r = 7, stroke = C.brass, sw = 1.5 })
+			bar(q[1], 41, 120, 10, q[2], q[3])
+		end
+		p:text(x + 76, 58, 124, 18, ("水手 %d / %d"):format(s.crew, a.crewMax), 14)
+		p:text(x + 236, 58, 124, 18, ("水手 %d / %d"):format(o.crew, b.crewMax), 14, { al = "r" })
+		spr("k-sw0", W / 2 - 15, 27, 2, nil, 30 / 23)
+		p:text(W / 2 - 24, 60, 48, 16, ("%.0f 秒"):format(math.ceil(s.left)), 14, { al = "c", c = C.gold })
+		p:box(W / 2 - 190, Hh - 114, 380, 28, "pill")
 		p:text(W / 2 - 240, Hh - 108, 480, 18, if G.last then G.last else "敵人可能會：" .. (CNAME[G.hint or ""] or "？"), 14, { al = "c", c = if G.last then C.gold else C.ink, out = C.black })
 		local y, w = Hh - 80, 116
 		local x0 = W / 2 - (w * 4 + 24) / 2
@@ -1314,34 +1401,44 @@ return function(G, ringParent)
 			hit("order", cx, y, w, 64, q[1])
 		end
 	end
-	-- 左下：半透明的船舵，左右箭頭轉彎，中間的錨是停船／開船
+	-- 左下：船舵，左右箭頭轉彎，中間的錨是停船／開船
 	local function helm(W, Hh, s, auto)
-		local cx, cy, R = H.wheel(W, Hh)
+		local cx, cy = H.wheel(W, Hh)
 		local v, on = G.turn / 80, math.abs(G.turn) > 20
-		p:pic(cx - R, cy - R, R * 2, R * 2, "i-wheel", { rot = G.turn, a = if auto then .85 elseif on then .45 else .68, c = hex("#dff3f8") })
+		spr("b-wheel", cx - 90, cy - 90, 0, { rot = G.turn, a = if auto then .5 else 0 })
 		for i = -1, 1, 2 do
 			local hot = on and v * i > 0
-			p:box(cx + i * 54 - 24, cy - 24, 48, 48, "pill", { c1 = if hot then hex("#58d8f0") else GLASS, r = 24, a = if hot then .35 else .5 })
-			p:pic(cx + i * 54 - 14, cy - 14, 28, 28, if i < 0 then "i-l" else "i-r", { c = if hot then hex("#ffffff") else hex("#bfe6ef"), a = if auto then .4 else 0 })
+			spr((if i < 0 then "b-arl" else "b-arr") .. (if hot then 1 else 0), cx + i * 64 - 20, cy - 20, 10, { a = if auto then .4 else 0 })
 		end
-		local stop = s.sail == 0
-		p:box(cx - 22, cy - 22, 44, 44, "pill", { c1 = if stop then hex("#ffe08a") else hex("#3b6571"), c2 = if stop then hex("#e8902c") else hex("#1d3d47"), r = 22, a = if stop then 0 else .15 })
-		p:pic(cx - 16, cy - 16, 32, 32, "i-anchor")
+		spr(if s.sail == 0 then "b-hub1" else "b-hub0", cx - 22, cy - 22, 8)
 		circle("anchor", cx, cy, 20)
 	end
-	-- 右下：船速和裝填，六格由下往上滿
-	local function gauge(W, Hh, s)
-		local x, y, v = W - 238, Hh - 116, s.load[1]
-		p:text(x - 62, y + 34, 54, 26, ("%.1f"):format(s.v / 5), 22, { al = "r", out = C.black })
-		p:text(x - 62, y + 58, 54, 16, "節", 12, { al = "r", c = C.dim, out = C.black })
-		-- 風向：箭頭是風相對船頭往哪吹，朝上就是順風
+	-- 右下：船速、風向和砲位。每格一座砲，左邊是砲的種類，右邊是這座砲自己的裝填
+	local function gauge(W, Hh, s, d)
+		local r = G.list[G.me]
+		local kit = D.KIT[r.type]
+		local n = #kit
+		local x, h = W - 276, n * 21 + 11
+		local y = Hh - 14 - h
+		local vy = max(y + 4, Hh - 96)
+		vy = min(vy, Hh - 74)
 		local q = Sea.quarter(G.list[1].wind - s.h)
-		local c = if q == 0 then hex("#8ff0a4") elseif q == 2 then hex("#ff9a86") else hex("#ffffff")
-		p:pic(x - 32, y + 8, 24, 24, "i-l", { rot = 90 - q * 90, c = c })
-		p:box(x - 4, y - 14, 46, 112, "pill", { c1 = GLASS, r = 22, a = .45 })
-		for i = 1, 6 do
-			local k = math.clamp(v, 0, 1) -- 全部的砲一起裝，六格一起滿
-			bar(x + 2, y + 78 - (i - 1) * 14, 34, 8, k, if v >= 1 then (if s.hot[1] then hex("#ffb347") else hex("#8fd6ff")) else hex("#e9dcc0"))
+		-- 箭頭是風相對船頭往哪吹，朝上就是順風
+		spr("b-wind", x - 36, vy - 14, 0, { rot = -q * 90, c = if q == 0 then hex("#9df5b0") elseif q == 2 then hex("#ff9a86") else hex("#f4f0e2") })
+		p:text(x - 72, vy + 15, 62, 28, ("%.1f"):format(s.v / 5), 24, { al = "r", c = hex("#fff3d4"), out = C.black })
+		p:text(x - 72, vy + 42, 62, 16, "節", 12, { al = "r", serif = true, c = hex("#e2cda0"), out = C.black })
+		if n == 1 then spr("b-g1", x, y, 8)
+		else
+			spr("b-gt", x, y, 8)
+			for i = 2, n - 1 do p:pic(x - 8, y + 7 + (i - 1) * 21, 92, 21, "b-gm") end
+			p:pic(x - 8, y + 7 + (n - 1) * 21, 92, 33, "b-gb")
+		end
+		for i, k in kit do
+			local v, Y = s.gun[i], y + 7 + (i - 1) * 21
+			local can = not d or Sea.can(r, i, d) -- 打不到目標的砲暗下來
+			if v >= 1 and can then spr(if v > 1 then "b-sel2" else "b-sel1", x + 5.5, Y - 1, 1) end
+			p:pic(x + 7, Y + 1, 30, 15, "g-" .. k, { a = if not can then .55 elseif v >= 1 then 0 else .25 })
+			bar(x + 41, Y + 5, 28, 7, v, if v > 1 then "gold" elseif v >= 1 then "crew" else "iv")
 		end
 	end
 	function H.battle(P, W, Hh, l, me)
@@ -1354,11 +1451,11 @@ return function(G, ringParent)
 		if s.melee > 0 and not s.dead then
 			if s.auto then fleet(l) end
 			boarding(W, Hh, l, me, s)
-			if s.auto then round("auto", W - 38, Hh - 160, 24, "i-wheel", "手動", 1, C.gold) end
+			if s.auto then round("auto", W - 36, Hh - 164, .84, WHEEL, "手動", 1, C.gold, true) end
 			float(W); p:commit(); ringsEnd()
 			return
 		end
-		tags(l, me, s.tgt)
+		tags(W, Hh, l, me, s.tgt)
 		fleet(l)
 		local t, tr = l[s.tgt], G.list[s.tgt]
 		local side, d, ready, rake, wall = 0, 0, false, nil, nil
@@ -1367,38 +1464,38 @@ return function(G, ringParent)
 			rake = side > 0 and Sea.rake(s, t)
 			wall = side > 0 and Sea.cover(s, t, l, G.list)
 			if wall then rake = nil end
-			ready = side > 0 and s.load[side] >= 1
-			local x = W / 2 - 110
-			glass(x, 8, 220, 48)
-			hit("focus", x, 8, 220, 48)
-			p:text(x + 10, 11, 140, 16, title(tr), 14, { c = hex("#ffb3a2") })
-			p:text(x + 120, 12, 90, 14, ("距離 %d"):format(d), 12, { al = "r" })
-			bar(x + 10, 32, 200, 7, t.hp / tr.max, FOE); bar(x + 10, 43, 200, 4, t.crew / tr.crewMax, CREW)
+			if side > 0 then for i, v in s.gun do if v >= 1 and Sea.can(G.list[me], i, d) then ready = true end end end
+			local x = W / 2 - 122
+			spr("b-target", x, 6, 8)
+			hit("focus", x, 6, 236, 54)
+			p:pic(x + 3, 17, 38, 38, if tr.lead then "f-rocco" else face(tr))
+			p:text(x + 46, 6, 144, 22, title(tr), 14, { al = "c", c = hex("#ffeeda") })
+			bar(x + 52, 34, 172, 8, t.hp / tr.max, "foe"); bar(x + 52, 47, 172, 4, t.crew / tr.crewMax, "crew")
+			spr("b-dist", x + 242, 15, 8)
+			p:text(x + 242, 15, 56, 34, tostring(floor(d + .5)), 16, { al = "c", c = hex("#ffe7b0") })
 			local q = G.at[s.tgt]
 			if q then
-				p:box(q.X - 66, q.Y - 24, 132, 20, "pill", { c1 = hex("#b3202a"), r = 10, a = .3 })
-				p:text(q.X - 66, q.Y - 24, 132, 20, title(tr), 12, { al = "c", c = hex("#ffe3da") })
-				bar(q.X - 32, q.Y - 2, 64, 4, t.hp / tr.max, FOE); bar(q.X - 32, q.Y + 3, 64, 3, t.crew / tr.crewMax, CREW)
-				local c = if rake and ready then RED elseif ready then hex("#ffd35c") elseif side > 0 then C.ink else hex("#8fa8ad")
-				corner(q.X, q.Y2, if ready then 24 else 30, c)
+				local c = if rake and ready then hex("#ff6a45") elseif ready then hex("#ffd35c") elseif side > 0 then C.ink else hex("#a9c0c4")
+				local k = if ready then .92 else 1.15
+				spr("b-lock", q.X2 - 30 * k, q.Y2 - 30 * k, 0, { c = c }, k)
 			end
 		end
 		if not s.dead then
 			helm(W, Hh, s, s.auto)
-			gauge(W, Hh, s)
-			-- 開砲鈕：裝填中暗、裝好變藍、再等一下變金（全力）；打得到目標時外圈亮
-			local cx, cy, r = W - 80, Hh - 76, 52
-			local full, max1 = s.load[1] >= 1, s.load[1] >= 1 and s.hot[1]
-			p:box(cx - r, cy - r, r * 2, r * 2, "pill", { c1 = if max1 then hex("#ffe49a") elseif full then hex("#9be0ff") else GLASS, c2 = if max1 then hex("#d9781c") elseif full then hex("#1c6aa8") else GLASS, r = r, a = if full then .08 else .5 })
-			p:pic(cx - 47, cy - 48, 94, 94, "i-cannon", { c = if max1 then hex("#ffd58a") elseif full then hex("#cdeeff") else hex("#7f9fb0"), a = if full then 0 else .35 })
-			ring("fire", cx, cy, r + 3, s.load[1], if ready and rake then RED elseif ready then hex("#fff1b0") elseif full then hex("#5a8ea8") else hex("#e9dcc0"))
-			circle("fire", cx, cy, r)
-			if s.auto then p:text(cx - r, cy + 20, r * 2, 18, "自動", 13, { al = "c", out = C.black }) end
+			gauge(W, Hh, s, if t and not t.dead then d else nil)
+			-- 開砲鈕：都在裝填＝暗；有幾座裝好＝藍，可以開；全部裝好又等滿＝金，威力最大。外圈是火力裝好幾成
+			local cx, cy = W - 80, Hh - 76
+			local top, all = 0, true
+			for i = 1, #D.KIT[G.list[me].type] do local v = s.gun[i]; top = max(top, v); if v <= 1 then all = false end end
+			local st = if all then 2 elseif top >= 1 then 1 else 0
+			spr("b-fire" .. st, cx - 56, cy - 56, 16, { a = if s.auto then .35 else 0 })
+			ring("fire", cx, cy, 49.6, if st == 0 then top else s.charge, if ready and rake then RED elseif ready then hex("#fff1b0") elseif st == 2 then hex("#ffd14f") elseif st == 1 then hex("#8fd8ff") else hex("#cdb98c"))
+			circle("fire", cx, cy, 52)
 			local can = G.canBoard
-			round("board", W - 166, Hh - 46, 27, "i-sw", "接舷", 1, if can then hex("#ffe98a") else hex("#5a5046"), can, not can)
-			round("fix", W - 152, Hh - 116, 27, "i-yard", if s.fix > 0 then ("%d 秒"):format(math.ceil(s.fix)) else "修理", 1 - s.fix / T.fix, HP, false, s.fix > 0)
-			round("quick", W - 92, Hh - 166, 27, "i-fast", if s.quick > 0 then ("%d 秒"):format(math.ceil(s.quick)) else "急裝填", 1 - s.quick / T.quick, CREW, false, s.quick > 0)
-			round("auto", W - 30, Hh - 166, 23, "i-wheel", if s.auto then "手動" else "自動", 1, if s.auto then C.gold else hex("#8a7350"), s.auto)
+			round("board", W - 168, Hh - 46, 1, SWORD, "接舷", if can then 1 else 0, hex("#ffe98a"), can, not can)
+			round("fix", W - 158, Hh - 112, 1, HAMMER, if s.fix > 0 then ("%d 秒"):format(math.ceil(s.fix)) else "修理", 1 - s.fix / T.fix, HP, false, s.fix > 0)
+			round("quick", W - 104, Hh - 162, 1, POWDER, if s.quick > 0 then ("%d 秒"):format(math.ceil(s.quick)) else "急裝填", 1 - s.quick / T.quick, CREW, false, s.quick > 0)
+			round("auto", W - 36, Hh - 164, .84, WHEEL, if s.auto then "手動" else "自動", if s.auto then 1 else 0, C.gold, s.auto)
 			local far = math.sqrt(s.x * s.x + s.z * s.z)
 			if s.left > 0 and s.melee == 0 then p:text(0, Hh * .3, W, 40, "離開戰場，" .. math.ceil(T.leave - s.left) .. " 秒後撤退", 22, { al = "c", c = C.dn, out = C.black })
 			elseif far > T.R - 130 and sin(s.h) * s.x + cos(s.h) * s.z > 0 then p:text(0, Hh * .3, W, 40, "快離開戰場了，掉頭回去", 20, { al = "c", c = C.gold, out = C.black }) end
@@ -1447,7 +1544,7 @@ return function(G, ringParent)
 			arrows(24, y + 18, 212, i, if t then SHIPS[t].name else "不帶", t and "a-" .. t)
 		end
 		local q = SHIPS[me.ships[1]]
-		for i, v in { { "大砲", q.guns .. " 門" }, { "耐久", q.hp * T.hp // 1 }, { "水手", D.CREW[me.ships[1]] .. " 人" }, { "裝填", ("%.0f 秒"):format(q.reload * T.reload) } } do
+		for i, v in { { "砲位", #D.KIT[me.ships[1]] .. " 格" }, { "耐久", q.hp * T.hp // 1 }, { "水手", D.CREW[me.ships[1]] .. " 人" }, { "裝填", ("%.0f 秒"):format(q.reload * T.reload) } } do
 			local x, y = 28 + (i - 1) % 2 * 106, 282 + (i - 1) // 2 * 26
 			p:text(x, y, 40, 20, v[1], 12, { c = C.dim }); p:text(x + 36, y, 64, 20, tostring(v[2]), 14)
 		end
@@ -1530,7 +1627,7 @@ local scaler = Instance.new("UIScale")
 scaler.Parent = root
 local ringF = frame(root, "Rings")
 ringF.ZIndex = 1000
-local G = { mode = "load", list = {}, mine = {}, order = {}, names = {}, fate = {}, at = {}, floats = {}, flag = "all", turn = 0, yaw = 0, scale = 1, ox = 0, oy = 0, help = true, stat = {} }
+local G = { mode = "load", list = {}, mine = {}, order = {}, names = {}, fate = {}, at = {}, floats = {}, flag = "focus", turn = 0, yaw = 0, scale = 1, ox = 0, oy = 0, help = true, stat = {} }
 local W, Hh = 860, 400
 local function resize()
 	local s = safe.AbsoluteSize
@@ -1583,7 +1680,7 @@ Lobby.OnClientEvent:Connect(function(l)
 end)
 Start.OnClientEvent:Connect(function(q)
 	G.list, G.level, G.mine, G.order, G.fate, G.floats, G.at = q.list, q.level, {}, {}, {}, {}, {}
-	G.over, G.overT, G.cmd, G.hint, G.last, G.flag, G.me, G.side = nil, nil, nil, nil, nil, "all", nil, q.slot
+	G.over, G.overT, G.cmd, G.hint, G.last, G.flag, G.me, G.side = nil, nil, nil, nil, nil, "focus", nil, q.slot
 	G.stat = { dmg = 0, stern = 0, bow = 0, taken = 0 }
 	for _, r in q.list do if r.slot == q.slot then table.insert(G.mine, r.id); G.order[r.id] = #G.mine; if r.lead then G.me = r.id end end end
 	snaps, clock = {}, nil
@@ -1663,9 +1760,11 @@ local function press(k, d)
 		if s.auto then return end
 		-- 平常不顯示提示；按了卻開不了砲，才在船邊短短說一下原因
 		local t = now[s.tgt]
-		local side, d = 0, 0
-		if t and not t.dead then side, d = Sea.aim({ x = s.x, z = s.z, h = s.h, far = G.list[G.me].far, near = G.list[G.me].near }, t) end
-		local why = if side > 0 and s.load[side] >= 1 then nil elseif s.load[1] < 1 then "裝填中" elseif not t then nil elseif d > G.list[G.me].far then "太遠" elseif d < G.list[G.me].near then "太近" else "側舷沒對準"
+		local side, d, any, can = 0, 0, false, false
+		local r = G.list[G.me]
+		if t and not t.dead then side, d = Sea.aim({ x = s.x, z = s.z, h = s.h, far = r.far, near = r.near }, t) end
+		for i, v in s.gun do if v >= 1 then any = true; if Sea.can(r, i, d) then can = true end end end
+		local why = if not any then "裝填中" elseif not t then nil elseif side > 0 then (if can then nil else "裝填中") elseif d > r.far then "太遠" elseif d < r.near then "太近" else "側舷沒對準"
 		if why and Scene.T - (G.whyT or -9) > 1 then G.whyT = Scene.T; pop(G.me, why, C.ink, 15, 1, -1) end
 		send("fire")
 	elseif k == "anchor" then send("sail", if s.sail == 0 then 2 else 0); sfx("click")
@@ -1692,7 +1791,7 @@ UIS.InputBegan:Connect(function(io, busy)
 		if s.melee > 0 then local c = ({ [Enum.KeyCode.One] = "assault", [Enum.KeyCode.Two] = "shoot", [Enum.KeyCode.Three] = "guard", [Enum.KeyCode.Four] = "leave" })[k]; if c then press("order", c) end; return end
 		if k == Enum.KeyCode.Space then press("fire") elseif k == Enum.KeyCode.Q then press("board") elseif k == Enum.KeyCode.E then press("fix") elseif k == Enum.KeyCode.R then press("quick") elseif k == Enum.KeyCode.F then press("auto")
 		elseif k == Enum.KeyCode.W or k == Enum.KeyCode.Up then press("sail", min(2, s.sail + 1)) elseif k == Enum.KeyCode.S or k == Enum.KeyCode.Down then press("sail", max(0, s.sail - 1))
-		elseif k == Enum.KeyCode.One then press("flag", "all") elseif k == Enum.KeyCode.Two then press("flag", "boss") elseif k == Enum.KeyCode.Three then press("flag", "free") end
+		elseif k == Enum.KeyCode.One then press("flag", "focus") elseif k == Enum.KeyCode.Two then press("flag", "free") end
 		return
 	end
 	if not isTap(io) then return end
@@ -1782,7 +1881,7 @@ local function view(dt)
 	end
 	return out
 end
-local was = {}
+local was = 1
 local function frameStep(dt)
 	dt = min(dt, .1)
 	Scene.T += dt
@@ -1812,7 +1911,7 @@ local function frameStep(dt)
 		end
 		for i = #G.floats, 1, -1 do local q = G.floats[i]; q.t += dt; if q.t > q.life then table.remove(G.floats, i) end end
 		if G.last and Scene.T - G.lastT > 1.5 then G.last = nil end
-		for i = 1, 2 do if s.load[i] >= 1 and (was[i] or 1) < 1 and not s.auto then sfx("ready") end; was[i] = s.load[i] end
+		if s.charge >= 1 and was < 1 and not s.auto then sfx("ready") end; was = s.charge -- 全部裝好響一聲
 		if G.over then G.overT -= dt end
 		if G.over and G.overT <= 0 then held, look, keys = nil, nil, {}; H.result(paint, W, Hh) else H.battle(paint, W, Hh, now, G.me) end
 	end
@@ -1914,7 +2013,7 @@ function fight.board(s) war:board(s) end
 function fight.order(s, c) if type(c) == "string" then war:order(s, c) end end
 function fight.auto(s, v) s.auto = v == true; s.helm = 0 end
 function fight.pick(s, n) local o = type(n) == "number" and war.ships[n]; if o and o.side ~= s.side and o.dead == 0 then s.pick = n end end
-function fight.flag(s, k) if k == "all" or k == "boss" or k == "free" then war.flags[s.slot] = k end end
+function fight.flag(s, k) if k == "focus" or k == "free" then war.flags[s.slot] = k end end
 function fight.leave(s) if s.dead == 0 then s.out = 99; s.x, s.z = Sea.T.R + 5, 0 end end
 
 Act.OnServerEvent:Connect(function(p, k, a, b)
@@ -1975,7 +2074,7 @@ local loaded={} for n in MODS do local m=mk("ModuleScript") m.Name=n m.Parent=g 
 local am=mk("ModuleScript") am.Name="Assets" am.Parent=g
 function REQ(m) local n=m.Name if not loaded[n] then loaded[n]={MODS[n]({Parent=g},REQ)} end return loaded[n][1] end
 local Index=REQ(g.AssetIndex) local SK={} for n,q in Index.skin do SK[n]={img={},px=q[4],t=q[5],r=q[6],b=q[7],l=q[8],rect={}} end
-local A={skin=SK,rect=Index.rect,image={{},{}},tex={},mesh={},fine=setmetatable({},{__index=function() return true end})} loaded.Assets={A}
+local A={skin=SK,rect=Index.rect,image={{},{},{},{}},tex={},mesh={},fine=setmetatable({},{__index=function() return true end})} loaded.Assets={A}
 function A.loadUI() end function A.load(p) p(1) end function A.loadFine() end function A.film(c) local d=mk(c) d.OffsetStudsU=0 d.OffsetStudsV=0 return d end
 function A.ship(t,team) return {team=team,parts={mk("MeshPart")},off={V3()},size={V3(1,1,1)},base=1,hull=1} end
 local Sea=REQ(g.Sea) local T=Sea.T
@@ -2014,7 +2113,8 @@ return function(cmd,a,b,c,d,e,f)
 	elseif cmd=="up" then if fg[a] then ev("InputEnded",fg[a]) fg[a]=nil end
 	elseif cmd=="key" then ev(if b then "InputBegan" else "InputEnded",{UserInputType="UserInputType.Keyboard",KeyCode="KeyCode."..a})
 	elseif cmd=="tune" then tune(a,b)
-	elseif cmd=="peek" then local w=WARF() local l=w and w.ships[WEB.G.me] OUT("Q",if l then table.concat({l.x,l.z,l.h,l.v,l.w,l.speed,l.turn,l.far,l.reload,l.hp,l.load[1],l.sail,if l.auto then 1 else 0,WEB.Scene.yaw or 0,w.t},",") else "") end
+	elseif cmd=="beside" then local w=WARF() local m=w.ships[WEB.G.me] for _,q in w.ships do if q.side==2 and q.dead==0 then q.x,q.z,q.h=m.x+math.cos(m.h)*(m.beam+q.beam)*.7,m.z-math.sin(m.h)*(m.beam+q.beam)*.7,m.h break end end -- 測試接舷畫面用
+	elseif cmd=="peek" then local w=WARF() local l=w and w.ships[WEB.G.me] OUT("Q",if l then table.concat({l.x,l.z,l.h,l.v,l.w,l.speed,l.turn,l.far,l.reload,l.hp,Sea.charge(l),l.sail,if l.auto then 1 else 0,WEB.Scene.yaw or 0,w.t},",") else "") end
 	return flush()
 end
 end
