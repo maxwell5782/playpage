@@ -487,9 +487,9 @@ function Sea:step(dt)
 			local bend = min(1, abs(s.w) / s.turn) -- 轉得多急（0–1）
 			go *= (1 - T.slow * bend) * Sea.sailing(self.wind - s.h)
 			s.v += (s.speed * go - s.v) * dt * (if s.stun > 0 then 2.4 elseif s.speed * go < s.v then T.gain * (1.3 + bend * 1.9) else T.gain)
-			-- 半帆轉得最靈活，全帆略鈍，停住幾乎轉不動
+			-- 半帆轉得最靈活，全帆略鈍；舵要有水流過才有用，停住就完全轉不動
 			local r = s.v / s.speed
-			local nimble = if r < .5 then .25 + 1.5 * r else 1 - .3 * (r - .5)
+			local nimble = if r < .5 then min(2.5 * max(0, r), .25 + 1.5 * r) else 1 - .3 * (r - .5)
 			s.w += (s.helm * s.turn * nimble - s.w) * dt * T.swing
 			s.h = wrap(s.h + s.w * dt)
 			local crew = clamp(.5 + s.crew / s.crewMax * .6, .5, 1)
@@ -1905,7 +1905,7 @@ function lobby.go(s, i)
 	for k = 1, SLOTS do local q = slots[k]; if q and q.p and k ~= i and not q.ready then return end end
 	begin()
 end
-function fight.helm(s, v) if type(v) == "number" and v == v then s.helm = math.clamp(v, -1, 1) end end
+function fight.helm(s, v) if type(v) == "number" and v == v then s.helm = math.clamp(v, -1, 1); if v ~= 0 and s.sail == 0 then s.sail = 2 end end end -- 停船時一轉舵就自動開帆
 function fight.sail(s, v) if v == 0 or v == 1 or v == 2 then s.sail = v end end
 function fight.fire(s) war:fire(s) end
 function fight.quick(s) war:quick(s) end
