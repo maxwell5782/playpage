@@ -134,7 +134,7 @@ local T = {
 	reload = .75, -- 裝填時間倍率（影片裡約 5 秒）
 	over = 1.5, more = 1.15, -- 裝滿再等 over 秒，傷害再多 15%
 	dmg = .54, foe = .82, hp = 1.3, ball = 220, -- 傷害倍率、敵人再乘多少、耐久倍率、砲彈速度
-	acc = .9, accFar = .55, -- 每顆砲彈的命中率；超過最佳距離後往射程邊緣降到 acc×accFar，沒中就落水
+	acc = .97, accFar = .5, -- 每顆砲彈的命中率：貼近時 acc，愈遠愈低，射程邊緣是 acc×accFar，沒中就落水
 	rake = .86, stern = 2.2, bow = 1.6, stun = 1.6, -- 重擊角度（餘弦）、船尾倍率、船頭倍率、船頭中彈停住幾秒
 	quick = 30, fix = 36, heal = .2, fixT = 6, -- 急裝填、修理的冷卻；修理補幾成、花幾秒
 	hook = 9, rest = 10, round = 3, -- 接舷距離、分開後多久能再接、每回合幾秒
@@ -210,7 +210,7 @@ function Sea.power(s, d, off)
 end
 
 function Sea.accuracy(s, d)
-	return T.acc * (1 - (1 - T.accFar) * clamp((d / s.far - T.band[2]) / (1 - T.band[2]), 0, 1))
+	return T.acc * (1 - (1 - T.accFar) * clamp(d / s.far, 0, 1))
 end
 -- 砲彈從 (x1,z1) 飛到 (x2,z2)，中間第一艘擋住的船；a、b 是開砲的和瞄準的，不算
 local function gone(q) return q.dead == true or (q.dead ~= false and q.dead > 0) end
