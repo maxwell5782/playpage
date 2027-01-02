@@ -1325,7 +1325,6 @@ return function(G, ringParent)
 		p:box(cx - 22, cy - 22, 44, 44, "pill", { c1 = if stop then hex("#ffe08a") else hex("#3b6571"), c2 = if stop then hex("#e8902c") else hex("#1d3d47"), r = 22, a = if stop then 0 else .15 })
 		p:pic(cx - 16, cy - 16, 32, 32, "i-anchor")
 		circle("anchor", cx, cy, 20)
-		if auto or stop then p:text(cx - 70, cy - 48, 140, 18, if auto then "自動航行中" else "下錨停船", 13, { al = "c", c = if stop then C.gold else C.ink, out = C.black }) end
 	end
 	-- 右下：船速和裝填，六格由下往上滿
 	local function gauge(W, Hh, s)
@@ -1336,7 +1335,6 @@ return function(G, ringParent)
 		local q = Sea.quarter(G.list[1].wind - s.h)
 		local c = if q == 0 then hex("#8ff0a4") elseif q == 2 then hex("#ff9a86") else hex("#ffffff")
 		p:pic(x - 32, y + 8, 24, 24, "i-l", { rot = 90 - q * 90, c = c })
-		p:text(x - 72, y + 12, 36, 16, if q == 0 then "順風" elseif q == 2 then "逆風" else "側風", 13, { al = "r", c = c, out = C.black })
 		p:box(x - 4, y - 14, 46, 112, "pill", { c1 = GLASS, r = 22, a = .45 })
 		for i = 1, 6 do
 			local k = math.clamp(v, 0, 1) -- 全部的砲一起裝，六格一起滿
@@ -1381,12 +1379,6 @@ return function(G, ringParent)
 				local c = if rake and ready then RED elseif ready then hex("#ffd35c") elseif side > 0 then C.ink else hex("#8fa8ad")
 				corner(q.X, q.Y2, if ready then 24 else 30, c)
 			end
-			local msg = if side == 0 then (if d > G.list[me].far then "太遠，靠近一點" else "把側舷轉向敵人") elseif wall then "被" .. title(G.list[wall]) .. "擋住" elseif rake == "stern" then "船尾對準！" elseif rake == "bow" then "船頭對準！" elseif not ready then "裝填中" elseif d < G.list[me].far * T.near then "太近，傷害變低" else nil
-			if msg then
-				local w = 150
-				p:box(W / 2 - w / 2, 61, w, 24, "pill", { c1 = if rake then (if ready then RED else hex("#8a4a2c")) else GLASS, r = 12, a = if rake then .05 else .35 })
-				p:text(W / 2 - w / 2, 61, w, 24, msg, 13, { al = "c" })
-			end
 		end
 		if not s.dead then
 			helm(W, Hh, s, s.auto)
@@ -1408,10 +1400,6 @@ return function(G, ringParent)
 			if s.left > 0 and s.melee == 0 then p:text(0, Hh * .3, W, 40, "離開戰場，" .. math.ceil(T.leave - s.left) .. " 秒後撤退", 22, { al = "c", c = C.dn, out = C.black })
 			elseif far > T.R - 130 and sin(s.h) * s.x + cos(s.h) * s.z > 0 then p:text(0, Hh * .3, W, 40, "快離開戰場了，掉頭回去", 20, { al = "c", c = C.gold, out = C.black }) end
 		else p:text(0, Hh - 60, W, 24, "旗艦沉了，等隊友打完", 16, { al = "c", out = C.black }) end
-		if G.tip then
-			p:box(W / 2 - 190, 92, 380, 40, "bub")
-			p:text(W / 2 - 178, 92, 356, 40, G.tip, 14, { al = "c", c = C.brown, wrap = true })
-		end
 		float(W)
 		p:commit(); ringsEnd()
 	end
@@ -1627,12 +1615,6 @@ local function event(e)
 	if now then Scene.event(e, now, G.me) end
 	if e.k == "fire" then
 		sfx("gun", near(e.s))
-		if e.s == G.me then
-			local wall = 0
-			for _, v in e.shots do if v < 0 then wall += 1 end end
-			pop(G.me, if wall * 2 > e.n then "被自己人擋住" else ("命中 %d/%d"):format(e.hit, e.n), if e.hit * 2 >= e.n then C.ink else RED, 18, 1.4, -1)
-		end
-		if e.s == G.me and e.rake then pop(G.me, if e.rake == "stern" then "瞄準船尾！" else "瞄準船頭！", GOLD, 18, 1) end
 	elseif e.k == "hit" then
 		sfx("hit", near(e.o))
 		local mine = e.s == G.me
@@ -1662,8 +1644,6 @@ local function event(e)
 			if lh > 0 then pop(if a then e.b else e.a, "−" .. lh, GOLD, 22) end
 		end
 	elseif e.k == "part" then if e.a == G.me or e.b == G.me then pop(G.me, "分開了", C.ink, 20) end
-	elseif e.k == "fix" then if e.s == G.me then pop(G.me, "修理中", Color3.fromRGB(127, 220, 150), 20) end
-	elseif e.k == "quick" then if e.s == G.me then pop(G.me, "裝填完成", C.gold, 20) end
 	elseif e.k == "over" then G.over, G.overT = e, 2.2; sfx(if e.state == "won" then "win" else "warn") end
 end
 Ev.OnClientEvent:Connect(function(l) if G.mode ~= "fight" then return end; for _, e in l do event(e) end end)
@@ -1676,7 +1656,15 @@ local function me() return now and G.me and now[G.me] end
 local function press(k, d)
 	local s = me()
 	if not s or s.dead then return end
-	if k == "fire" then if not s.auto then send("fire") end
+	if k == "fire" then
+		if s.auto then return end
+		-- 平常不顯示提示；按了卻開不了砲，才在船邊短短說一下原因
+		local t = now[s.tgt]
+		local side, d = 0, 0
+		if t and not t.dead then side, d = Sea.aim({ x = s.x, z = s.z, h = s.h, far = G.list[G.me].far }, t) end
+		local why = if side > 0 and s.load[side] >= 1 then nil elseif s.load[1] < 1 then "裝填中" elseif not t then nil elseif d > G.list[G.me].far then "太遠" else "側舷沒對準"
+		if why and Scene.T - (G.whyT or -9) > 1 then G.whyT = Scene.T; pop(G.me, why, C.ink, 15, 1, -1) end
+		send("fire")
 	elseif k == "anchor" then send("sail", if s.sail == 0 then 2 else 0); sfx("click")
 	elseif k == "focus" then local t = now[s.tgt]; if t then Scene.focus(s, t); sfx("click") end
 	elseif k == "board" then if G.canBoard then send("board") end
@@ -1792,7 +1780,6 @@ local function view(dt)
 	return out
 end
 local was = {}
-local TIPS = { { 0, "按住左下的箭頭轉彎，讓側舷對著敵人" }, { 7, "白線變金色就打得到，按右下的大砲" }, { 15, "大砲變藍可以開，變金色再開更痛" }, { 23, "手指滑海面轉鏡頭，點上面的敵人名牌會轉過去" }, { 31, "繞到船尾再開砲，傷害兩倍以上" } }
 local function frameStep(dt)
 	dt = min(dt, .1)
 	Scene.T += dt
@@ -1823,8 +1810,6 @@ local function frameStep(dt)
 		for i = #G.floats, 1, -1 do local q = G.floats[i]; q.t += dt; if q.t > q.life then table.remove(G.floats, i) end end
 		if G.last and Scene.T - G.lastT > 1.5 then G.last = nil end
 		for i = 1, 2 do if s.load[i] >= 1 and (was[i] or 1) < 1 and not s.auto then sfx("ready") end; was[i] = s.load[i] end
-		G.tip = nil
-		if G.fought == 1 and s.melee == 0 and not s.auto then local e = Scene.T - G.began; for _, q in TIPS do if e >= q[1] and e < q[1] + 7 then G.tip = q[2] end end end
 		if G.over then G.overT -= dt end
 		if G.over and G.overT <= 0 then held, look, keys = nil, nil, {}; H.result(paint, W, Hh) else H.battle(paint, W, Hh, now, G.me) end
 	end
